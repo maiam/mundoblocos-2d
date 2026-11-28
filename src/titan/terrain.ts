@@ -1,5 +1,6 @@
 import type { Arrival, Column } from './generator';
 import type { GrunhoCamp } from './grunho';
+import type { NpcSpec } from './npc';
 import type { Region } from './voxel';
 
 /**
@@ -29,6 +30,8 @@ export interface TerrainGen {
   readonly startCrops?: ReadonlyArray<{ x: number; y: number; z: number; species: 'cenoura' | 'batata'; age: number }>;
   /** Acampamentos do Grunho (ADR 0147): a fogueira e os lugares dos goblins na roda (a Aldeia da Costa); ausente = nenhum. A partida individual não tem. */
   readonly camps?: ReadonlyArray<GrunhoCamp>;
+  /** NPCs da aldeia (ADR 0152): quem mora no mapa e a rota de trabalho; ausente = nenhum. Só a Aldeia da Costa tem (o Bento). */
+  readonly npcs?: ReadonlyArray<NpcSpec>;
   reedsFor(ex: number, ez: number): Array<{ x: number; y: number; z: number }>;
   planEmber(strict?: boolean): Array<{ x: number; z: number }>;
 }

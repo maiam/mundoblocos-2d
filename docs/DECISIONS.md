@@ -243,6 +243,7 @@
 | **Famílias das madeiras, W3 (27/11/2026):** porta de madeira no sistema da de junco (3 famílias de 32 ids) e alçapão (376–423), itens 168–173 | ADR 0141 |
 | **Aldeia da Costa (27/11/2026):** a sala 102 vira o mapa feito à mão (gerador 100, heightmap do Drive); a partida individual não muda; protocolo 6 | ADR 0142 |
 | **Arte de 32 px quando houver (28/11/2026):** 32 px quando existe, 16 px como alternativa padrão; atlas de terreno a 32 px; pacote `Assets32px` do Drive importado | ADR 0143 |
+| **NPCs do Orvalis: Bento Barrodoce (28/11/2026, ADR 0152):** fazendeiro da Costa, rota de trabalho na horta, só fala, invulnerável e ignorado pelo Grunho, do tamanho do Grunho; `titan/npc.ts`, protocolo 9. |
 | **Grunho com o corpo Guardião (28/11/2026, ADR 0151):** 13 peças em malha do pacote do Drive (`make-orvalis-grunho-guardiao.py`), caixa de golpe 0,8 × 1,6 m, clava = ícone do item 177 extrudado; sai o modelo provisório de 11 caixas. |
 | **Vidro do Orvalis (28/11/2026, ADR 0150):** bloco 425 / item 178, só o transparente; luz passa, dureza 0,3, não solta nada, Areia na Fornalha em 10 s; malha translúcida à parte; fosco, tingidos e vidraças guardados. |
 | **Casas e Celeiro da Aldeia da Costa (28/11/2026, ADR 0149):** paredes, porta, alçapões nas janelas e telhado de degraus de carvalho nas 4 bases da sala 102 (`casas.ts`, Costa v102, protocolo 8); corrige a lateral −X do perfil dos degraus. |

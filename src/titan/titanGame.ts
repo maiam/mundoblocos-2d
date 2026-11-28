@@ -1,5 +1,5 @@
 import './titan.css';
-import { titanAtlasUrl, titanCracksUrl, titanHotbarUrl, titanLanternAtlasUrl, titanReedUrl, titanCultivoUrl, titanWorkbenchAtlasUrl, titanBasaltUrl, titanLakeUrl, titanLake8Url, orvalisWaterUrl, orvalisWater8Url, titanAtlas8Url, titanMargemAtlasUrl, titanEscadaAtlasUrl, titanBauAtlasUrl, titanBraseiroAtlasUrl, titanJuncoTileUrl, titanDegrauPedraUrl, titanDegrauMadeiraUrl, titanCercaMadeiraUrl, titanPortaMadeiraUrl, titanMuretaPedraUrl, orvalisHortaUrl, titanPortaUrl, titanCamaAtlasUrl, titanHudUrl, titanNozAtlasUrl, titanFarejadorAtlasUrl, orvalisFazendaUrls, orvalisGrunhoUrl } from '../render/art/titan';
+import { titanAtlasUrl, titanCracksUrl, titanHotbarUrl, titanLanternAtlasUrl, titanReedUrl, titanCultivoUrl, titanWorkbenchAtlasUrl, titanBasaltUrl, titanLakeUrl, titanLake8Url, orvalisWaterUrl, orvalisWater8Url, titanAtlas8Url, titanMargemAtlasUrl, titanEscadaAtlasUrl, titanBauAtlasUrl, titanBraseiroAtlasUrl, titanJuncoTileUrl, titanDegrauPedraUrl, titanDegrauMadeiraUrl, titanCercaMadeiraUrl, titanPortaMadeiraUrl, titanMuretaPedraUrl, orvalisHortaUrl, titanPortaUrl, titanCamaAtlasUrl, titanHudUrl, titanNozAtlasUrl, titanFarejadorAtlasUrl, orvalisFazendaUrls, orvalisGrunhoUrl, orvalisBentoUrl } from '../render/art/titan';
 import { TitanRenderer } from '../render/titanRenderer';
 import { seedFromString } from '../world/random';
 import { COOK_TIME_S, type FurnaceSlot, prepsLeft } from './furnace';
@@ -10,6 +10,7 @@ import { eyesSubmerged } from './underwater';
 import { creatureAim, farejadorPose, KINDS, stepFarejador } from './creature';
 import { ATTACK_COOLDOWN_S, ATTACK_REACH, attackCreature, attackFauna, attackGrunho, tickRespawn } from './combat';
 import { GRUNHO, grunhoAim, grunhoAlive, grunhoPose, stepGrunho } from './grunho';
+import { npcAim, npcLine, npcPose, stepNpc } from './npc';
 import { BABY_SCALE, FAUNA_KINDS, faunaAim, faunaPose, isBreedFood, maxHp, stepFauna, tickBreeding, type FaunaKind } from './fauna';
 import { feedFaunaFromSlot } from './faunaFeed';
 import { addExhaustion, canSprint, EXHAUSTION, fallDamage, HUNGER_ENABLED, hurt as hurtVitals, isDead, updatePlayerVitals } from './vitals';
@@ -148,7 +149,8 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   const forcedSaturn = q.get('saturno') === '1' ? 1 : null;
   const fazenda = orvalis ? (Object.fromEntries(await Promise.all((Object.keys(orvalisFazendaUrls) as FaunaKind[]).map(async (k) => [k, await loadImage(orvalisFazendaUrls[k])] as const))) as Record<FaunaKind, HTMLImageElement>) : undefined; // 4 atlas de 64 × 64 (ADR 0124)
   const grunhoImg = orvalis ? await loadImage(orvalisGrunhoUrl) : undefined; // o mob inimigo (ADR 0147)
-  const view = new TitanRenderer(canvas, vol, atlas, hotbarAtlas, cracksAtlas, lanternAtlas, { workbenchAtlas, escadaAtlas: escadaImg, bauAtlas: bauImg, camaAtlas: camaImg, braseiroAtlas: braseiroImg, juncoTile: juncoImg, degrauPedra: degrauPedraImg, degrauMadeira: degrauMadeiraImg, cercaMadeira: cercaMadeiraImg, portaMadeira: portaMadeiraImg, muretaPedra: muretaPedraImg, horta: hortaImg, porta: portaImg, reed: reedImg, cultivo: cultivoImg, lake: lakeImg, margemAtlas: margemImg, nozAtlas: nozImg, farejadorAtlas: farejadorImg, fazenda, grunho: grunhoImg, iso: { atlas: atlas8Img, lake: lake8Img } }, perf);
+  const bentoImg = orvalis ? await loadImage(orvalisBentoUrl) : undefined; // o NPC fazendeiro (ADR 0152)
+  const view = new TitanRenderer(canvas, vol, atlas, hotbarAtlas, cracksAtlas, lanternAtlas, { workbenchAtlas, escadaAtlas: escadaImg, bauAtlas: bauImg, camaAtlas: camaImg, braseiroAtlas: braseiroImg, juncoTile: juncoImg, degrauPedra: degrauPedraImg, degrauMadeira: degrauMadeiraImg, cercaMadeira: cercaMadeiraImg, portaMadeira: portaMadeiraImg, muretaPedra: muretaPedraImg, horta: hortaImg, porta: portaImg, reed: reedImg, cultivo: cultivoImg, lake: lakeImg, margemAtlas: margemImg, nozAtlas: nozImg, farejadorAtlas: farejadorImg, fazenda, grunho: grunhoImg, bento: bentoImg, iso: { atlas: atlas8Img, lake: lake8Img } }, perf);
   if (import.meta.env.DEV) (window as unknown as { __titan: unknown }).__titan = { session, view }; // só no dev (como o window.__game do mundo 2.5D): testes de navegador
   if (orvalis) view.setPalette('orvalis');
   const forcedRain = q.get('chuva') === '1'; // teste: força a chuva (só visual e som; não grava)
@@ -838,7 +840,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     else if (iso) {
       if (fingerNdc) { const r = isoRay(isoCamera([b.x, b.y + 0.9, b.z], session.yaw, canvas.clientWidth || 2, canvas.clientHeight || 1), fingerNdc.x, fingerNdc.y); o = { x: r.origin[0], y: r.origin[1], z: r.origin[2] }; ray = [r.dir[0], r.dir[1], r.dir[2]]; reach = creatureReach = ISO_RAY_MAX; } else ray = null;
     } else ray = fingerMode() ? (fingerNdc ? rayThrough(session.yaw, session.pitch, fingerNdc.x, fingerNdc.y, (canvas.clientWidth || 2) / (canvas.clientHeight || 1), view.fov) : null) : lookVector(session.yaw, session.pitch);
-    if (!ray) { target = null; aimCreature = null; aimFauna = null; aimGrunho = null; } else {
+    if (!ray) { target = null; aimCreature = null; aimFauna = null; aimGrunho = null; aimNpc = null; } else {
       const [dx, dy, dz] = ray;
       target = raycast(vol, o.x, o.y, o.z, dx, dy, dz, reach, session.items, coarse ? LANTERN_PAD_TOUCH : LANTERN_PAD_MOUSE, aimsLiquid(session.inventory.get(session.selected)?.item)); // balde ou vara na mão: a mira acerta o líquido (ADR 0091, 0133); cheio, é por ele que se olha a cavidade
       if (iso && target && Math.hypot(target.x + 0.5 - eye.x, target.y + 0.5 - eye.y, target.z + 0.5 - eye.z) - 0.5 > ISO_REACH) target = null; // longe demais para alcançar
@@ -850,6 +852,8 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       if (aimCreature && aimFauna) { if (aimFauna.dist < aimCreature.dist) aimCreature = null; else aimFauna = null; } // vence o mais perto
       aimGrunho = session.grunhos.length ? grunhoAim(session.grunhos, o.x, o.y, o.z, dx, dy, dz, creatureReach, blockDist) : null; // Grunho (ADR 0147): a caixa de acerto dele
       if (aimGrunho) { const dBest = Math.min(aimCreature?.dist ?? Infinity, aimFauna?.dist ?? Infinity); if (aimGrunho.dist < dBest) { aimCreature = null; aimFauna = null; } else aimGrunho = null; } // vence o mais perto
+      aimNpc = session.npcs.length ? npcAim(session.npcs, o.x, o.y, o.z, dx, dy, dz, creatureReach, blockDist) : null; // NPC da aldeia (ADR 0152): a caixa de toque dele
+      if (aimNpc) { const dBest = Math.min(aimCreature?.dist ?? Infinity, aimFauna?.dist ?? Infinity, aimGrunho?.dist ?? Infinity); if (aimNpc.dist < dBest) { aimCreature = null; aimFauna = null; aimGrunho = null; } else aimNpc = null; } // vence o mais perto
       if (session.boats.length && !session.boatRide) { // bote na mira (ADR 0137): vence o bloco atrás dele e só perde para um animal mais perto; o toque embarca, segurar recolhe
         const ba = boatAim(session.boats, o.x, o.y, o.z, dx, dy, dz, BOAT_REACH, blockDist), bt = ba ? session.boats[ba.index] : null;
         if (ba && bt && (!aimCreature || ba.dist < aimCreature.dist) && (!aimFauna || ba.dist < aimFauna.dist)) { aimCreature = null; aimFauna = null; target = { x: Math.floor(bt.x), y: Math.floor(bt.y), z: Math.floor(bt.z), nx: 0, ny: 1, nz: 0, item: `bt:${bt.id}` }; }
@@ -857,18 +861,30 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     }
     const c = aimCreature ? session.creatures[aimCreature.index] : null, fa = aimFauna ? session.fauna[aimFauna.index] : null, txt = c ? `${KINDS[c.kind].name} · ${c.hp}/${KINDS[c.kind].hp}` : fa ? `${FAUNA_KINDS[fa.kind].name}${fa.baby ? ' (filhote)' : fa.love > 0 ? ' ♥' : ''} · ${fa.hp}/${maxHp(fa)}` : null;
     const gr = aimGrunho ? session.grunhos[aimGrunho.index] : null, grTxt = gr ? `Grunho Casca-Rachada · ${gr.hp}/${GRUNHO.hp}` : null;
-    const boatTxt = target?.item?.startsWith('bt:') ? (BOAT_NAMES[session.boats.find((e) => `bt:${e.id}` === target?.item)?.kind ?? 0]) : null, shown = grTxt ?? txt ?? boatTxt;
+    const np = aimNpc ? session.npcs[aimNpc.index] : null, npTxt = np ? `${np.def.name} · ${np.def.role}` : null;
+    const boatTxt = target?.item?.startsWith('bt:') ? (BOAT_NAMES[session.boats.find((e) => `bt:${e.id}` === target?.item)?.kind ?? 0]) : null, shown = npTxt ?? grTxt ?? txt ?? boatTxt;
     if (shown !== lastAimText) { lastAimText = shown; if (shown) label.textContent = shown; else refresh(); }
   }
   /** Animal na mira (ADR 0069): vence o bloco que está atrás dele; o toque curto o golpeia. */
   let aimCreature: { index: number; dist: number } | null = null;
   let aimFauna: { index: number; dist: number } | null = null; // fauna de fazenda na mira (ADR 0124)
   let aimGrunho: { index: number; dist: number } | null = null; // Grunho na mira (ADR 0147)
+  let aimNpc: { index: number; dist: number } | null = null; // NPC da aldeia na mira (ADR 0152): o toque o faz falar
+  let npcTalkAt = 0, npcTalks = 0;
+  /** Toque no NPC (ADR 0152): ele fala (o balão é o aviso de tela); repetir em menos de 2,5 s não troca de fala. */
+  function talkNpc(index: number): boolean {
+    const n = session.npcs[index];
+    if (!n) return false;
+    const now = performance.now();
+    if (now - npcTalkAt >= 2500) { npcTalkAt = now; toast(`${n.def.name}: “${npcLine(n, session.seed, npcTalks++)}”`, 5200); }
+    return true;
+  }
   let nextAttackAt = 0;
   let boatsDrawn = false;
   let lastBoatAt = 0; // último envio da posição do bote à sala (ADR 0138, entrega C)
   let boatJumpHeld = false; // borda do pulo para desembarcar (ADR 0137)
   const toTarget = (h: Hit | null): GestureTarget | null => {
+    if (aimNpc) { const n = session.npcs[aimNpc.index]; return n ? { x: Math.floor(n.body.x), y: Math.floor(n.body.y), z: Math.floor(n.body.z), nx: 0, ny: 1, nz: 0, kind: 'creature', item: `n:${aimNpc.index}` } : null; }
     if (aimGrunho) { const g = session.grunhos[aimGrunho.index]; return g ? { x: Math.floor(g.body.x), y: Math.floor(g.body.y), z: Math.floor(g.body.z), nx: 0, ny: 1, nz: 0, kind: 'creature', item: `g:${aimGrunho.index}` } : null; }
     if (aimFauna) { const c = session.fauna[aimFauna.index]; return c ? { x: Math.floor(c.body.x), y: Math.floor(c.body.y), z: Math.floor(c.body.z), nx: 0, ny: 1, nz: 0, kind: 'creature', item: `f:${aimFauna.index}` } : null; }
     if (aimCreature) { const c = session.creatures[aimCreature.index]; return c ? { x: Math.floor(c.body.x), y: Math.floor(c.body.y), z: Math.floor(c.body.z), nx: 0, ny: 1, nz: 0, kind: 'creature', item: String(aimCreature.index) } : null; }
@@ -964,6 +980,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
         return { ok: true };
       }
       if (t.kind === 'shard' && t.item?.startsWith('bt:')) { const r = mountBoat(session, t.item.slice(3)); if (r.msg) notice(r.msg); if (r.ok) { view.setBoats(session.boats); refresh(); } return { ok: r.ok }; } // tocar no bote embarca (ADR 0137)
+      if (t.kind === 'creature' && t.item?.startsWith('n:')) return { ok: talkNpc(Number(t.item.slice(2))) }; // NPC da aldeia (ADR 0152): o toque faz falar
       if (t.kind === 'creature' && t.item?.startsWith('g:')) return { ok: strikeGrunho(Number(t.item.slice(2))) }; // Grunho (ADR 0147): o toque curto golpeia
       if (t.kind === 'creature' && t.item?.startsWith('f:')) { // fauna de fazenda: comida da espécie na mão alimenta; qualquer outra coisa golpeia (ADR 0125)
         const fi = Number(t.item.slice(2)), fa = session.fauna[fi], held = session.inventory.get(session.selected);
@@ -1077,6 +1094,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   }
   const steps = new FootstepClock();
   let lastAimText: string | null = null;
+  let npcsShown = false; // há NPC desenhado (para esconder quando some da lista)
   let grunhosShown = false; // há Grunho desenhado (para esconder quando some da lista)
   const fauna = { shown: false, counter: { n: 0 }, moving: new Map<string, boolean>() }; // fauna de fazenda: o que está desenhado e quem anda (estado de execução, ADR 0124)
   let nextScrape = 0; // instante do próximo raspar de pata de um Farejador em investida
@@ -1166,6 +1184,13 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       }
       const shown = session.creatures.filter((fj) => Math.hypot(fj.body.x - b.x, fj.body.z - b.z) <= SHOW_RADIUS).sort((p, q) => Math.hypot(p.body.x - b.x, p.body.z - b.z) - Math.hypot(q.body.x - b.x, q.body.z - b.z)).slice(0, SHOW_MAX); // só os mais próximos vão para o desenho (cada rig tem ~24 mil triângulos)
       view.setFarejadores(shown.map((fj) => ({ x: fj.body.x, y: fj.body.y, z: fj.body.z, yaw: fj.yaw, scale: KINDS[fj.kind].scale, pose: farejadorPose(fj, Math.hypot(fj.body.vx, fj.body.vz) > 0.05) })));
+    }
+    if (session.npcs.length || npcsShown) { // NPCs da aldeia (ADR 0152): sem sala, simula os que estão perto; na sala o servidor manda (aqui só se desenha)
+      const near = session.npcs.filter((n) => Math.hypot(n.body.x - b.x, n.body.z - b.z) <= FAUNA_SHOW_RADIUS + 8);
+      const nmoving = client ? client.npcMoving : new Map<string, boolean>();
+      if (active && !client) for (const n of near) nmoving.set(n.id, stepNpc(n, vol, dt).moving);
+      npcsShown = near.length > 0;
+      view.setNpcs(near.map((n) => ({ x: n.body.x, y: n.body.y, z: n.body.z, yaw: n.yaw, pose: npcPose(n, nmoving.get(n.id) ?? false) })));
     }
     if (session.grunhos.length || grunhosShown) { // Grunhos (ADR 0147): sem sala, simula os que estão perto; na sala o servidor manda (aqui só se desenha)
       const near = session.grunhos.filter((g) => Math.hypot(g.body.x - b.x, g.body.z - b.z) <= FAUNA_SHOW_RADIUS + 8);

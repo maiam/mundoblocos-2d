@@ -1,4 +1,5 @@
 import type { GrunhoCamp } from '../grunho';
+import type { NpcSpec, NpcStop } from '../npc';
 import { Noise } from '../../world/noise';
 import { hash2 } from '../../world/random';
 import type { Arrival, Column } from '../generator';
@@ -341,6 +342,11 @@ const COSTA_FENCE = new Set(COSTA_PLAN.cercas.celulas.map(([x, z]) => cellKey(x,
 const COSTA_GATES = new Map(COSTA_PLAN.cercados.map((c) => [cellKey(c.porteira[0], c.porteira[1]), c.porteira] as const)); // as porteiras ficam no vão da cerca
 const COSTA_GATE_X = (x: number, z: number): boolean => COSTA_FENCE.has(cellKey(x - 1, z)) || COSTA_FENCE.has(cellKey(x + 1, z)); // o painel corre em X se há cerca nos lados de leste e oeste
 /** Animais dos cercados (a Wiki põe os animais na criação; as espécies e as quantidades são escolha do mapa): cercado A = 3 galinhas e 1 porco; cercado B = 2 vacas e 2 ovelhas. */
+/** A rota do Bento (ADR 0152), em centros de célula na faixa de grama entre os talhões 1 e 2 e na linha de baixo deles: capina cada canteiro de frente (8 s) e volta pelo canto sem pisar na terra arada. */
+const BENTO_ROUTE: readonly NpcStop[] = [
+  { x: -5.5, z: 5.5, faceX: -9, faceZ: 5.5, workS: 8 }, { x: -5.5, z: 9.5, faceX: -3, faceZ: 9.5, workS: 8 }, { x: -5.5, z: 13.5, faceX: -5.5, faceZ: 11, workS: 0 },
+  { x: -3.5, z: 13.5, faceX: -3.5, faceZ: 11, workS: 8 }, { x: -5.5, z: 13.5, faceX: -5.5, faceZ: 11, workS: 0 }, { x: -9.5, z: 13.5, faceX: -9.5, faceZ: 11, workS: 8 }, { x: -5.5, z: 13.5, faceX: -5.5, faceZ: 11, workS: 0 },
+];
 /** Os talhões 1 e 2 da horta inicial (caixas do `implantacao.json`). */
 const COSTA_PLANTIO = [COSTA_PLAN.talhoes[0].caixa, COSTA_PLAN.talhoes[1].caixa] as const;
 const COSTA_PENS: ReadonlyArray<{ pen: number; kind: FaunaKind; n: number }> = [{ pen: 0, kind: 'galinha', n: 3 }, { pen: 0, kind: 'porco', n: 1 }, { pen: 1, kind: 'vaca', n: 2 }, { pen: 1, kind: 'ovelha', n: 2 }];
@@ -383,6 +389,13 @@ export class CostaGenerator extends OrvalisGenerator {
       });
     }
     return this.campList;
+  }
+
+  /** Os NPCs da aldeia (ADR 0152): o Bento Barrodoce na horta, a partir da v102 (não mexe nos blocos: sala já aberta na v102 ganha o Bento). */
+  get npcs(): ReadonlyArray<NpcSpec> | undefined {
+    if (this.version < 102) return undefined;
+    const a = BENTO_ROUTE[0];
+    return [{ id: 'npc:bento', def: 'bento', x: a.x, y: this.column(Math.floor(a.x), Math.floor(a.z)).top + 1, z: a.z, route: BENTO_ROUTE.map((s) => ({ ...s })) }];
   }
 
   /** Chegada no portão da praia (vão do muro em Z = 35, X 5–9), de frente para a aldeia (norte). */

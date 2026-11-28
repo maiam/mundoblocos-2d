@@ -11,7 +11,7 @@ const PX = 1 / 16;
 /** `sprite`: peça que é o ícone de um item extrudado (a clava, ADR 0097) em vez de malha pronta; `rectPx` = onde o ícone está no atlas; `sizePx` = lado do sprite em 1/16 de bloco. */
 export interface GrunhoSprite { item: number; rectPx: [number, number, number, number]; sizePx: number }
 export interface GrunhoPart { id: string; parent: string | null; pivotPx: [number, number, number]; restEulerRad: [number, number, number]; pos: number[]; uv: number[]; idx: number[]; sprite?: GrunhoSprite }
-export interface GrunhoModels { textureSize: [number, number]; mobs: { grunho: { parts: GrunhoPart[] } } }
+export interface GrunhoModels { textureSize: [number, number]; mobs: Record<string, { parts: GrunhoPart[] }> }
 
 /**
  * Malha da peça-sprite (a clava): o ícone do item extrudado (`extrudeMask`, espessura 1/16 do lado), com o **cabo (canto de baixo à esquerda do ícone) na origem** e o sprite de pé no plano do braço apontando para a frente (−Z)
@@ -51,17 +51,17 @@ export class GrunhoView {
   private readonly rests = new Map<string, [number, number, number]>();
   private readonly pool: Rig[] = [];
 
-  constructor(private readonly scene: THREE.Scene, private readonly models: GrunhoModels, image: HTMLImageElement, patch: (m: THREE.MeshBasicMaterial) => void) {
+  constructor(private readonly scene: THREE.Scene, private readonly models: GrunhoModels, image: HTMLImageElement, patch: (m: THREE.MeshBasicMaterial) => void, private readonly key = 'grunho') {
     const tex = new THREE.Texture(image);
     tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.flipY = true; tex.needsUpdate = true;
     this.mat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, alphaTest: 0.5, fog: true });
     patch(this.mat);
-    for (const p of models.mobs.grunho.parts) { this.geos.set(p.id, partGeometry(p, models.textureSize)); this.rests.set(p.id, p.restEulerRad); }
+    for (const p of models.mobs[key].parts) { this.geos.set(p.id, partGeometry(p, models.textureSize)); this.rests.set(p.id, p.restEulerRad); }
   }
 
   private make(): Rig {
     const group = new THREE.Group(), joints = new Map<string, THREE.Group>();
-    for (const p of this.models.mobs.grunho.parts) {
+    for (const p of this.models.mobs[this.key].parts) {
       const j = new THREE.Group();
       j.position.set(p.pivotPx[0] * PX, p.pivotPx[1] * PX, p.pivotPx[2] * PX);
       j.rotation.set(...p.restEulerRad);
