@@ -1,7 +1,7 @@
 import { dismountBoat, mountBoat, breakOrCollect, chestAt, chestMoveIn, chestTakeOut, collectNearby, dieAndRespawn, furnaceMoveIn, furnaceTakeOut, placeFromSlot, useBed, useDoor, type ActionResult } from '../../titan/actions';
 import { ATTACK_REACH, ATTACK_COOLDOWN_S, attackCreature, attackFauna, attackGrunho, tickRespawn } from '../../titan/combat';
 import { type Fauna, stepFauna, tickBreeding } from '../../titan/fauna';
-import { grunhoAlive, stepGrunho, type Grunho } from '../../titan/grunho';
+import { grunhoAlive, grunhoNearBed, stepGrunho, type Grunho } from '../../titan/grunho';
 import { stepNpc, type Npc } from '../../titan/npc';
 import { feedFaunaFromSlot } from '../../titan/faunaFeed';
 import { chestToData } from '../../titan/chest';
@@ -224,6 +224,7 @@ export class TitanRoom {
     if (!isBed(id)) return { ok: false };
     const r = useBed(p.view, x, y, z, false);
     if (!canSleep(this.world.time, isRaining(this.world))) return r;
+    if (grunhoNearBed(this.world.grunhos, x, y, z)) return { ok: true, msg: 'Ponto de retorno marcado. Não dá para dormir: há um Grunho por perto.' }; // Wiki, adaptada (ADR 0153)
     p.bed = { x, y, z };
     const asleep = [...this.players.values()].filter((o) => o.bed).length, total = this.players.size;
     if (asleep < total) return { ok: true, msg: `Na cama: ${asleep} de ${total}. A noite passa quando todos dormirem.` };

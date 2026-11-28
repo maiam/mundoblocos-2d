@@ -46,6 +46,7 @@ setH(SMOOTH_H, T.STONE_SMOOTH, T.BRICK_BLOCK, T.STONE_SLAB, T.STONE_SLAB_TOP, T.
 setH(3.5, T.BRAZIER, T.BRAZIER_LIT, ...Array.from({ length: 8 }, (_, t) => T.FURNACE + t)); // fornalha da Wiki (a do Orvalis, ADR 0120, e o braseiro do Titã)
 setH(HARD_PLANK, T.LOG_OAK, T.LOG_CHERRY, T.LOG_BIRCH, T.PLANKS_OAK, T.PLANKS_CHERRY, T.PLANKS_BIRCH, ...Array.from({ length: 6 }, (_, i) => T.SLAB_OAK + i), ...Array.from({ length: 12 }, (_, i) => T.STAIR_OAK + i), ...Array.from({ length: 48 }, (_, i) => T.FENCE_OAK + i), ...Array.from({ length: 24 }, (_, i) => T.GATE_OAK + i)); // cercas e portões: dureza 2 (Wiki, ADR 0140); lajes e degraus de madeira = dureza da tábua (Wiki: 2, ADR 0139)
 setH(2.5, T.CARPENTRY, T.CARPENTRY_90, T.CARPENTRY_180, T.CARPENTRY_270, T.WORKBENCH, T.WORKBENCH_90, T.WORKBENCH_180, T.WORKBENCH_270, T.CHEST, T.CHEST_90, T.CHEST_180, T.CHEST_270); // bancada e baú da Wiki
+for (let k = 0; k < 16; k++) HARDNESS.set(T.OBED + k, 0.2); // camas do Orvalis (Wiki: dureza 0,2, ADR 0153)
 setH(0.2, T.LEAVES_OAK, T.LEAVES_CHERRY, T.LEAVES_BIRCH, T.BED, T.BED_90, T.BED_180, T.BED_270, T.BED_HEAD, T.BED_HEAD_90, T.BED_HEAD_180, T.BED_HEAD_270); // folhas e cama da Wiki
 setH(LEGACY_SAND, T.REED_BLOCK);
 setH(LEGACY_SLAB, T.REED_SLAB, T.REED_SLAB_TOP, T.REED_STAIR, T.REED_STAIR_90, T.REED_STAIR_180, T.REED_STAIR_270, T.REED_CHAIR, T.REED_CHAIR_90, T.REED_CHAIR_180, T.REED_CHAIR_270);

@@ -66,6 +66,7 @@ import grunhoModelos from './grunho-modelos.json';
 import grunhoAtlas from '../../assets/orvalis-grunho.webp';
 import bentoModelos from './bento-modelos.json';
 import bentoAtlas from '../../assets/orvalis-bento.webp';
+import camasAtlas from '../../assets/orvalis-camas.webp';
 import cadeiraModel from '../../assets/titan-cadeira.json';
 import juncoTile from '../../assets/titan-junco-tile.webp';
 import portaTex from '../../assets/titan-porta.webp';
@@ -146,6 +147,7 @@ export const titanPortaMadeiraUrl: string = portaMadeiraTex; // tira 192 × 16: 
 export const titanMuretaPedraUrl: string = muretaPedraTex; // Mureta de Pedra (ADR 0110): tira topo | face; o modelo sai de `render/muretaModel.ts`
 export const orvalisFazendaUrls = { porco: fazendaPorco, vaca: fazendaVaca, ovelha: fazendaOvelha, galinha: fazendaGalinha } as const; // fauna de fazenda do Orvalis (ADR 0124): um atlas UV por animal (128 × 128; UVs em fração de 64 × 64)
 export const orvalisGrunhoUrl = grunhoAtlas; // Grunho Casca-Rachada (ADR 0147): atlas UV de 128 × 128
+export const orvalisCamasUrl = camasAtlas; // camas do Orvalis (ADR 0153): atlas de 64 × 64 (cor × topo/frente)
 export const orvalisBentoUrl = bentoAtlas; // Bento Barrodoce (NPC, ADR 0152): atlas UV de 512 × 512
 export const orvalisBentoModelos = bentoModelos; // peças em malha do Bento
 export const orvalisGrunhoModelos = grunhoModelos; // ficha de caixas do Grunho

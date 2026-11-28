@@ -25,9 +25,9 @@ const sectionOf = (x: number, y: number, z: number): [number, number, number] =>
 
 describe('vidro do Orvalis (ADR 0150)', () => {
   it('bloco 425 e item 178: cubo sólido que não bloqueia luz; ida e volta; receita da Areia na Fornalha', () => {
-    expect(T.GLASS).toBe(425); expect(T_MAX).toBe(425); expect(Item.VIDRO).toBe(178);
+    expect(T.GLASS).toBe(425); expect(T_MAX).toBeGreaterThanOrEqual(425); expect(Item.VIDRO).toBe(178);
     expect(isGlass(T.GLASS)).toBe(true); expect(isSolid(T.GLASS)).toBe(true); expect(isFull(T.GLASS)).toBe(true); expect(blocksLight(T.GLASS)).toBe(false);
-    expect(isItem(178)).toBe(true); expect(isItem(179)).toBe(false); expect(ITEM_NAMES[178]).toBe('Vidro');
+    expect(isItem(178)).toBe(true); expect(ITEM_NAMES[178]).toBe('Vidro');
     expect(blockOfItem(Item.VIDRO)).toBe(T.GLASS); expect(itemOfBlock(T.GLASS)).toBe(Item.VIDRO);
     expect(tileFor(T.GLASS, 'top')).toBe(tileFor(T.GLASS, 'side'));
     const r = smeltRecipe(Item.BEACH, 'furnace')!; expect(r.result).toEqual({ item: Item.VIDRO, count: 1 }); expect(r.world).toBe('orvalis');

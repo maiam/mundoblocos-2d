@@ -10,7 +10,8 @@ import { resolveSlabPlacement } from './slabs';
 import { accepts, type FurnaceSlot, type FurnaceState, furnaceKey, newFurnace, rulesOf } from './furnace';
 import { canSleep, tickFrac, WAKE_TICKS } from './sky';
 import { clearWeather, hasWeather } from './weather';
-import { isCoralBlock, isCoralFan, isCoralPlant, isWaterPlant, carpentryId, carpentryTurnFacing, furnaceId, isFurnace, isLeaves, isWallTorch, wallTorchId, wallTorchTurn, blockBoxes, doorId, doorRight, doorToggled, doorTurn, isDoor, isDoorHingeRight, isDoorOpen, isDoorUpper, BED_HEIGHT, bedFootId, bedHeadId, bedPartnerOffset, bedTurn, bedTurnFacing, blockSpan, chestId, chestTurnFacing, isBed, isBedFoot, isBrazier, isChest, isFull, isLadder, isMat, isSlabBottom, isWoodStair, woodOf, woodStairId, gateId, gateTurn, isGate, isGateOpen, isSolid as isSolidBlock, doorFamily, isTrapdoor, isTrapdoorOpen, trapdoorId, trapdoorToggled, stairId, chairId, ladderFacing, ladderId, ladderTurn, ladderTurnOf, isCopperVein, isAmberVein, isSolid, isVein, LAKE_LAST_Y, marcoId, marcoTurnFacing, panelIdFacing, T, workbenchId, workbenchTurnFacing, Y_MIN } from './voxel';
+import { grunhoNearBed } from './grunho';
+import { isCoralBlock, isCoralFan, isCoralPlant, isWaterPlant, carpentryId, carpentryTurnFacing, furnaceId, isFurnace, isLeaves, isWallTorch, wallTorchId, wallTorchTurn, blockBoxes, doorId, doorRight, doorToggled, doorTurn, isDoor, isDoorHingeRight, isDoorOpen, isDoorUpper, BED_HEIGHT, bedFootId, bedHeadId, bedPartnerOffset, bedTurn, bedTurnFacing, bedColor, blockSpan, chestId, chestTurnFacing, isBed, isBedFoot, isBrazier, isChest, isFull, isLadder, isMat, isSlabBottom, isWoodStair, woodOf, woodStairId, gateId, gateTurn, isGate, isGateOpen, isSolid as isSolidBlock, doorFamily, isTrapdoor, isTrapdoorOpen, trapdoorId, trapdoorToggled, stairId, chairId, ladderFacing, ladderId, ladderTurn, ladderTurnOf, isCopperVein, isAmberVein, isSolid, isVein, LAKE_LAST_Y, marcoId, marcoTurnFacing, panelIdFacing, T, workbenchId, workbenchTurnFacing, Y_MIN } from './voxel';
 import { BODY_HALF, BODY_HEIGHT, canPlaceAt, newBody, type Hit } from './physics';
 import type { TitanSession } from './session';
 import { eat, revive } from './vitals';
@@ -207,7 +208,7 @@ function releaseMat(s: TitanSession, x: number, y: number, z: number): void {
 }
 
 /** Coloca a cama de Junco (ADR 0090): o pé na célula apontada e a cabeceira uma adiante, no sentido do olhar; as duas precisam estar livres e sobre piso firme. */
-function placeBed(s: TitanSession, hit: Hit, slot: number): ActionResult {
+function placeBed(s: TitanSession, hit: Hit, slot: number, color = -1): ActionResult {
   const x = hit.x + hit.nx, y = hit.y + hit.ny, z = hit.z + hit.nz, turn = bedTurnFacing(s.yaw), [fx, fz] = ladderFacing(turn), hx = x + fx, hz = z + fz;
   const occupied = s.items; // só as lascas legadas barram; o item solto é deslocado (ADR 0098)
   for (const [cx, cz] of [[x, z], [hx, hz]]) {
@@ -216,8 +217,8 @@ function placeBed(s: TitanSession, hit: Hit, slot: number): ActionResult {
   }
   const plan = planDisplace(s, [[x, y, z], [hx, y, hz]]); // item solto nas células da cama vai para o lado (ADR 0098)
   if (!plan) return { ok: false, msg: 'Há um item no local e não há espaço ao lado para ele' };
-  if (!s.volume.place(x, y, z, bedFootId(turn))) return { ok: false };
-  if (!s.volume.place(hx, y, hz, bedHeadId(turn))) { s.volume.remove(x, y, z); return { ok: false }; }
+  if (!s.volume.place(x, y, z, bedFootId(turn, color))) return { ok: false };
+  if (!s.volume.place(hx, y, hz, bedHeadId(turn, color))) { s.volume.remove(x, y, z); return { ok: false }; }
   applyDisplace(s, plan);
   s.inventory.consume(slot);
   return { ok: true };
@@ -227,11 +228,11 @@ function placeBed(s: TitanSession, hit: Hit, slot: number): ActionResult {
 function breakBed(s: TitanSession, x: number, y: number, z: number): ActionResult {
   const id = s.volume.get(x, y, z);
   if (!isBed(id) || !s.volume.breakable(x, y, z)) return { ok: false };
-  const [dx, dz] = bedPartnerOffset(id), px = x + dx, pz = z + dz;
+  const [dx, dz] = bedPartnerOffset(id), px = x + dx, pz = z + dz, color = bedColor(id);
   s.volume.remove(x, y, z);
   if (isBed(s.volume.get(px, y, pz)) && bedTurn(s.volume.get(px, y, pz)) === bedTurn(id)) s.volume.remove(px, y, pz);
   const fx = isBedFoot(id) ? x : px, fz = isBedFoot(id) ? z : pz;
-  spillBlock(s, Item.CAMA, 1, fx, y, fz);
+  spillBlock(s, color < 0 ? Item.CAMA : Item.CAMA_PALHA + color, 1, fx, y, fz); // a cama devolvida é a da mesma cor (ADR 0153)
   return { ok: true };
 }
 
@@ -326,6 +327,7 @@ export function useBed(s: TitanSession, x: number, y: number, z: number, sleep =
   s.spawn = { x: footX, y, z: footZ };
   s.metaRev++;
   if (!canSleep(s.time, s.weather.raining && hasWeather(s.volume.gen.world))) return { ok: true, msg: 'Ponto de retorno marcado. Só se dorme à noite.' };
+  if (grunhoNearBed(s.grunhos, x, y, z)) return { ok: true, msg: 'Ponto de retorno marcado. Não dá para dormir: há um Grunho por perto.' }; // Wiki, adaptada (ADR 0153)
   if (!sleep) return { ok: true, msg: 'Ponto de retorno marcado.' }; // na sala a noite só passa com todos na cama (ADR 0104): quem deita só marca o ponto
   const wake = tickFrac(WAKE_TICKS);
   if (s.time > wake) s.days++;
@@ -765,7 +767,7 @@ function placeFromSlotCore(s: TitanSession, hit: Hit, slot: number): ActionResul
   let block = blockOfItem(stack.item);
   if (block === null) return { ok: false, msg: 'Este item não se coloca' };
   if (isDoor(block)) return placeDoor(s, hit, slot, doorFamily(block)); // a porta ocupa duas células na vertical (ADR 0102)
-  if (block === T.BED) return placeBed(s, hit, slot); // a cama ocupa duas células (ADR 0090)
+  if (isBedFoot(block)) return placeBed(s, hit, slot, bedColor(block)); // a cama ocupa duas células (ADR 0090)
   if (block === T.LADDER) { // escada (ADR 0088): prende-se à lateral de um cubo inteiro e a frente aponta para fora dele
     if (hit.ny !== 0 || hit.item) return { ok: false, msg: 'A escada se prende à lateral de um bloco' };
     if (!isFull(s.volume.get(hit.x, hit.y, hit.z))) return { ok: false, msg: 'A escada precisa de um bloco inteiro atrás' };

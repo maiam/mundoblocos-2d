@@ -163,6 +163,10 @@ export const grunhoDrops = (g: Grunho, seed: number): Array<{ item: number; coun
 
 export const grunhoAlive = (g: Grunho): boolean => g.phase !== 'dead';
 
+/** Cama e monstros (Wiki, adaptada; ADR 0153): um Grunho vivo a até 8 m na horizontal e 5 na vertical da cama impede dormir. */
+export const grunhoNearBed = (list: readonly Grunho[], x: number, y: number, z: number): boolean =>
+  list.some((g) => grunhoAlive(g) && Math.abs(g.body.x - (x + 0.5)) <= 8 && Math.abs(g.body.z - (z + 0.5)) <= 8 && Math.abs(g.body.y - y) <= 5);
+
 /** Caixa de acerto: centrada nos pés (x, z), de y a y + altura. */
 export const grunhoBox = (g: Grunho): AabbBox => {
   const h = GRUNHO.width / 2;
