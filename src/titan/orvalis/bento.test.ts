@@ -43,12 +43,12 @@ describe('Bento Barrodoce (ADR 0152)', () => {
     n.phase = 'walk'; n.clock = 0.2; const w = npcPose(n, true); expect(w.legs[0]).toBe(-w.legs[1]); expect(w.legs[0]).not.toBe(0);
   });
 
-  it('mira: o raio acerta a caixa de 0,6 × 1,2 m; bloco mais perto esconde; as falas são da lista e repetem para a mesma contagem', async () => {
+  it('mira: o raio acerta a caixa de 0,8 × 1,6 m; bloco mais perto esconde; as falas são da lista e repetem para a mesma contagem', async () => {
     const s = await costa(), n = s.npcs[0], b = npcBox(n);
-    expect(b.x1 - b.x0).toBeCloseTo(0.6); expect(b.y1 - b.y0).toBeCloseTo(1.2);
-    expect(NPCS.bento.height).toBe(1.2);
+    expect(b.x1 - b.x0).toBeCloseTo(0.8); expect(b.y1 - b.y0).toBeCloseTo(1.6);
+    expect(NPCS.bento.height).toBe(1.6);
     const hit = npcAim([n], n.body.x, n.body.y + 0.6, n.body.z - 4, 0, 0, 1, 6);
-    expect(hit?.index).toBe(0); expect(hit?.dist).toBeCloseTo(4 - 0.3, 1);
+    expect(hit?.index).toBe(0); expect(hit?.dist).toBeCloseTo(4 - 0.4, 1);
     expect(npcAim([n], n.body.x, n.body.y + 0.6, n.body.z - 4, 0, 0, 1, 6, 2)).toBeNull(); expect(npcAim([n], n.body.x, n.body.y + 0.6, n.body.z - 4, 0, 0, 1, 3)).toBeNull();
     const lines = new Set(Array.from({ length: 30 }, (_, i) => npcLine(n, s.seed, i)));
     expect(lines.size).toBeGreaterThan(2); for (const l of lines) expect(NPCS.bento.lines).toContain(l);
@@ -63,7 +63,7 @@ describe('Bento Barrodoce (ADR 0152)', () => {
     for (const p of parts) { expect(p.parent === null || ids.has(p.parent)).toBe(true); for (const v of p.uv) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(1); } }
     const hoe = spriteMesh(parts.find((p) => p.id === 'enxada')!.sprite!, M.textureSize); expect(hoe.pos.length).toBeGreaterThan(30);
     const ys = parts.filter((p) => !p.sprite).flatMap((p) => p.pos.filter((_, i) => i % 3 === 1).map((y) => y + (p.parent ? 0 : p.pivotPx[1])));
-    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(14); // ~1,16 m a 16 px por bloco: 18,5 px
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(24); // a altura do Grunho: 25,9 px a 16 px por bloco (1,62 m)
   });
 
   it('na sala 102: o servidor simula o Bento perto de um jogador e manda `npcs`; sem jogador, parado', () => {

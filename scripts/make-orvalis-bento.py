@@ -2,7 +2,7 @@
 
 Entradas : assets-src/orvalis-voxel/mobs/bento/Bento_Voxel.glb (35 caixas, um nó por peça, só translação; frente +Z, 1 unidade = 1 bloco) e Bento_Atlas_UV.png
 Saídas   : src/assets/orvalis-bento.webp (o atlas + o ícone da enxada de pedra, item 77, que o pacote não traz, no canto de baixo) e src/render/art/bento-modelos.json (`orvalis-mesh-parts/1`, 1/16 de bloco)
-Escala   : meia escala (decisão do dono, ADR 0152): 1 unidade do modelo = 8 voxels (2,31 → 18,5 voxels = 1,16 m). Gira 180° em Y (frente +Z → −Z do jogo). glTF tem a UV com origem no alto: v → 1 − v.
+Escala   : a mesma altura do Grunho (pedido do dono, ADR 0152): 1 unidade do modelo = 11,2 voxels (2,31 → 25,9 voxels = 1,62 m); a primeira versão, em meia escala (8 voxels, 1,16 m), foi recusada. Gira 180° em Y (frente +Z → −Z do jogo). glTF tem a UV com origem no alto: v → 1 − v.
 Juntas (as que `npcPose` move, mesmos ids do Grunho): `corpo` (raiz), `perna_e/d` (quadril), `braco_e/d` (ombro), `cabeca` (pescoço; leva barba, chapéu, orelhas, nariz); a enxada (ícone do item 77 extrudado em tempo de execução) prende na mão do braço direito.
 O lado "e" é o −X do jogo (= os nós `_D` do GLB depois do giro). Uso: python3 scripts/make-orvalis-bento.py   (precisa do Pillow)
 """
@@ -13,7 +13,7 @@ from PIL import Image
 
 D = 'assets-src/orvalis-voxel/mobs/bento/'
 OUT_TEX, OUT_MODEL = 'src/assets/orvalis-bento.webp', 'src/render/art/bento-modelos.json'
-S = 8.0  # voxels por unidade do modelo (meia escala)
+S = 11.2  # voxels por unidade do modelo: a mesma altura do Grunho Guardião (2,31 unidades → 25,9 voxels = 1,62 m)
 
 glb = open(D + 'Bento_Voxel.glb', 'rb').read()
 off, j, binchunk = 12, None, None
@@ -95,7 +95,7 @@ atlas.alpha_composite(Image.open('assets-src/orvalis-voxel/assets32/orvalis_enxa
 arm_d = next(p for p in out if p['id'] == 'braco_d')
 lo, hi = bbox(ARM('E')); hand = (-(lo[0] + hi[0]) / 2, lo[1] + 0.15, -(hi[2]) - 0.1)  # a mão: perto da base do braço, um passo à frente (frente = −Z)
 sh = (-(lo[0] + hi[0]) / 2, hi[1] - 0.0625, -(lo[2] + hi[2]) / 2)
-out.append({'id': 'enxada', 'parent': 'braco_d', 'pivotPx': [round(px(hand[i] - sh[i]), 4) for i in range(3)], 'restEulerRad': [0, 0, 0], 'pos': [], 'uv': [], 'idx': [], 'sprite': {'item': 77, 'rectPx': HOE_RECT, 'sizePx': 9}})
+out.append({'id': 'enxada', 'parent': 'braco_d', 'pivotPx': [round(px(hand[i] - sh[i]), 4) for i in range(3)], 'restEulerRad': [0, 0, 0], 'pos': [], 'uv': [], 'idx': [], 'sprite': {'item': 77, 'rectPx': HOE_RECT, 'sizePx': 12}})
 
 json.dump({'schema': 'orvalis-mesh-parts/1', 'unitsPerBlock': 16, 'textureSize': [W, H], 'mobs': {'bento': {'parts': out}}}, open(OUT_MODEL, 'w'), ensure_ascii=False, separators=(',', ':'))
 atlas.save(OUT_TEX, 'WEBP', lossless=True, method=6)

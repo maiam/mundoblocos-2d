@@ -7,7 +7,7 @@ import type { TitanVolume } from './volume';
 /**
  * NPCs do Orvalis (ADR 0152): gente da aldeia que **não luta nem sofre dano** e fala quando se toca nela. O primeiro é o **Bento Barrodoce**, anão fazendeiro da Aldeia da Costa (sala 102).
  * Regras aprovadas pelo dono (ADR 0116): rotina de trabalho no talhão (anda entre pontos da horta e capina com a enxada, dia e noite igual), só fala (sem comércio), invulnerável e
- * ignorado pelo Grunho, meia escala (1,16 m). Puro, sem DOM e sem `Math.random()` (sorteios por `hash2`): rodável na sala (ADR 0104). Estado só de execução (a posição inicial e a rota
+ * ignorado pelo Grunho, do tamanho do Grunho (1,6 m). Puro, sem DOM e sem `Math.random()` (sorteios por `hash2`): rodável na sala (ADR 0104). Estado só de execução (a posição inicial e a rota
  * vêm da geração do mapa, `TerrainGen.npcs`): não vai ao save.
  */
 export interface NpcDef {
@@ -25,7 +25,7 @@ export interface NpcDef {
 
 export const NPCS: Readonly<Record<string, NpcDef>> = {
   bento: {
-    id: 'bento', name: 'Bento Barrodoce', role: 'Fazendeiro', width: 0.6, height: 1.2, walk: 1.0,
+    id: 'bento', name: 'Bento Barrodoce', role: 'Fazendeiro', width: 0.8, height: 1.6, walk: 1.0, // do tamanho do Grunho (0,8 × 1,6 m)
     lines: [
       'Bom dia! A abóbora que batizei de Rei Gregório está quase pronta para a coroação.',
       'Toda colheita é uma coroação, e eu sou o mestre de cerimônias.',
