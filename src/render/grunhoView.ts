@@ -80,8 +80,9 @@ export class GrunhoView {
     list.forEach((it, i) => {
       const rig = this.pool[i] ?? (this.pool[i] = this.make());
       rig.group.visible = true;
-      rig.group.position.set(it.x, it.y + it.pose.bob, it.z);
-      rig.group.rotation.y = it.yaw;
+      rig.group.rotation.order = 'YXZ'; // deitado (ADR 0155): primeiro de costas (x), depois o giro em Y; a cabeça aponta para o sentido do giro (o corpo olha para −Z em pé, e para cima deitado)
+      rig.group.position.set(it.x, it.y + it.pose.bob + (it.pose.lie ? 0.22 : 0), it.z);
+      rig.group.rotation.set(it.pose.lie ? Math.PI / 2 : 0, it.yaw, 0);
       const set = (id: string, dx: number, dy: number, dz: number): void => { const j = rig.joints.get(id), r = this.rests.get(id); if (j && r) j.rotation.set(r[0] + dx, r[1] + dy, r[2] + dz); };
       set('perna_e', it.pose.legs[0], 0, 0); set('perna_d', it.pose.legs[1], 0, 0);
       set('braco_e', it.pose.armL, 0, 0); set('braco_d', it.pose.armR, 0, 0);

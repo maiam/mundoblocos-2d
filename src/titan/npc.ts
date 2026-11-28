@@ -23,6 +23,8 @@ export interface NpcDef {
   work: 'hoe' | 'feed';
   /** Falas (provisórias, do dono: o texto da ficha); uma por toque, sorteada. */
   lines: readonly string[];
+  /** Falas da conversa do meio-dia com o outro NPC (ADR 0155), uma por vez, em sequência. */
+  chatter: readonly string[];
 }
 
 export const NPCS: Readonly<Record<string, NpcDef>> = {
@@ -36,6 +38,7 @@ export const NPCS: Readonly<Record<string, NpcDef>> = {
       'Minha Amélia diz que as abóboras-reis rendam a melhor sopa. Que traição!',
       'Quem planta com paciência colhe com reverência. Vossa Majestade, a Batata, agradece.',
     ],
+    chatter: ['Amélia, a abóbora Rei Gregório será coroada amanhã. Já ensaiei o discurso!', 'O trigo está tão dourado hoje que merece título de duque.', 'Sopa de rei? Só depois da cerimônia, minha querida.'],
   },
   amelia: {
     id: 'amelia', name: 'Amélia Barrodoce', role: 'Pomareira', width: 0.8, height: 1.6, walk: 1.0, work: 'feed', // do tamanho do Bento e do Grunho
@@ -47,14 +50,31 @@ export const NPCS: Readonly<Record<string, NpcDef>> = {
       'O Bento diz que a colheita é uma coroação. Eu digo que é segunda-feira.',
       'Se sobrar ração, deixe no cocho. Galinha agradecida bota o dobro.',
     ],
+    chatter: ['Bento, rei de abóbora não paga imposto, mas rende uma sopa e tanto.', 'As galinhas já comeram duas vezes e ainda pedem mais.', 'Se for coroar mais um legume, avisa antes: eu quero o cetro de colher.'],
   },
 };
 
 /** Parada da rota: o ponto (centro de célula), para onde olha ao trabalhar e quantos segundos trabalha (0 = só passa). */
 export interface NpcStop { x: number; z: number; faceX: number; faceZ: number; workS: number }
-export interface NpcSpec { id: string; def: string; x: number; y: number; z: number; route: readonly NpcStop[] }
+/** Trilhas da aldeia (ADR 0155): pontos de passagem (centros de célula, ligados em linha reta e livres de canteiro e cerca) e as portas que se abrem no caminho. */
+export interface NpcGraph {
+  nodes: Readonly<Record<string, { x: number; z: number }>>;
+  edges: ReadonlyArray<readonly [string, string]>;
+  doors: ReadonlyArray<{ a: string; b: string; x: number; y: number; z: number }>;
+}
+/** O encontro do meio-dia: o ponto, para onde olha (o outro) e o nó das trilhas onde entra. */
+export interface NpcMeet { via: string; x: number; z: number; faceX: number; faceZ: number }
+/** A casa: o nó dentro da porta, a cama (posição dos pés deitado, altura do colchão, giro e a célula ao lado dela onde levanta). */
+export interface NpcHome { via: string; bed: { x: number; y: number; z: number; yaw: number; floorY: number; approach: { x: number; z: number } } }
+export interface NpcSpec {
+  id: string; def: string; x: number; y: number; z: number; route: readonly NpcStop[];
+  /** Roteiro do dia (ADR 0155): sem isto o NPC só trabalha na rota, dia e noite. */
+  workVia?: string; graph?: NpcGraph; meet?: NpcMeet; home?: NpcHome;
+}
 
-export type NpcPhase = 'walk' | 'work';
+export type NpcPhase = 'walk' | 'work' | 'meet' | 'talk' | 'sleep';
+/** O que o roteiro manda fazer agora: trabalhar na rota, encontrar o outro ou dormir em casa. */
+export type NpcMode = 'work' | 'meet' | 'sleep';
 export interface Npc {
   id: string;
   def: NpcDef;
@@ -67,10 +87,28 @@ export interface Npc {
   route: readonly NpcStop[];
   /** Índice da parada para onde vai (ou onde trabalha). */
   stop: number;
-  /** Segundos presos no caminho (pula a parada se passar de `STUCK_S`). */
+  /** Segundos parado de verdade andando para o alvo (pula a parada se passar de `STUCK_S`). */
   stuck: number;
   clock: number;
   seed: number;
+  /** Roteiro do dia (ADR 0155): o modo, o nó das trilhas onde está, o caminho a andar e o que a casa e o encontro pedem. */
+  mode: NpcMode;
+  at: string;
+  path: Array<{ x: number; z: number; node?: string }>;
+  workVia?: string; graph?: NpcGraph; meet?: NpcMeet; home?: NpcHome;
+  /** Fase a retomar depois de parar para falar com o jogador. */
+  prevPhase: NpcPhase;
+  /** A porta que ele mesmo abriu (fecha atrás de si). */
+  doorOpen: boolean;
+}
+
+/** Quem está por perto e o que o mundo oferece a um passo do NPC: a hora do dia, os jogadores e como abrir ou fechar uma porta. */
+export interface NpcCtx {
+  frac?: number;
+  players?: ReadonlyArray<{ x: number; y: number; z: number }>;
+  door?: (x: number, y: number, z: number, open: boolean) => void;
+  /** Todos os NPCs da sala (a porta só fecha se nenhum outro estiver no vão). */
+  npcs?: readonly Npc[];
 }
 
 const WALK_REF = 4.3; // a caminhada do jogador (physics.ts): o `stepBody` lê a entrada como fração dela
@@ -79,33 +117,106 @@ const STUCK_S = 6, ARRIVE = 0.25;
 export const HOE_CYCLE_S = 1.6;
 /** Duração do ciclo de um punhado de ração (s). */
 export const FEED_CYCLE_S = 2.2;
+/** Roteiro do dia em ticks (Wiki, adaptado; ADR 0155): acorda às 500, trabalha até 8000, encontra o outro até 10000, trabalha até 12000 e vai dormir. */
+export const NPC_SCHEDULE = { wake: 500, meet: 8000, afternoon: 10000, home: 12000, day: 24000 } as const;
+/** Fala com o jogador a até `TALK_NEAR` m e só retoma o que fazia quando ele passa de `TALK_FAR`. */
+export const TALK_NEAR = 3.5, TALK_FAR = 5;
 
-export function newNpc(sp: NpcSpec, seed: number): Npc {
+export function npcBlock(frac: number): NpcMode {
+  const t = (((frac % 1) + 1) % 1) * NPC_SCHEDULE.day;
+  return t < NPC_SCHEDULE.wake ? 'sleep' : t < NPC_SCHEDULE.meet ? 'work' : t < NPC_SCHEDULE.afternoon ? 'meet' : t < NPC_SCHEDULE.home ? 'work' : 'sleep';
+}
+
+export function newNpc(sp: NpcSpec, seed: number, frac?: number): Npc {
   const def = NPCS[sp.def];
   if (!def) throw new Error(`NPC desconhecido: ${sp.def}`);
   const first = sp.route[0];
-  return { id: sp.id, def, body: newBody(sp.x, sp.y, sp.z), yaw: first ? faunaYaw(first.faceX - sp.x, first.faceZ - sp.z) : 0, phase: 'walk', t: 0, route: sp.route, stop: 0, stuck: 0, clock: 0, seed: Math.floor(hash2(seed, sp.id.length * 131 + sp.id.charCodeAt(0), 61) * 4294967296) };
+  const n: Npc = { id: sp.id, def, body: newBody(sp.x, sp.y, sp.z), yaw: first ? faunaYaw(first.faceX - sp.x, first.faceZ - sp.z) : 0, phase: 'walk', t: 0, route: sp.route, stop: 0, stuck: 0, clock: 0, seed: Math.floor(hash2(seed, sp.id.length * 131 + sp.id.charCodeAt(0), 61) * 4294967296), mode: 'work', at: sp.workVia ?? '', path: [], workVia: sp.workVia, graph: sp.graph, meet: sp.meet, home: sp.home, prevPhase: 'walk', doorOpen: false };
+  if (frac !== undefined && sp.home && npcBlock(frac) === 'sleep') lieDown(n); // a partida abre de madrugada: já dormindo
+  return n;
 }
 
-export const newNpcsFromSpecs = (specs: readonly NpcSpec[], seed: number): Npc[] => specs.map((sp) => newNpc(sp, seed));
+export const newNpcsFromSpecs = (specs: readonly NpcSpec[], seed: number, frac?: number): Npc[] => specs.map((sp) => newNpc(sp, seed, frac));
 export const npcSpecs = (g: { npcs?: readonly NpcSpec[] }): NpcSpec[] => [...(g.npcs ?? [])];
 
-/** Um passo: anda até a parada, trabalha nela e segue para a próxima (a rota é circular). Devolve se está andando (pose). */
-export function stepNpc(n: Npc, vol: TitanVolume, dt: number): { moving: boolean } {
+/** Caminho mais curto entre dois nós das trilhas (largura primeiro), nó inicial e final incluídos; vazio se não há ligação. */
+export function graphPath(g: NpcGraph, from: string, to: string): string[] {
+  if (from === to) return [from];
+  const next = new Map<string, string[]>();
+  for (const [a, b] of g.edges) { (next.get(a) ?? next.set(a, []).get(a)!).push(b); (next.get(b) ?? next.set(b, []).get(b)!).push(a); }
+  const prev = new Map<string, string>([[from, '']]), queue = [from];
+  while (queue.length) {
+    const cur = queue.shift()!;
+    for (const nb of next.get(cur) ?? []) if (!prev.has(nb)) { prev.set(nb, cur); if (nb === to) { const out = [to]; let c = cur; while (c) { out.unshift(c); c = prev.get(c) ?? ''; } return out; } queue.push(nb); }
+  }
+  return [];
+}
+
+function lieDown(n: Npc): void {
+  const bed = n.home!.bed;
+  n.phase = 'sleep'; n.mode = 'sleep'; n.path = []; n.t = 0; n.at = n.home!.via;
+  n.body.x = bed.x; n.body.y = bed.y; n.body.z = bed.z; n.body.vx = n.body.vz = n.body.vy = 0; n.yaw = bed.yaw;
+}
+
+/** Muda o que ele faz agora: acorda (se dormia) e traça o caminho pelas trilhas até o alvo do modo. */
+function startMode(n: Npc, want: NpcMode): void {
+  if (n.phase === 'sleep' && n.home) { const ap = n.home.bed.approach; n.body.x = ap.x; n.body.z = ap.z; n.body.y = n.home.bed.floorY; n.body.vx = n.body.vz = n.body.vy = 0; }
+  n.mode = want; n.stuck = 0; n.t = 0; n.stop = 0; n.phase = 'walk'; n.path = [];
+  if (!n.graph) return;
+  const via = want === 'work' ? n.workVia : want === 'meet' ? n.meet?.via : n.home?.via;
+  if (!via) return;
+  n.path = graphPath(n.graph, n.at, via).map((id) => ({ x: n.graph!.nodes[id].x, z: n.graph!.nodes[id].z, node: id }));
+  if (want === 'meet' && n.meet) n.path.push({ x: n.meet.x, z: n.meet.z });
+  if (want === 'sleep' && n.home) n.path.push({ x: n.home.bed.approach.x, z: n.home.bed.approach.z });
+}
+
+const angleDiff = (a: number, b: number): number => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
+const turnToward = (n: Npc, target: number, dt: number): void => { const d = angleDiff(n.yaw, target), step = 5 * dt; n.yaw += Math.abs(d) <= step ? d : Math.sign(d) * step; };
+
+/**
+ * Um passo (ADR 0152 e 0155). Sem `ctx.frac`, só trabalha na rota (circular). Com a hora, segue o roteiro do dia: trabalha, encontra o outro às 8000, volta ao trabalho às 10000 e dorme em casa
+ * (porta aberta por ele e fechada atrás) a partir das 12000 até as 500; o caminho entre os modos passa pelas trilhas. Quem chega a até `TALK_NEAR` m para de trabalhar, vira para a pessoa e só retoma
+ * quando ela passa de `TALK_FAR`. Devolve se está andando (pose).
+ */
+export function stepNpc(n: Npc, vol: TitanVolume, dt: number, ctx: NpcCtx = {}): { moving: boolean } {
   n.clock += dt; n.t += dt;
-  const b = n.body, st = n.route[n.stop];
-  if (!st) { stepBody(vol, b, { dirX: 0, dirZ: 0, jump: false }, dt); return { moving: false }; }
+  const b = n.body, want: NpcMode = ctx.frac === undefined ? 'work' : ((m): NpcMode => (m === 'sleep' ? (n.home ? 'sleep' : 'work') : m === 'meet' ? (n.meet ? 'meet' : 'work') : 'work'))(npcBlock(ctx.frac));
+  if (want !== n.mode) startMode(n, want);
+  if (n.phase === 'sleep') return { moving: false }; // deitado: não anda nem cai
+  // portas: abre a que está no caminho quando chega perto e a fecha depois que passou
+  if (ctx.door && n.graph) for (const d of n.graph.doors) {
+    const dist = Math.hypot(b.x - (d.x + 0.5), b.z - (d.z + 0.5)), involved = n.at === d.a || n.at === d.b || n.path.some((p) => p.node === d.a || p.node === d.b);
+    const held = (ctx.npcs ?? []).some((o) => o !== n && o.phase !== 'sleep' && Math.hypot(o.body.x - (d.x + 0.5), o.body.z - (d.z + 0.5)) < 2.2); // a porta é de todos: outro NPC no vão a mantém aberta
+    if (involved && dist < 1.9) { ctx.door(d.x, d.y, d.z, true); n.doorOpen = true; } // idempotente: reabre se outro a fechou
+    else if (n.doorOpen && dist > 2.6 && !held) { ctx.door(d.x, d.y, d.z, false); n.doorOpen = false; }
+  }
+  // o jogador por perto: para, vira para ele e espera
+  let near: { x: number; z: number } | null = null, nearD = Infinity;
+  for (const p of ctx.players ?? []) { const d = Math.hypot(p.x - b.x, p.z - b.z); if (d < nearD && Math.abs(p.y - b.y) < 3) { near = p; nearD = d; } }
+  if (n.phase === 'talk') {
+    if (!near || nearD > TALK_FAR) { n.phase = n.prevPhase; n.t = 0; }
+    else { n.t -= dt; turnToward(n, faunaYaw(near.x - b.x, near.z - b.z), dt); stepBody(vol, b, { dirX: 0, dirZ: 0, jump: false }, dt); return { moving: false }; }
+  } else if (near && nearD <= TALK_NEAR && (n.phase === 'work' || n.phase === 'meet')) { n.prevPhase = n.phase; n.phase = 'talk'; }
   let dirX = 0, dirZ = 0, speed = 0;
-  if (n.phase === 'work') {
-    n.yaw = faunaYaw(st.faceX - b.x, st.faceZ - b.z);
-    if (n.t >= st.workS) { n.stop = (n.stop + 1) % n.route.length; n.phase = 'walk'; n.t = 0; n.stuck = 0; }
-  } else {
-    const dx = st.x - b.x, dz = st.z - b.z, d = Math.hypot(dx, dz);
-    if (d < ARRIVE || n.stuck > STUCK_S) {
-      n.stuck = 0; n.t = 0;
-      if (st.workS > 0 && d < ARRIVE + 0.5) n.phase = 'work'; else n.stop = (n.stop + 1) % n.route.length; // preso longe da parada: segue sem trabalhar
-    } else {
-      dirX = dx / d; dirZ = dz / d; speed = n.def.walk / WALK_REF; n.yaw = faunaYaw(dirX, dirZ); n.stuck += dt;
+  const blocked = Math.hypot(b.vx, b.vz) < 0.05; // parado de verdade (bloqueado), não só longe: só isso conta como "preso"
+  const go = (tx: number, tz: number): number => { const dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz); if (d >= ARRIVE) { dirX = dx / d; dirZ = dz / d; speed = n.def.walk / WALK_REF; n.yaw = faunaYaw(dirX, dirZ); } return d; };
+  if (n.path.length) { // andando pelas trilhas até o alvo do modo
+    const p = n.path[0], d = go(p.x, p.z);
+    n.stuck = blocked ? n.stuck + dt : 0;
+    if (d < ARRIVE || n.stuck > STUCK_S) { n.path.shift(); n.stuck = 0; if (p.node) n.at = p.node; if (!n.path.length) { if (n.mode === 'sleep' && n.home) { lieDown(n); return { moving: false }; } if (n.mode === 'meet') { n.phase = 'meet'; n.t = 0; } } }
+  } else if (n.mode === 'meet' && n.meet) { n.phase = n.phase === 'talk' ? 'talk' : 'meet'; turnToward(n, faunaYaw(n.meet.faceX - b.x, n.meet.faceZ - b.z), dt); }
+  else {
+    const st = n.route[n.stop];
+    if (!st) { stepBody(vol, b, { dirX: 0, dirZ: 0, jump: false }, dt); return { moving: false }; }
+    if (n.phase === 'work') {
+      n.yaw = faunaYaw(st.faceX - b.x, st.faceZ - b.z);
+      if (n.t >= st.workS) { n.stop = (n.stop + 1) % n.route.length; n.phase = 'walk'; n.t = 0; n.stuck = 0; }
+    } else if (n.phase !== 'talk') {
+      const d = go(st.x, st.z);
+      if (d < ARRIVE || n.stuck > STUCK_S) {
+        n.stuck = 0; n.t = 0;
+        if (st.workS > 0 && d < ARRIVE + 0.5) n.phase = 'work'; else n.stop = (n.stop + 1) % n.route.length; // preso longe da parada: segue sem trabalhar
+      } else n.stuck = blocked ? n.stuck + dt : 0;
     }
   }
   stepBody(vol, b, { dirX: dirX * speed, dirZ: dirZ * speed, jump: false }, dt);
@@ -135,6 +246,9 @@ export const npcLine = (n: Npc, seed: number, count: number): string => n.def.li
 /** Pose (a mesma forma do Grunho, que o `GrunhoView` lê): andando, pernas e braços em contrafase (com a enxada ao ombro, no Bento); trabalhando, o braço da enxada sobe e desce olhando para o chão (`hoe`) ou o braço varre à frente jogando ração (`feed`). */
 export function npcPose(n: Npc, moving: boolean): GrunhoPose {
   const c = n.clock, w = c * 6, s = Math.sin(w) * (moving ? 0.5 : 0);
+  if (n.phase === 'sleep') return { legs: [0, 0], armL: 0.05, armR: 0.05, headYaw: 0, headPitch: 0, bob: 0, lie: true };
+  if (n.phase === 'meet') return { legs: [0, 0], armL: Math.sin(c * 1.3 + n.seed) * 0.15, armR: -0.35 + Math.sin(c * 2.1 + n.seed) * 0.3, headYaw: Math.sin(c * 0.9 + n.seed) * 0.15, headPitch: Math.sin(c * 1.7 + n.seed) * 0.08, bob: 0 }; // conversa: gesticula e acena com a cabeça
+  if (n.phase === 'talk') return { legs: [0, 0], armL: 0.05, armR: n.def.work === 'hoe' ? -0.4 : -0.1, headYaw: 0, headPitch: 0, bob: 0 }; // parado, atento ao jogador
   if (n.phase === 'work' && !moving && n.def.work === 'feed') {
     const p = (n.t % FEED_CYCLE_S) / FEED_CYCLE_S; // 0 → 1 por punhado: o braço desce ao cesto (0–0,3), varre à frente (0,3–0,6) e volta
     const armR = p < 0.3 ? -0.1 - 0.5 * (p / 0.3) : p < 0.6 ? -0.6 - 0.9 * ((p - 0.3) / 0.3) : -1.5 + 1.4 * ((p - 0.6) / 0.4);
@@ -146,4 +260,18 @@ export function npcPose(n: Npc, moving: boolean): GrunhoPose {
     return { legs: [0, 0], armL: 0.1, armR, headYaw: 0, headPitch: 0.25, bob: 0 };
   }
   return { legs: [s, -s], armL: s * 0.8, armR: n.def.work === 'hoe' ? -0.6 - s * 0.3 : -s * 0.5, headYaw: moving ? 0 : Math.sin(c * 0.7 + n.seed) * 0.2, headPitch: 0, bob: moving ? Math.abs(Math.sin(w)) * 0.02 : 0 };
+}
+
+/** Cumprimento ao chegar perto, pela hora do dia (ADR 0155). */
+export const npcGreeting = (frac: number): string => {
+  const t = (((frac % 1) + 1) % 1) * NPC_SCHEDULE.day;
+  return t < NPC_SCHEDULE.meet ? 'Bom dia!' : t < NPC_SCHEDULE.home ? 'Boa tarde!' : 'Boa noite!';
+};
+
+/** A conversa do meio-dia: quando dois NPCs estão no encontro, falam um de cada vez a cada 7 s (as falas de `chatter` em sequência). `null` fora do encontro. */
+export function meetChatter(list: readonly Npc[]): { slot: number; speaker: Npc; line: string } | null {
+  const at = list.filter((n) => n.phase === 'meet' || (n.phase === 'talk' && n.prevPhase === 'meet')).sort((a, b) => (a.id < b.id ? -1 : 1));
+  if (at.length < 2) return null;
+  const slot = Math.floor(at[0].clock / 7), speaker = at[slot % 2];
+  return { slot, speaker, line: speaker.def.chatter[Math.floor(slot / 2) % speaker.def.chatter.length] };
 }

@@ -186,7 +186,7 @@ export function grunhoAim(list: readonly Grunho[], ox: number, oy: number, oz: n
 }
 
 /** Pose (rad): pernas e braço da esquerda andando em contrafase, o braço da clava (direito) no gesto do golpe (levanta, desce rápido, volta), cabeça que acompanha e recuo ao levar um golpe. */
-export interface GrunhoPose { legs: [number, number]; armL: number; armR: number; headYaw: number; headPitch: number; bob: number }
+export interface GrunhoPose { legs: [number, number]; armL: number; armR: number; headYaw: number; headPitch: number; bob: number; /** Deitado (o NPC que dorme, ADR 0155): o `GrunhoView` deita o corpo de costas, com a cabeça no sentido do giro. */ lie?: boolean }
 export function grunhoPose(g: Grunho, moving: boolean): GrunhoPose {
   const c = g.clock, run = g.phase === 'chase' || g.phase === 'return', w = c * (run ? 11 : 6), amp = moving ? (run ? 0.8 : 0.5) : 0, s = Math.sin(w) * amp;
   let armR = -s * 0.5 + Math.sin(c * 1.7 + g.seed) * 0.03;

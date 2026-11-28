@@ -10,7 +10,7 @@ import { eyesSubmerged } from './underwater';
 import { creatureAim, farejadorPose, KINDS, stepFarejador } from './creature';
 import { ATTACK_COOLDOWN_S, ATTACK_REACH, attackCreature, attackFauna, attackGrunho, tickRespawn } from './combat';
 import { GRUNHO, grunhoAim, grunhoAlive, grunhoPose, stepGrunho } from './grunho';
-import { npcAim, npcLine, npcPose, stepNpc } from './npc';
+import { meetChatter, npcAim, npcGreeting, npcLine, npcPose, stepNpc } from './npc';
 import { BABY_SCALE, FAUNA_KINDS, faunaAim, faunaPose, isBreedFood, maxHp, stepFauna, tickBreeding, type FaunaKind } from './fauna';
 import { feedFaunaFromSlot } from './faunaFeed';
 import { addExhaustion, canSprint, EXHAUSTION, fallDamage, HUNGER_ENABLED, hurt as hurtVitals, isDead, updatePlayerVitals } from './vitals';
@@ -36,7 +36,7 @@ import { smoothRain } from './weather';
 import { advanceDay, canSleep, FIXED_HOURS, parseHora, phaseName, saturnVisibility } from './sky';
 import { SLEEP_APPLY_MS, SLEEP_CONTROL_MS, SLEEP_TOTAL_MS, sleepCue, sleepVeil } from './sleep';
 import { lidSound } from './lid';
-import { isOpenable, isBed, isBrazier, isChest, isCollectBlock, isCraftingTable, isFurnace, T } from './voxel';
+import { isDoor, isDoorOpen, isOpenable, isBed, isBrazier, isChest, isCollectBlock, isCraftingTable, isFurnace, T } from './voxel';
 import { autoEditStep, buildLanternScene, SCENE_NOTE } from './scene';
 import { texturesCaption, texturesSession } from './texturas';
 import { defaultTitanStorage, MemoryTitanStorage, type TitanStorage } from './save';
@@ -873,6 +873,8 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   let aimGrunho: { index: number; dist: number } | null = null; // Grunho na mira (ADR 0147)
   let aimNpc: { index: number; dist: number } | null = null; // NPC da aldeia na mira (ADR 0152): o toque o faz falar
   let npcTalkAt = 0, npcTalks = 0;
+  const npcNear = new Map<string, boolean>(), npcGreetAt = new Map<string, number>(); // cumprimento por NPC (ADR 0155)
+  let lastChatSlot = -1;
   /** Toque no NPC (ADR 0152): ele fala (o balão é o aviso de tela); repetir em menos de 2,5 s não troca de fala. */
   function talkNpc(index: number): boolean {
     const n = session.npcs[index];
@@ -1190,7 +1192,14 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     if (session.npcs.length || npcsShown) { // NPCs da aldeia (ADR 0152): sem sala, simula os que estão perto; na sala o servidor manda (aqui só se desenha)
       const near = session.npcs.filter((n) => Math.hypot(n.body.x - b.x, n.body.z - b.z) <= FAUNA_SHOW_RADIUS + 8);
       const nmoving = client ? client.npcMoving : new Map<string, boolean>();
-      if (active && !client) for (const n of near) nmoving.set(n.id, stepNpc(n, vol, dt).moving);
+      if (active && !client) for (const n of near) nmoving.set(n.id, stepNpc(n, vol, dt, { frac: session.time, players: [{ x: b.x, y: b.y, z: b.z }], npcs: session.npcs, door: (x, y, z, open) => { const id = vol.get(x, y, z); if (isDoor(id) && isDoorOpen(id) !== open) { useDoor(session, x, y, z); onEdited(); } } }).moving); // roteiro do dia (ADR 0155)
+      for (const n of near) { // cumprimento ao chegar perto (uma vez por chegada, com pausa de 90 s) e a conversa do meio-dia
+        const d = Math.hypot(n.body.x - b.x, n.body.z - b.z), was = npcNear.get(n.id) ?? false, now = d <= 4 && n.phase !== 'sleep';
+        npcNear.set(n.id, now);
+        if (now && !was && performance.now() - (npcGreetAt.get(n.id) ?? -1e9) > 90000) { npcGreetAt.set(n.id, performance.now()); toast(`${n.def.name}: “${npcGreeting(session.time)}”`, 2600); }
+      }
+      const chat = meetChatter(near);
+      if (chat && chat.slot !== lastChatSlot && near.some((n) => Math.hypot(n.body.x - b.x, n.body.z - b.z) <= 12)) { lastChatSlot = chat.slot; toast(`${chat.speaker.def.name}: “${chat.line}”`, 5200); }
       npcsShown = near.length > 0;
       const groups: Record<string, Array<{ x: number; y: number; z: number; yaw: number; pose: ReturnType<typeof npcPose> }>> = {};
       for (const n of near) (groups[n.def.id] ??= []).push({ x: n.body.x, y: n.body.y, z: n.body.z, yaw: n.yaw, pose: npcPose(n, nmoving.get(n.id) ?? false) });

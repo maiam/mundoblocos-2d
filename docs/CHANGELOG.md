@@ -1,5 +1,10 @@
 # Changelog
 
+## Orvalis v0.236.0 — Roteiro do dia dos NPCs (28/11/2026)
+- **ADR 0155.** Bento e Amélia seguem um dia: trabalham, **encontram-se ao meio-dia no cruzamento das trilhas** (conversa visível por 2 h de jogo), voltam ao trabalho e **à noite entram em casa pela porta, que abrem e fecham, e dormem nas camas da Casa 2**; andam pelas trilhas (grafo + BFS) e **param e olham quem chega a 3,5 m**; cumprimentam por hora.
+- **Costa v103** (duas camas na Casa 2), **protocolo 10** (fases `meet`/`sleep`); a sala ainda abre o arquivo da v102. Novo `GrunhoPose.lie` (deitado). Servidor: pacote novo (Amélia + roteiro + protocolo 10).
+- 885 testes passam (`orvalis/rotina.test.ts` novo, 6; testes de rota e versão ajustados).
+
 ## Orvalis v0.235.0 — Amélia Barrodoce, a segunda NPC (28/11/2026)
 - **ADR 0154.** A **Amélia Barrodoce**, anã pomareira e esposa do Bento, joga ração às galinhas por cima da cerca do Cercado A (3 pontos de 8 s), **do mesmo tamanho do Bento** (1,62 m, caixa 0,8 × 1,6 m), só fala ao toque (6 falas provisórias do texto da ficha), invulnerável e ignorada pelo Grunho. Nova pose `feed` em `npcPose` (`NpcDef.work`).
 - **Arte:** `scripts/make-orvalis-amelia.py` converte o GLB do Drive (46 caixas, atlas 512 × 512) na mesma escala e juntas do Bento; sem objeto na mão (o cesto não vem no modelo). O renderer ganhou uma vista por NPC (`setNpcs` por definição). Sem mudança de protocolo (segue 9); o servidor precisa do pacote novo.
