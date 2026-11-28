@@ -347,6 +347,10 @@ const BENTO_ROUTE: readonly NpcStop[] = [
   { x: -5.5, z: 5.5, faceX: -9, faceZ: 5.5, workS: 8 }, { x: -5.5, z: 9.5, faceX: -3, faceZ: 9.5, workS: 8 }, { x: -5.5, z: 13.5, faceX: -5.5, faceZ: 11, workS: 0 },
   { x: -3.5, z: 13.5, faceX: -3.5, faceZ: 11, workS: 8 }, { x: -5.5, z: 13.5, faceX: -5.5, faceZ: 11, workS: 0 }, { x: -9.5, z: 13.5, faceX: -9.5, faceZ: 11, workS: 8 }, { x: -5.5, z: 13.5, faceX: -5.5, faceZ: 11, workS: 0 },
 ];
+/** A rota da Amélia (ADR 0154): na faixa de grama logo ao norte do Cercado A (a cerca de z 25), joga ração às galinhas por cima da cerca em três pontos (8 s cada), sem pisar no talhão 3 (z ≤ 23) nem no cercado. */
+const AMELIA_ROUTE: readonly NpcStop[] = [
+  { x: 13.5, z: 24.5, faceX: 13.5, faceZ: 27, workS: 8 }, { x: 15.5, z: 24.5, faceX: 15.5, faceZ: 27.5, workS: 8 }, { x: 17.5, z: 24.5, faceX: 17.5, faceZ: 27, workS: 8 }, { x: 15.5, z: 24.5, faceX: 15.5, faceZ: 27.5, workS: 0 },
+];
 /** Os talhões 1 e 2 da horta inicial (caixas do `implantacao.json`). */
 const COSTA_PLANTIO = [COSTA_PLAN.talhoes[0].caixa, COSTA_PLAN.talhoes[1].caixa] as const;
 const COSTA_PENS: ReadonlyArray<{ pen: number; kind: FaunaKind; n: number }> = [{ pen: 0, kind: 'galinha', n: 3 }, { pen: 0, kind: 'porco', n: 1 }, { pen: 1, kind: 'vaca', n: 2 }, { pen: 1, kind: 'ovelha', n: 2 }];
@@ -391,11 +395,11 @@ export class CostaGenerator extends OrvalisGenerator {
     return this.campList;
   }
 
-  /** Os NPCs da aldeia (ADR 0152): o Bento Barrodoce na horta, a partir da v102 (não mexe nos blocos: sala já aberta na v102 ganha o Bento). */
+  /** Os NPCs da aldeia (ADR 0152 e 0154): o Bento Barrodoce na horta e a Amélia Barrodoce no cercado das galinhas, a partir da v102 (não mexe nos blocos: sala já aberta na v102 ganha o Bento). */
   get npcs(): ReadonlyArray<NpcSpec> | undefined {
     if (this.version < 102) return undefined;
-    const a = BENTO_ROUTE[0];
-    return [{ id: 'npc:bento', def: 'bento', x: a.x, y: this.column(Math.floor(a.x), Math.floor(a.z)).top + 1, z: a.z, route: BENTO_ROUTE.map((s) => ({ ...s })) }];
+    const at = (id: string, def: string, route: readonly NpcStop[]): NpcSpec => ({ id, def, x: route[0].x, y: this.column(Math.floor(route[0].x), Math.floor(route[0].z)).top + 1, z: route[0].z, route: route.map((s) => ({ ...s })) });
+    return [at('npc:bento', 'bento', BENTO_ROUTE), at('npc:amelia', 'amelia', AMELIA_ROUTE)];
   }
 
   /** Chegada no portão da praia (vão do muro em Z = 35, X 5–9), de frente para a aldeia (norte). */

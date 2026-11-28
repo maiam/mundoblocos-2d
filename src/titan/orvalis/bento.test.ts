@@ -15,10 +15,10 @@ const hello = (name: string) => ({ t: 'hello' as const, v: TITAN_PROTOCOL_VERSIO
 describe('Bento Barrodoce (ADR 0152)', () => {
   it('a Costa v102 tem o Bento na horta; a v101 e a partida individual, nenhum NPC', async () => {
     const gen = new CostaGenerator(128064), specs = gen.npcs!;
-    expect(specs).toHaveLength(1); expect(specs[0]).toMatchObject({ id: 'npc:bento', def: 'bento' }); expect(specs[0].route.length).toBeGreaterThan(3);
+    expect(specs).toHaveLength(2); expect(specs[0]).toMatchObject({ id: 'npc:bento', def: 'bento' }); expect(specs[1].def).toBe('amelia'); expect(specs[0].route.length).toBeGreaterThan(3);
     expect(specs[0].y).toBe(gen.column(Math.floor(specs[0].x), Math.floor(specs[0].z)).top + 1);
     expect(new CostaGenerator(128064, 101).npcs).toBeUndefined();
-    expect((await costa()).npcs).toHaveLength(1);
+    expect((await costa()).npcs).toHaveLength(2);
     const solo = await openSession(new MemoryTitanStorage(), 7, () => 1, orvalisGeneratorFor, 6); expect(solo.npcs).toHaveLength(0);
   });
 
@@ -68,14 +68,14 @@ describe('Bento Barrodoce (ADR 0152)', () => {
 
   it('na sala 102: o servidor simula o Bento perto de um jogador e manda `npcs`; sem jogador, parado', () => {
     const r = new TitanRoom(102, 'Orvalis 1', 128064, () => 0.5, 'orvalis', 'costa'), n = r.world.npcs[0], p0 = `${n.body.x.toFixed(3)},${n.body.z.toFixed(3)}`;
-    expect(r.world.npcs).toHaveLength(1); r.tick(5); expect(`${n.body.x.toFixed(3)},${n.body.z.toFixed(3)}`).toBe(p0);
+    expect(r.world.npcs).toHaveLength(2); r.tick(5); expect(`${n.body.x.toFixed(3)},${n.body.z.toFixed(3)}`).toBe(p0);
     const id = r.join(hello('Ana')).id!;
     r.handle(id, { t: 'state', s: { x: n.body.x + 6, y: n.body.y, z: n.body.z + 6, yaw: 0, pitch: 0, sel: 0 } });
     const got: Array<{ to: number; msg: TitanServerMessage }> = [];
     for (let i = 0; i < 80; i++) got.push(...(r.tick(TITAN_NPC_EVERY + 0.01) as Array<{ to: number; msg: TitanServerMessage }>));
     const msgs = got.filter((o) => o.msg.t === 'npcs').map((o) => o.msg as Extract<TitanServerMessage, { t: 'npcs' }>);
     expect(msgs.length).toBeGreaterThan(5); expect(msgs[0].list[0]).toMatchObject({ id: 'npc:bento', def: 'bento' });
-    expect(new Set(msgs.map((m) => `${m.list[0].x},${m.list[0].z}`)).size).toBeGreaterThan(2); // andou
-    expect(msgs.some((m) => m.list[0].ph === 'work')).toBe(true);
+    expect(new Set(msgs.map((m) => { const b = m.list.find((w) => w.id === 'npc:bento')!; return `${b.x},${b.z}`; })).size).toBeGreaterThan(2); // andou
+    expect(msgs.some((m) => m.list.find((w) => w.id === 'npc:bento')!.ph === 'work')).toBe(true);
   });
 });

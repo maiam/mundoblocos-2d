@@ -1,5 +1,10 @@
 # Changelog
 
+## Orvalis v0.235.0 — Amélia Barrodoce, a segunda NPC (28/11/2026)
+- **ADR 0154.** A **Amélia Barrodoce**, anã pomareira e esposa do Bento, joga ração às galinhas por cima da cerca do Cercado A (3 pontos de 8 s), **do mesmo tamanho do Bento** (1,62 m, caixa 0,8 × 1,6 m), só fala ao toque (6 falas provisórias do texto da ficha), invulnerável e ignorada pelo Grunho. Nova pose `feed` em `npcPose` (`NpcDef.work`).
+- **Arte:** `scripts/make-orvalis-amelia.py` converte o GLB do Drive (46 caixas, atlas 512 × 512) na mesma escala e juntas do Bento; sem objeto na mão (o cesto não vem no modelo). O renderer ganhou uma vista por NPC (`setNpcs` por definição). Sem mudança de protocolo (segue 9); o servidor precisa do pacote novo.
+- Conferido no navegador pela sala em memória (a Amélia ao lado do cercado das galinhas). 879 testes passam (`orvalis/amelia.test.ts` novo, 5; `bento.test.ts` ajustado a 2 NPCs).
+
 ## Orvalis v0.234.0 — Camas do Orvalis (28/11/2026)
 - **ADR 0153.** **Cama de Palha** e **Cama Branca** (blocos 426–441 com a cor e o giro no id, itens 179–180): 2 células, quebrar devolve a cama da mesma cor, ponto de retorno e sono como a Cama de Junco; **receita da Wiki** na Mesa de Carpintaria (branca = 3 Lã + 3 tábuas; palha = 3 Trigo + 3 tábuas) e **um Grunho a até 8 m impede dormir**. Modelo de 1 × 2 células em `render/camaOrvalisModel.ts`, atlas por `scripts/make-orvalis-camas.py` a partir da arte de 64 px do Drive; as outras 15 cores esperam os corantes.
 - Conferido no navegador pela sala em memória (as duas camas postas, a de palha e a branca, e o ícone na mão). 874 testes passam (`orvalis/camas.test.ts` novo, 6). Sem mudança de mapa, protocolo ou save.
