@@ -53,7 +53,7 @@ describe('roteiro do dia dos NPCs (ADR 0155)', () => {
     // deitados: nas camas, de costas
     expect(bento.body.z).toBeGreaterThan(29); expect(bento.body.z).toBeLessThan(30); expect(amelia.body.z).toBeGreaterThan(23); expect(amelia.body.z).toBeLessThan(24);
     expect(npcPose(bento, false).lie).toBe(true);
-  });
+  }, 30000); // a sala em memória simula centenas de passos: sob a carga da Verificação passava de 5 s
 
   it('quem chega a até 3,5 m para o trabalho, vira para a pessoa e espera; passando de 5 m, retoma', async () => {
     const s = await costa(), n = s.npcs[0];
@@ -91,5 +91,5 @@ describe('roteiro do dia dos NPCs (ADR 0155)', () => {
     const r3 = new TitanRoom(102, 'Orvalis 1', 128064, () => 0.5, 'orvalis', 'costa');
     expect(r3.restore({ ...snap, header: { ...snap.header, generatorVersion: 101 } })).toBe(false);
     expect(newNpc(new CostaGenerator(128064, 102).npcs![0], 1, 0.1).phase).toBe('walk'); // sem casa, não dorme de madrugada
-  });
+  }, 30000); // a sala em memória simula centenas de passos: sob a carga da Verificação passava de 5 s
 });

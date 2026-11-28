@@ -80,5 +80,5 @@ describe('Bento Barrodoce (ADR 0152)', () => {
     expect(msgs.length).toBeGreaterThan(5); expect(msgs[0].list[0]).toMatchObject({ id: 'npc:bento', def: 'bento' });
     expect(new Set(msgs.map((m) => { const b = m.list.find((w) => w.id === 'npc:bento')!; return `${b.x},${b.z}`; })).size).toBeGreaterThan(2); // andou
     expect(msgs.some((m) => m.list.find((w) => w.id === 'npc:bento')!.ph === 'work')).toBe(true);
-  });
+  }, 30000); // a sala em memória simula centenas de passos: sob a carga da Verificação passava de 5 s
 });
