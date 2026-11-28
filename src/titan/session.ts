@@ -8,7 +8,7 @@ import { creatureSpecs, type Farejador, newFromSpec } from './creature';
 import { type Grunho, grunhoSpecs, newGrunhosFromSpecs } from './grunho';
 import { type Npc, newNpcsFromSpecs, npcSpecs } from './npc';
 import { type Fauna, faunaFromData, faunaSpecs, faunaToData, hasFauna, newFaunaFromSpecs } from './fauna';
-import { type ChestState, chestFromData, chestIsEmpty, chestToData } from './chest';
+import { type ChestState, chestFromData, chestIsEmpty, chestSlotsOf, chestToData } from './chest';
 import { type FurnaceState, furnaceFromData, furnaceToData, rulesOf, showsLit, tickFurnace } from './furnace';
 import { maxDurability } from './wear';
 import { NUT_REGROW_S, nutId, parseNutId } from './nuts';
@@ -161,8 +161,9 @@ function validChests(raw: unknown, vol: TitanVolume): Map<string, ChestState> {
   if (!raw || typeof raw !== 'object') return out;
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
     const m = /^(-?\d+),(-?\d+),(-?\d+)$/.exec(k);
-    if (!m || !isChest(vol.get(Number(m[1]), Number(m[2]), Number(m[3])))) continue;
-    const c = chestFromData(v);
+    const id = m ? vol.get(Number(m[1]), Number(m[2]), Number(m[3])) : 0;
+    if (!m || !isChest(id)) continue;
+    const c = chestFromData(v, chestSlotsOf(id));
     if (!chestIsEmpty(c)) out.set(k, c);
   }
   return out;

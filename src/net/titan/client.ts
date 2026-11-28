@@ -1,4 +1,4 @@
-import { chestFromData } from '../../titan/chest';
+import { chestFromData, chestSlotsOf } from '../../titan/chest';
 import type { Farejador } from '../../titan/creature';
 import type { Boat } from '../../titan/boat';
 import { FAUNA_KINDS, type Fauna, maxHp } from '../../titan/fauna';
@@ -257,7 +257,7 @@ export class TitanClient {
       case 'boats': this.mirrorBoats(m.list); return;
       case 'bobber': if (this.session) { this.session.fishing = m.b ? { x: m.b.x, y: m.b.y, z: m.b.z, phase: m.b.bite ? 'bite' : 'wait', t: 0 } : null; this.events.onBobber?.(m.e); } return;
       case 'hurt': this.events.onHurt?.(m.damage, m.kind); return;
-      case 'chest': if (this.session) { this.session.chests.set(m.key, chestFromData(m.data)); this.events.onContainers?.(); } return;
+      case 'chest': if (this.session) { { const [cx, cy, cz] = m.key.split(',').map(Number); this.session.chests.set(m.key, chestFromData(m.data, chestSlotsOf(this.session.volume.get(cx, cy, cz)))); } this.events.onContainers?.(); } return;
       case 'furnaces': {
         if (!this.session) return;
         this.session.furnaces.clear();

@@ -11,14 +11,14 @@ import { accepts, type FurnaceSlot, type FurnaceState, furnaceKey, newFurnace, r
 import { canSleep, tickFrac, WAKE_TICKS } from './sky';
 import { clearWeather, hasWeather } from './weather';
 import { grunhoNearBed } from './grunho';
-import { isCoralBlock, isCoralFan, isCoralPlant, isWaterPlant, carpentryId, carpentryTurnFacing, furnaceId, isFurnace, isLeaves, isWallTorch, wallTorchId, wallTorchTurn, blockBoxes, doorId, doorRight, doorToggled, doorTurn, isDoor, isDoorHingeRight, isDoorOpen, isDoorUpper, BED_HEIGHT, bedFootId, bedHeadId, bedPartnerOffset, bedTurn, bedTurnFacing, bedColor, blockSpan, chestId, chestTurnFacing, isBed, isBedFoot, isBrazier, isChest, isFull, isLadder, isMat, isSlabBottom, isWoodStair, woodOf, woodStairId, gateId, gateTurn, isGate, isGateOpen, isSolid as isSolidBlock, doorFamily, isTrapdoor, isTrapdoorOpen, trapdoorId, trapdoorToggled, stairId, chairId, ladderFacing, ladderId, ladderTurn, ladderTurnOf, isCopperVein, isAmberVein, isSolid, isVein, LAKE_LAST_Y, marcoId, marcoTurnFacing, panelIdFacing, T, workbenchId, workbenchTurnFacing, Y_MIN } from './voxel';
+import { orvalisChestId, isCoralBlock, isCoralFan, isCoralPlant, isWaterPlant, carpentryId, carpentryTurnFacing, furnaceId, isFurnace, isLeaves, isWallTorch, wallTorchId, wallTorchTurn, blockBoxes, doorId, doorRight, doorToggled, doorTurn, isDoor, isDoorHingeRight, isDoorOpen, isDoorUpper, BED_HEIGHT, bedFootId, bedHeadId, bedPartnerOffset, bedTurn, bedTurnFacing, bedColor, blockSpan, chestId, chestTurnFacing, isBed, isBedFoot, isBrazier, isChest, isFull, isLadder, isMat, isSlabBottom, isWoodStair, woodOf, woodStairId, gateId, gateTurn, isGate, isGateOpen, isSolid as isSolidBlock, doorFamily, isTrapdoor, isTrapdoorOpen, trapdoorId, trapdoorToggled, stairId, chairId, ladderFacing, ladderId, ladderTurn, ladderTurnOf, isCopperVein, isAmberVein, isSolid, isVein, LAKE_LAST_Y, marcoId, marcoTurnFacing, panelIdFacing, T, workbenchId, workbenchTurnFacing, Y_MIN } from './voxel';
 import { BODY_HALF, BODY_HEIGHT, canPlaceAt, newBody, type Hit } from './physics';
 import type { TitanSession } from './session';
 import { eat, revive } from './vitals';
 import { wearCost, type WearAction } from './wear';
 import { SLOTS } from './inventory';
 import { applyDisplace, planDisplace, settleDrops, stepDrops } from './drops';
-import { CHEST_SLOTS, type ChestState, chestPut, chestRoom, newChest } from './chest';
+import { type ChestState, chestPut, chestRoom, chestSlotsOf, newChest } from './chest';
 import { isGarden, isStem, STEM_MAX_AGE, type Species, cropKey, gardenSpeciesOf, harvestOf, isRipe, parseCropId, plantableSoil, seedOf, soilKindFor, wildSeedAt } from './crops';
 
 /**
@@ -440,10 +440,11 @@ export function furnaceTakeOut(s: TitanSession, x: number, y: number, z: number,
  * Baú de Rocha e Junco (ADR 0089): o conteúdo (18 espaços) é estado da sessão, criado na primeira vez que se abre. Guardar e retirar são **tudo ou nada** e mudam mochila e baú juntos.
  */
 export function chestAt(s: TitanSession, x: number, y: number, z: number): ChestState | null {
-  if (!isChest(s.volume.get(x, y, z))) return null;
+  const id = s.volume.get(x, y, z);
+  if (!isChest(id)) return null;
   const k = furnaceKey(x, y, z);
   let c = s.chests.get(k);
-  if (!c) { c = newChest(); s.chests.set(k, c); }
+  if (!c) { c = newChest(chestSlotsOf(id)); s.chests.set(k, c); }
   return c;
 }
 
@@ -460,7 +461,7 @@ export function chestMoveIn(s: TitanSession, x: number, y: number, z: number, in
 
 /** Tira a pilha do espaço `slot` do baú para a mochila (tudo ou nada: sem espaço para ela, fica). */
 export function chestTakeOut(s: TitanSession, x: number, y: number, z: number, slot: number): ActionResult {
-  const c = chestAt(s, x, y, z), st = c && Number.isInteger(slot) && slot >= 0 && slot < CHEST_SLOTS ? c[slot] : null;
+  const c = chestAt(s, x, y, z), st = c && Number.isInteger(slot) && slot >= 0 && slot < c.length ? c[slot] : null;
   if (!c || !st) return { ok: false };
   if (!s.inventory.canAdd(st.item, st.count)) return FULL;
   s.inventory.add(st.item, st.count, st.wear ?? 0);
@@ -792,6 +793,7 @@ function placeFromSlotCore(s: TitanSession, hit: Hit, slot: number): ActionResul
   else if (block === T.REED_CHAIR) block = chairId(marcoTurnFacing(s.yaw));
   else if (block === T.FURNACE) block = furnaceId(carpentryTurnFacing(s.yaw), false); // a frente da Fornalha fica voltada para o jogador, sempre apagada (ADR 0120)
   else if (block === T.CARPENTRY) block = carpentryId(carpentryTurnFacing(s.yaw)); // a frente da Mesa de Carpintaria fica voltada para o jogador (ADR 0107)
+  else if (block === T.OCHEST) block = orvalisChestId(chestTurnFacing(s.yaw)); // o Baú de Carvalho do Orvalis (ADR 0158): o mesmo giro
   else if (block === T.CHEST) block = chestId(chestTurnFacing(s.yaw)); // a frente do baú (o fecho) fica voltada para o jogador (ADR 0089)
   if (isSlabBottom(block)) { // laje (ADR 0056; a de junco, ADR 0100; a de pedra, ADR 0108): inferior, superior ou fusão em laje dupla conforme a face e a altura clicadas
     const r = resolveSlabPlacement(s.volume.get(hit.x, hit.y, hit.z), hit.ny, hit.hy, block);

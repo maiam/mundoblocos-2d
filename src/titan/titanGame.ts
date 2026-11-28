@@ -1,5 +1,5 @@
 import './titan.css';
-import { titanAtlasUrl, titanCracksUrl, titanHotbarUrl, titanLanternAtlasUrl, titanReedUrl, titanCultivoUrl, titanWorkbenchAtlasUrl, titanBasaltUrl, titanLakeUrl, titanLake8Url, orvalisWaterUrl, orvalisWater8Url, titanAtlas8Url, titanMargemAtlasUrl, titanEscadaAtlasUrl, titanBauAtlasUrl, titanBraseiroAtlasUrl, titanJuncoTileUrl, titanDegrauPedraUrl, titanDegrauMadeiraUrl, titanCercaMadeiraUrl, titanPortaMadeiraUrl, titanMuretaPedraUrl, orvalisHortaUrl, titanPortaUrl, titanCamaAtlasUrl, titanHudUrl, titanNozAtlasUrl, titanFarejadorAtlasUrl, orvalisFazendaUrls, orvalisGrunhoUrl, orvalisBentoUrl, orvalisAmeliaUrl, orvalisCamasUrl } from '../render/art/titan';
+import { titanAtlasUrl, titanCracksUrl, titanHotbarUrl, titanLanternAtlasUrl, titanReedUrl, titanCultivoUrl, titanWorkbenchAtlasUrl, titanBasaltUrl, titanLakeUrl, titanLake8Url, orvalisWaterUrl, orvalisWater8Url, titanAtlas8Url, titanMargemAtlasUrl, titanEscadaAtlasUrl, titanBauAtlasUrl, titanBraseiroAtlasUrl, titanJuncoTileUrl, titanDegrauPedraUrl, titanDegrauMadeiraUrl, titanCercaMadeiraUrl, titanPortaMadeiraUrl, titanMuretaPedraUrl, orvalisHortaUrl, titanPortaUrl, titanCamaAtlasUrl, titanHudUrl, titanNozAtlasUrl, titanFarejadorAtlasUrl, orvalisFazendaUrls, orvalisGrunhoUrl, orvalisBentoUrl, orvalisAmeliaUrl, orvalisCamasUrl, orvalisBauUrl } from '../render/art/titan';
 import { TitanRenderer } from '../render/titanRenderer';
 import { seedFromString } from '../world/random';
 import { COOK_TIME_S, type FurnaceSlot, prepsLeft } from './furnace';
@@ -22,7 +22,7 @@ import { rayThrough } from './aim';
 import { isoCamera, isoQuarterOf, isoRay, isoYawOf, ISO_RAY_MAX, ISO_REACH, stepIsoYaw } from './iso';
 import { type GestureTarget, InteractionGesture } from './gesture';
 import { BENCH_OUT, BENCH_SLOTS, BENCH_START, HOTBAR, SLOTS } from './inventory';
-import { CHEST_SLOTS } from './chest';
+import { CHEST_SLOTS, ORVALIS_CHEST_SLOTS } from './chest';
 import { aimsLiquid, isBoatItem, blockOfItem, foodOf, isBucket, Item, ITEM_NAMES } from './items';
 import { stepFishing } from './fishing';
 import { dismountBoat, mountBoat } from './actions';
@@ -36,7 +36,7 @@ import { smoothRain } from './weather';
 import { advanceDay, canSleep, FIXED_HOURS, parseHora, phaseName, saturnVisibility } from './sky';
 import { SLEEP_APPLY_MS, SLEEP_CONTROL_MS, SLEEP_TOTAL_MS, sleepCue, sleepVeil } from './sleep';
 import { lidSound } from './lid';
-import { isDoor, isDoorOpen, isOpenable, isBed, isBrazier, isChest, isCollectBlock, isCraftingTable, isFurnace, T } from './voxel';
+import { isDoor, isDoorOpen, isOpenable, isBed, isBrazier, isChest, isOrvalisChest, isCollectBlock, isCraftingTable, isFurnace, T } from './voxel';
 import { autoEditStep, buildLanternScene, SCENE_NOTE } from './scene';
 import { texturesCaption, texturesSession } from './texturas';
 import { defaultTitanStorage, MemoryTitanStorage, type TitanStorage } from './save';
@@ -152,7 +152,8 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   const bentoImg = orvalis ? await loadImage(orvalisBentoUrl) : undefined; // o NPC fazendeiro (ADR 0152)
   const ameliaImg = orvalis ? await loadImage(orvalisAmeliaUrl) : undefined; // a NPC pomareira (ADR 0154)
   const camasImg = orvalis ? await loadImage(orvalisCamasUrl) : undefined; // as camas do Orvalis (ADR 0153)
-  const view = new TitanRenderer(canvas, vol, atlas, hotbarAtlas, cracksAtlas, lanternAtlas, { workbenchAtlas, escadaAtlas: escadaImg, bauAtlas: bauImg, camaAtlas: camaImg, braseiroAtlas: braseiroImg, juncoTile: juncoImg, degrauPedra: degrauPedraImg, degrauMadeira: degrauMadeiraImg, cercaMadeira: cercaMadeiraImg, portaMadeira: portaMadeiraImg, muretaPedra: muretaPedraImg, horta: hortaImg, porta: portaImg, reed: reedImg, cultivo: cultivoImg, lake: lakeImg, margemAtlas: margemImg, nozAtlas: nozImg, farejadorAtlas: farejadorImg, fazenda, grunho: grunhoImg, bento: bentoImg, amelia: ameliaImg, camas: camasImg, iso: { atlas: atlas8Img, lake: lake8Img } }, perf);
+  const bauOImg = orvalis ? await loadImage(orvalisBauUrl) : undefined; // o Baú de Carvalho do Orvalis (ADR 0158)
+  const view = new TitanRenderer(canvas, vol, atlas, hotbarAtlas, cracksAtlas, lanternAtlas, { workbenchAtlas, escadaAtlas: escadaImg, bauAtlas: bauImg, camaAtlas: camaImg, braseiroAtlas: braseiroImg, juncoTile: juncoImg, degrauPedra: degrauPedraImg, degrauMadeira: degrauMadeiraImg, cercaMadeira: cercaMadeiraImg, portaMadeira: portaMadeiraImg, muretaPedra: muretaPedraImg, horta: hortaImg, porta: portaImg, reed: reedImg, cultivo: cultivoImg, lake: lakeImg, margemAtlas: margemImg, nozAtlas: nozImg, farejadorAtlas: farejadorImg, fazenda, grunho: grunhoImg, bento: bentoImg, amelia: ameliaImg, camas: camasImg, bauO: bauOImg, iso: { atlas: atlas8Img, lake: lake8Img } }, perf);
   if (import.meta.env.DEV) (window as unknown as { __titan: unknown }).__titan = { session, view }; // só no dev (como o window.__game do mundo 2.5D): testes de navegador
   if (orvalis) view.setPalette('orvalis');
   view.setRelief(q.get('relevo') === '1'); // relevo do terreno (ADR 0156): experimento, ligado só por ?relevo=1
@@ -280,9 +281,9 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   // painel do Baú de Rocha e Junco (ADR 0089): 18 espaços guardados no bloco; a bolsa fica à vista para mover as pilhas (toque na pilha e depois no espaço do baú, ou toque no espaço do baú para tirar)
   const chestBox = el('div', 'titan-detail titan-manual titan-chest', right);
   chestBox.hidden = true;
-  el('small', '', chestBox, 'Baú de Rocha e Junco');
+  const chestTitle = el('small', '', chestBox, 'Baú de Rocha e Junco');
   const chestGrid = el('div', 'titan-chestgrid', chestBox);
-  const chestSlots = Array.from({ length: CHEST_SLOTS }, (_, i) => mkSlot(chestGrid, i, undefined, (n) => tapChest(n)));
+  const chestSlots = Array.from({ length: ORVALIS_CHEST_SLOTS }, (_, i) => mkSlot(chestGrid, i, undefined, (n) => tapChest(n)));
   el('small', 'hint', chestBox, 'Toque numa pilha da bolsa e depois num espaço do baú para guardá-la; toque num espaço do baú para tirar a pilha. Quebrar o baú derruba o que estiver dentro.');
   const benchName = el('b', 'rname', benchBox, '');
   const benchWhy = el('small', 'hint', benchBox, '');
@@ -321,7 +322,10 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     bagSlots.forEach((b, i) => draw(b, HOTBAR + i));
     benchSlots.forEach((b, i) => draw(b, BENCH_START + i));
     const chestNow = stationAt?.kind === 'chest' ? chestAt(session, stationAt.x, stationAt.y, stationAt.z) : null;
-    chestSlots.forEach((b, i) => draw(b, -1 - i, chestNow ? chestNow[i] : null)); // índices negativos: nunca coincidem com a pilha escolhida (`sel`)
+    chestTitle.textContent = stationAt?.kind === 'chest' && isOrvalisChest(session.volume.get(stationAt.x, stationAt.y, stationAt.z)) ? 'Baú de Carvalho' : 'Baú de Rocha e Junco'; // o título segue o baú (ADR 0158)
+    const chestLen = chestNow ? chestNow.length : CHEST_SLOTS; // 18 (Titã, 6 colunas) ou 27 (Orvalis, 9 colunas; ADR 0158)
+    chestGrid.style.gridTemplateColumns = `repeat(${chestLen > CHEST_SLOTS ? 9 : 6}, minmax(0, 1fr))`;
+    chestSlots.forEach((b, i) => { b.hidden = i >= chestLen; draw(b, -1 - i, chestNow && i < chestLen ? chestNow[i] : null); }); // índices negativos: nunca coincidem com a pilha escolhida (`sel`)
     const brec = inv.benchRecipe();
     const needStation = !!brec && !stationMet(brec, ctxStation()); // receita da Mesa (ou do Braseiro) montada fora dela: a saída fica bloqueada
     const br = brec && !needStation ? { ...brec.result } : null;

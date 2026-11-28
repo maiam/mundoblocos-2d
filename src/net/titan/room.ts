@@ -464,7 +464,7 @@ export class TitanRoom {
   restore(snap: TitanRoomSnapshot): boolean {
     if (!snap || snap.v !== TITAN_SNAPSHOT_VERSION || !snap.header || snap.header.seed !== this.seed || this.players.size) return false;
     if ((snap.header.world ?? 'titan') !== this.kind) return false; // o arquivo da sala é de outro mundo
-    if (this.kind === 'orvalis' && (snap.header.generatorVersion === COSTA_GENERATOR_VERSION || snap.header.generatorVersion === 103 || snap.header.generatorVersion === 102) !== (this.terrain === 'costa')) return false; // arquivo de outro terreno (o da Aldeia da Costa só abre na sala dela, ADR 0142)
+    if (this.kind === 'orvalis' && (snap.header.generatorVersion === COSTA_GENERATOR_VERSION || snap.header.generatorVersion === 104 || snap.header.generatorVersion === 103 || snap.header.generatorVersion === 102) !== (this.terrain === 'costa')) return false; // arquivo de outro terreno (o da Aldeia da Costa só abre na sala dela, ADR 0142)
     const gen = this.kind === 'orvalis' ? orvalisGeneratorFor(snap.header.seed, snap.header.generatorVersion) : generatorFor(snap.header.seed, snap.header.generatorVersion);
     if (!gen) return false;
     this.world = resume(gen, { header: snap.header, chunks: snap.chunks });
