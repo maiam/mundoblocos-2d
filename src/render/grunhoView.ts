@@ -1,14 +1,24 @@
 import * as THREE from 'three';
-import { partGeometry, type FazendaPart } from './fazenda';
 import type { GrunhoPose } from '../titan/grunho';
 
 /**
- * Grunho Casca-Rachada em caixas articuladas (ADR 0147): o mesmo esquema do modelo dos animais de fazenda (`fazenda.ts`: ficha de caixas com juntas em unidades de 1/16 de bloco, atlas UV
- * de 128 × 128 lido por frações de 64 × 64, frente = −Z, filtro vizinho mais próximo), com a hierarquia do goblin: corpo → pernas, braços (a clava no braço direito) e cabeça (orelhas, nariz).
+ * Grunho Casca-Rachada articulado (ADR 0147; corpo Guardião do pacote do Drive, ADR 0151): peças em malha com juntas em unidades de 1/16 de bloco, atlas UV de 256 × 512 (UV de cada face como veio do pacote, frente = −Z, filtro vizinho mais próximo), hierarquia: corpo → pernas, braços (a clava no braço direito) e cabeça (orelhas, pontas, mechaiz).
  * A pose (pernas e braço esquerdo andando, braço da clava no golpe, cabeça) vem pura de `grunhoPose`.
  */
 const PX = 1 / 16;
-export interface GrunhoModels { textureSize: [number, number]; boxGeometryFaceOrder: string[]; mobs: { grunho: { parts: FazendaPart[] } } }
+/** Peça em malha do Guardião (ADR 0151): posições em 1/16 de bloco relativas ao pivô, UV do atlas de 256 × 512 como vieram do pacote. */
+export interface GrunhoPart { id: string; parent: string | null; pivotPx: [number, number, number]; restEulerRad: [number, number, number]; pos: number[]; uv: number[]; idx: number[] }
+export interface GrunhoModels { textureSize: [number, number]; mobs: { grunho: { parts: GrunhoPart[] } } }
+
+function partGeometry(p: GrunhoPart): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry(), n = p.pos.length / 3;
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p.pos.map((v) => v * PX)), 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(p.uv), 2));
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+  g.setAttribute('glow', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  g.setIndex(p.idx);
+  return g;
+}
 export interface GrunhoItem { x: number; y: number; z: number; yaw: number; pose: GrunhoPose }
 interface Rig { group: THREE.Group; joints: Map<string, THREE.Group> }
 
@@ -23,7 +33,7 @@ export class GrunhoView {
     tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.flipY = true; tex.needsUpdate = true;
     this.mat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, alphaTest: 0.5, fog: true });
     patch(this.mat);
-    for (const p of models.mobs.grunho.parts) { this.geos.set(p.id, partGeometry(p, models.boxGeometryFaceOrder, models.textureSize)); this.rests.set(p.id, p.restEulerRad); }
+    for (const p of models.mobs.grunho.parts) { this.geos.set(p.id, partGeometry(p)); this.rests.set(p.id, p.restEulerRad); }
   }
 
   private make(): Rig {
@@ -33,7 +43,6 @@ export class GrunhoView {
       j.position.set(p.pivotPx[0] * PX, p.pivotPx[1] * PX, p.pivotPx[2] * PX);
       j.rotation.set(...p.restEulerRad);
       const mesh = new THREE.Mesh(this.geos.get(p.id)!, this.mat);
-      mesh.position.set(p.meshOffsetPx[0] * PX, p.meshOffsetPx[1] * PX, p.meshOffsetPx[2] * PX);
       mesh.frustumCulled = false;
       j.add(mesh);
       (p.parent ? joints.get(p.parent)! : group).add(j);

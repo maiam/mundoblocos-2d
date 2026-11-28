@@ -1,5 +1,10 @@
 # Changelog
 
+## Orvalis v0.231.0 — Grunho com o corpo Guardião (28/11/2026)
+- **ADR 0151 (adendo à 0147).** O Grunho passa ao corpo **Guardião** do pacote do Drive (13 peças em malha, UV por face, atlas de 256 × 512), no lugar do modelo provisório de 11 caixas. Conversão por `scripts/make-orvalis-grunho-guardiao.py`; `grunhoView.ts` lê a malha direto; a clava (que o pacote não traz) ganhou faces de carvalho no atlas.
+- **Caixa de golpe 0,8 × 1,6 m** (era 0,7 × 1,4), aprovada pelo dono; vida, dano, alcances e tempos iguais. Sem mudança de protocolo, mapa ou save; servidor e jogo devem subir juntos só para a caixa coincidir (pacote novo).
+- Conferido no navegador pela sala em memória: goblins do acampamento oeste de frente e de perto, rostos e colete certos, clava no golpe ("O Grunho te acertou com a clava"). 859 testes passam.
+
 ## Orvalis v0.230.0 — Vidro (28/11/2026)
 - **ADR 0150.** Bloco **Vidro** (425) e item 178, com a arte de 32 px do Drive: cubo sólido e translúcido, **a luz passa**, dureza 0,3, **não solta nada** ao quebrar (Wiki), **1 Areia → 1 Vidro na Fornalha em 10 s**. Malha translúcida à parte no mesher (`SectionMesh.glass`) e `glassMat` no renderer; na mão vira item plano. O pacote inteiro (fosco, tingidos, vidraças) ficou guardado, sem uso.
 - Conferido no navegador: parede de vidro com o mundo visto através, faces entre vidros sem desenho, mão com o sprite. Sem mudança no mapa, no protocolo nem no save. 859 testes passam (`orvalis/vidro.test.ts` novo, 4).
