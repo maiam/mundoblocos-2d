@@ -155,6 +155,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   const view = new TitanRenderer(canvas, vol, atlas, hotbarAtlas, cracksAtlas, lanternAtlas, { workbenchAtlas, escadaAtlas: escadaImg, bauAtlas: bauImg, camaAtlas: camaImg, braseiroAtlas: braseiroImg, juncoTile: juncoImg, degrauPedra: degrauPedraImg, degrauMadeira: degrauMadeiraImg, cercaMadeira: cercaMadeiraImg, portaMadeira: portaMadeiraImg, muretaPedra: muretaPedraImg, horta: hortaImg, porta: portaImg, reed: reedImg, cultivo: cultivoImg, lake: lakeImg, margemAtlas: margemImg, nozAtlas: nozImg, farejadorAtlas: farejadorImg, fazenda, grunho: grunhoImg, bento: bentoImg, amelia: ameliaImg, camas: camasImg, iso: { atlas: atlas8Img, lake: lake8Img } }, perf);
   if (import.meta.env.DEV) (window as unknown as { __titan: unknown }).__titan = { session, view }; // só no dev (como o window.__game do mundo 2.5D): testes de navegador
   if (orvalis) view.setPalette('orvalis');
+  view.setRelief(q.get('relevo') === '1'); // relevo do terreno (ADR 0156): experimento, ligado só por ?relevo=1
   const forcedRain = q.get('chuva') === '1'; // teste: força a chuva (só visual e som; não grava)
   let rainLevel = forcedRain || isRaining(session) ? 1 : 0;
   view.setSky(forcedHour ?? session.time, rainLevel, session.days);

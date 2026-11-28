@@ -1,5 +1,9 @@
 # Changelog
 
+## Orvalis v0.237.0 — Relevo do terreno por shader (experimento) (28/11/2026)
+- **ADR 0156.** Relevo nos blocos do terreno **sem arte nova**: o shader deriva a normal do brilho do texel e a ilumina com o sol (`?relevo=1`, **desligado por padrão**); só terreno opaco; texturas sem girar nem suavizar. Sem mudança de mapa, save, protocolo ou servidor.
+- Conferido no navegador (capturas lado a lado com e sem relevo). tsc e testes passam.
+
 ## Orvalis v0.236.0 — Roteiro do dia dos NPCs (28/11/2026)
 - **ADR 0155.** Bento e Amélia seguem um dia: trabalham, **encontram-se ao meio-dia no cruzamento das trilhas** (conversa visível por 2 h de jogo), voltam ao trabalho e **à noite entram em casa pela porta, que abrem e fecham, e dormem nas camas da Casa 2**; andam pelas trilhas (grafo + BFS) e **param e olham quem chega a 3,5 m**; cumprimentam por hora.
 - **Costa v103** (duas camas na Casa 2), **protocolo 10** (fases `meet`/`sleep`); a sala ainda abre o arquivo da v102. Novo `GrunhoPose.lie` (deitado). Servidor: pacote novo (Amélia + roteiro + protocolo 10).

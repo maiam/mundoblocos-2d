@@ -86,6 +86,9 @@ export class TitanRenderer {
   private readonly crackTex: THREE.Texture;
   /** Luz do dia compartilhada pelos materiais do terreno (uniform do shader). */
   private readonly ambient = { value: new THREE.Vector3(1, 1, 1) };
+  /** Relevo do terreno (ADR 0156): direção do sol (mundo) e força; força 0 = desligado. */
+  private readonly reliefSun = { value: new THREE.Vector3(0.6, 0.7, -0.35) };
+  private readonly reliefK = { value: 0 };
   /** Luz do dia sem a atenuação submersa (a `ambient` é esta × o fator de profundidade). */
   private readonly ambientBase = new THREE.Vector3(1, 1, 1);
   private under: UnderwaterState = { mix: 0, adapt: 0 };
@@ -191,7 +194,7 @@ export class TitanRenderer {
     this.atlasTex = tex;
     if (extra.iso) { this.atlasTexIso = pixelTexture(extra.iso.atlas); this.liquidTexIso = pixelTexture(extra.iso.lake); this.liquidTexIso.repeat.y = 1 / liquidRowsOf(extra.iso.lake); }
     this.opaqueMat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, fog: true });
-    patchDayLight(this.opaqueMat, this.ambient, { sky: true });
+    patchDayLight(this.opaqueMat, this.ambient, { sky: true, relief: { sun: this.reliefSun, k: this.reliefK } });
     this.glassMat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, fog: true, transparent: true, depthWrite: false });
     patchDayLight(this.glassMat, this.ambient, { sky: true });
     // o líquido tem atlas próprio de 16 px (Lago Escuro V2, ADR 0057, reduzido na ADR 0106: topo 1, topo 2, lateral, lateral) e alterna o quadro deslocando o UV em 1 célula (0,25); a face de cima aparece também por baixo
@@ -1198,6 +1201,10 @@ export class TitanRenderer {
    */
   /** Paleta do céu do mundo (ADR 0105): o Orvalis tem céu azul. Troca-se antes do primeiro `setSky`. */
   private palette: SkyPalette = 'titan';
+  private reliefOn = false; private reliefAlpha = 1;
+  /** Liga/desliga o relevo do terreno (ADR 0156, `?relevo=1`). */
+  setRelief(on: boolean): void { this.reliefOn = on; this.applyRelief(); }
+  private applyRelief(): void { this.reliefK.value = this.reliefOn ? this.reliefAlpha : 0; }
   setPalette(p: SkyPalette): void { this.palette = p; this.lastSky = -1; }
   /** `rain` 0–1 (intensidade já suavizada pelo jogo) e `days` (fase da lua) entram no mesmo recálculo do céu (ADR 0118). */
   setSky(frac: number, rain = 0, days = 0): void {
@@ -1211,6 +1218,7 @@ export class TitanRenderer {
     this.sun.visible = sky.sun.alpha > 0.01 && this.mode === 'fp';
     (this.sun.material as THREE.SpriteMaterial).opacity = sky.sun.alpha;
     this.sunDir = sky.sun.dir;
+    this.reliefSun.value.set(...(sky.sun.alpha > 0.01 ? sky.sun.dir : sky.moon.dir)); this.reliefAlpha = Math.max(sky.sun.alpha, 0.3); this.applyRelief();
     this.moonDir = sky.moon.dir;
     const mat = this.moon.material as THREE.SpriteMaterial;
     const tex = this.moonTex[sky.moon.phase] ??= moonTexture(sky.moon.phase);
@@ -1437,18 +1445,46 @@ function shadeHeld(geo: THREE.BufferGeometry, shade: (nx: number, ny: number, nz
   geo.setAttribute('glow', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
 }
 
-function patchDayLight(mat: THREE.MeshBasicMaterial, ambient: { value: THREE.Vector3 }, opts: { instGlow?: boolean; time?: { value: number }; sky?: boolean; instSky?: boolean } = {}): void {
+
+/**
+ * Relevo do terreno (ADR 0156), sem arte nova: a altura é o brilho do próprio texel; o gradiente entre texels vizinhos (nearest, sem suavizar) inclina a normal da face
+ * (base tangente por derivadas de tela) e a diferença de iluminação do sol sobre a face plana entra como fator na cor. Só vale com `uRelief` > 0 e some junto com a luz do dia.
+ */
+const RELIEF_GLSL = `
+#ifdef USE_MAP
+if (uRelief > 0.0) {
+  vec2 st = 1.0 / vec2(textureSize(map, 0));
+  vec3 lw = vec3(0.299, 0.587, 0.114);
+  float hl = dot(texture2D(map, vMapUv - vec2(st.x, 0.0)).rgb, lw), hr = dot(texture2D(map, vMapUv + vec2(st.x, 0.0)).rgb, lw);
+  float hd = dot(texture2D(map, vMapUv - vec2(0.0, st.y)).rgb, lw), hu = dot(texture2D(map, vMapUv + vec2(0.0, st.y)).rgb, lw);
+  vec3 dp1 = dFdx(vRelPos), dp2 = dFdy(vRelPos);
+  vec2 du1 = dFdx(vMapUv), du2 = dFdy(vMapUv);
+  vec3 Nf = normalize(cross(dp1, dp2));
+  vec3 p2 = cross(dp2, Nf), p1 = cross(Nf, dp1);
+  vec3 Tt = p2 * du1.x + p1 * du2.x, Bt = p2 * du1.y + p1 * du2.y;
+  float im = inversesqrt(max(max(dot(Tt, Tt), dot(Bt, Bt)), 1e-12));
+  Tt *= im; Bt *= im;
+  vec3 Np = normalize(Nf - 1.4 * ((hr - hl) * Tt + (hu - hd) * Bt));
+  vec3 Ls = normalize(mat3(viewMatrix) * normalize(uSunDir));
+  float rel = clamp((dot(Np, Ls) - dot(Nf, Ls)) * uRelief, -0.32, 0.32);
+  diffuseColor.rgb *= 1.0 + rel;
+}
+#endif
+`;
+
+function patchDayLight(mat: THREE.MeshBasicMaterial, ambient: { value: THREE.Vector3 }, opts: { instGlow?: boolean; time?: { value: number }; sky?: boolean; instSky?: boolean; relief?: { sun: { value: THREE.Vector3 }; k: { value: number } } } = {}): void {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uAmbient = ambient;
+    if (opts.relief) { sh.uniforms.uSunDir = opts.relief.sun; sh.uniforms.uRelief = opts.relief.k; }
     if (opts.time) sh.uniforms.uTime = opts.time;
     const sway = opts.time ? '\n#ifdef USE_INSTANCING\ntransformed.x += sin(uTime * 1.7 + instanceMatrix[3].x * 0.9 + instanceMatrix[3].z * 0.7) * 0.07 * position.y;\ntransformed.z += cos(uTime * 1.3 + instanceMatrix[3].z * 0.8) * 0.04 * position.y;\n#endif' : '';
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>\nattribute vec3 glow;\n${opts.instGlow ? 'attribute vec3 iGlow;\n' : ''}${opts.sky ? 'attribute float sky;\n' : ''}${opts.instSky ? 'attribute float iSky;\n' : ''}${opts.time ? 'uniform float uTime;\n' : ''}varying vec3 vGlow;${opts.sky || opts.instSky ? '\nvarying float vSky;' : ''}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvGlow = glow${opts.instGlow ? ' + iGlow' : ''};${opts.sky ? '\nvSky = sky;' : opts.instSky ? '\nvSky = iSky;' : ''}${sway}`);
+      .replace('#include <common>', `#include <common>\nattribute vec3 glow;\n${opts.instGlow ? 'attribute vec3 iGlow;\n' : ''}${opts.sky ? 'attribute float sky;\n' : ''}${opts.instSky ? 'attribute float iSky;\n' : ''}${opts.time ? 'uniform float uTime;\n' : ''}varying vec3 vGlow;${opts.sky || opts.instSky ? '\nvarying float vSky;' : ''}${opts.relief ? '\nvarying vec3 vRelPos;' : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>${opts.relief ? '\nvRelPos = (modelViewMatrix * vec4(transformed, 1.0)).xyz;' : ''}\nvGlow = glow${opts.instGlow ? ' + iGlow' : ''};${opts.sky ? '\nvSky = sky;' : opts.instSky ? '\nvSky = iSky;' : ''}${sway}`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform vec3 uAmbient;\nvarying vec3 vGlow;${opts.sky || opts.instSky ? '\nvarying float vSky;' : ''}`)
+      .replace('#include <common>', `#include <common>\nuniform vec3 uAmbient;\nvarying vec3 vGlow;${opts.sky || opts.instSky ? '\nvarying float vSky;' : ''}${opts.relief ? '\nvarying vec3 vRelPos;\nuniform vec3 uSunDir;\nuniform float uRelief;' : ''}`)
       // luz do céu (ADR 0123): a luz do dia vale só onde o céu chega (curva suave) e nunca cai de ~5 % (o escuro total da Wiki); a luz de bloco (`vGlow`) soma por cima
-      .replace('#include <color_fragment>', opts.sky || opts.instSky ? 'diffuseColor.rgb *= vColor.rgb * max(uAmbient * pow(clamp(vSky, 0.0, 1.0), 1.4), vec3(0.05)) + vGlow;' : 'diffuseColor.rgb *= vColor.rgb * uAmbient + vGlow;');
+      .replace('#include <color_fragment>', (opts.relief ? RELIEF_GLSL : '') + (opts.sky || opts.instSky ? 'diffuseColor.rgb *= vColor.rgb * max(uAmbient * pow(clamp(vSky, 0.0, 1.0), 1.4), vec3(0.05)) + vGlow;' : 'diffuseColor.rgb *= vColor.rgb * uAmbient + vGlow;'));
   };
-  mat.customProgramCacheKey = () => `titan-daylight${opts.instGlow ? '-ig' : ''}${opts.time ? '-sway' : ''}${opts.sky ? '-sky' : ''}${opts.instSky ? '-isky' : ''}`;
+  mat.customProgramCacheKey = () => `titan-daylight${opts.instGlow ? '-ig' : ''}${opts.time ? '-sway' : ''}${opts.sky ? '-sky' : ''}${opts.instSky ? '-isky' : ''}${opts.relief ? '-rel' : ''}`;
 }
