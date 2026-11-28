@@ -2,14 +2,15 @@ import type { ModelData } from './art/titan';
 import { ORVALIS_CHEST_HEIGHT, ORVALIS_CHEST_WIDTH } from '../titan/voxel';
 
 /**
- * Modelo do Baú de Carvalho do Orvalis (ADR 0158), gerado em código: corpo e tampa são caixas de 14/16 × 14/16 de base (a frente em +Z no giro 0; o giro vai na instância) e 11/16 de altura
- * (`ORVALIS_CHEST_HEIGHT`: o desenho da frente do Drive tem 28 × 22 px). A tampa é uma malha à parte, com a dobradiça atrás, em −Z, na base da tampa (`pivot`; as posições da tampa são relativas
- * ao pivô, como no baú do Titã) — o renderer a gira como `bauTampa` (ADR 0093). Arte: `orvalis-bau.webp` (64 × 32, `scripts/make-orvalis-bau.py`): tile 0 = frente fechada (retângulo opaco x 2–29, y 8–29),
+ * Modelo do Baú de Carvalho do Orvalis (ADR 0158), gerado em código: corpo e tampa são caixas de 14/16 × 14/16 de base (a frente em +Z no giro 0; o giro vai na instância) e 14/16 de altura
+ * (`ORVALIS_CHEST_HEIGHT`, a Wiki; a frente do Drive v02 é um quadrado). A tampa é uma malha à parte, com a dobradiça atrás, em −Z, na base da tampa (`pivot`; as posições da tampa são relativas
+ * ao pivô, como no baú do Titã) — o renderer a gira como `bauTampa` (ADR 0093). Arte: `orvalis-bau.webp` (64 × 32, `scripts/make-orvalis-bau.py`): tile 0 = frente fechada (o tile inteiro),
  * tile 1 = tampa, lados e fundo. A textura sai com `flipY = false` (v = 0 no alto).
  */
-const W = ORVALIS_CHEST_WIDTH, H = ORVALIS_CHEST_HEIGHT; // 0,875 × 0,6875
-const LID = 5 / 16, BASE = H - LID; // tampa de 5/16, corpo do resto
-const FRONT = { x0: 2 / 32, x1: 30 / 32, y0: 8 / 32, y1: 30 / 32, mid: (8 + 22 * (LID / H)) / 32 }; // retângulo opaco da frente e onde a tampa termina nele
+const W = ORVALIS_CHEST_WIDTH, H = ORVALIS_CHEST_HEIGHT; // 0,875 × 0,875 (14/16, a Wiki)
+const MID = 14.5 / 32; // a tampa é a parte de cima da frente (linhas 0–14 de 32)
+const LID = H * MID, BASE = H - LID;
+const FRONT = { x0: 0, x1: 1, y0: 0, y1: 1, mid: MID }; // a frente da versão 02 é o tile inteiro
 
 type Face = { c: [number, number, number][]; n: [number, number, number]; uv: [number, number][] };
 
