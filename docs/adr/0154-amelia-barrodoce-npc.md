@@ -1,0 +1,13 @@
+# ADR 0154 — Amélia Barrodoce, pomareira da Aldeia da Costa (segundo NPC; auditoria #56, v0.235.0)
+
+**Estado:** aceita (28/11/2026). Pedido do dono: "mais um NPC, a Amélia, **mesmo tamanho do Bento**". As regras são as do primeiro NPC (ADR 0152, ciclo da ADR 0116 já cumprido): **rotina de trabalho**, **só fala**, **invulnerável e ignorada pelo Grunho**. A rota e as falas são minha escolha a partir da ficha e da arte do Drive (a Amélia aparece alimentando galinhas nos sprites 2D), a confirmar com o dono.
+
+## Decisão
+1. **`NPCS.amelia`** (`titan/npc.ts`): "Amélia Barrodoce · Pomareira", caixa de toque 0,8 × 1,6 m (a mesma do Bento e do Grunho), 1 m/s, `work: 'feed'`; seis falas provisórias do texto da ficha (a sopa de abóbora, as galinhas, a coroação do Bento). `NpcDef.work` distingue o trabalho: `hoe` (o Bento capina, ciclo de 1,6 s) e `feed` (ela joga ração: o braço desce ao cesto, varre à frente e volta, ciclo de 2,2 s, olhando para baixo); andando, ela não carrega a enxada.
+2. **Rota** (`CostaGenerator.npcs`, v102 em diante, sem tocar nos blocos): na faixa de grama ao norte do Cercado A (cerca em z 25), joga ração por cima da cerca em 3 pontos (x 13,5, 15,5 e 17,5; z 24,5; 8 s cada), sem pisar no talhão 3 (z ≤ 23) nem no cercado.
+3. **Modelo e arte:** `scripts/make-orvalis-amelia.py` converte o GLB do pacote do Drive (`Amelia_Barrodoce_Voxel_UV_v01.zip`: 46 caixas, atlas 512 × 512) em `src/render/art/amelia-modelos.json` e `src/assets/orvalis-amelia.webp`, na mesma escala do Bento (**11,2 voxels por unidade**, 25,9 voxels = 1,62 m) e com as mesmas 6 juntas (`corpo` com avental, alças e a trança; `cabeca` com lenço, franja, orelhas e brincos; `perna_e/d`; `braco_e/d`). Atenção: nos nós dela o `.E` está em x positivo (no Bento, o `_D`); o lado `_e` do jogo (−X) sai de `.E`. **Sem objeto na mão:** o cesto de maçãs da ficha não vem no modelo.
+4. **Vista e rede:** o renderer passa a ter uma `GrunhoView` por NPC (`npcs[def.id]`), `setNpcs` recebe os grupos por definição; a sala já mandava `npcs` por id e definição (protocolo 9, **sem mudança**); o aparelho antigo ignora a definição que não conhece. O servidor precisa do pacote novo (a sala simula a Amélia).
+5. **Duplicação a reduzir:** `make-orvalis-amelia.py` é uma cópia adaptada de `make-orvalis-bento.py` (os scripts rodam isolados, sem módulo comum); a lógica comum (leitura do GLB, giro, escala) vira módulo se vierem mais NPCs.
+
+## Consequências
+Pendentes: o cesto de maçãs (precisa de modelo ou ícone de maçã), pomar (não há maçã nem macieira no jogo), rotina do dia e da noite, comércio, falas que leiam o estado do cercado, sons, animação à mão. Servidor: pacote novo (`build:net` + `sync-net`).

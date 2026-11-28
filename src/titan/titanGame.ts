@@ -1,5 +1,5 @@
 import './titan.css';
-import { titanAtlasUrl, titanCracksUrl, titanHotbarUrl, titanLanternAtlasUrl, titanReedUrl, titanCultivoUrl, titanWorkbenchAtlasUrl, titanBasaltUrl, titanLakeUrl, titanLake8Url, orvalisWaterUrl, orvalisWater8Url, titanAtlas8Url, titanMargemAtlasUrl, titanEscadaAtlasUrl, titanBauAtlasUrl, titanBraseiroAtlasUrl, titanJuncoTileUrl, titanDegrauPedraUrl, titanDegrauMadeiraUrl, titanCercaMadeiraUrl, titanPortaMadeiraUrl, titanMuretaPedraUrl, orvalisHortaUrl, titanPortaUrl, titanCamaAtlasUrl, titanHudUrl, titanNozAtlasUrl, titanFarejadorAtlasUrl, orvalisFazendaUrls, orvalisGrunhoUrl, orvalisBentoUrl, orvalisCamasUrl } from '../render/art/titan';
+import { titanAtlasUrl, titanCracksUrl, titanHotbarUrl, titanLanternAtlasUrl, titanReedUrl, titanCultivoUrl, titanWorkbenchAtlasUrl, titanBasaltUrl, titanLakeUrl, titanLake8Url, orvalisWaterUrl, orvalisWater8Url, titanAtlas8Url, titanMargemAtlasUrl, titanEscadaAtlasUrl, titanBauAtlasUrl, titanBraseiroAtlasUrl, titanJuncoTileUrl, titanDegrauPedraUrl, titanDegrauMadeiraUrl, titanCercaMadeiraUrl, titanPortaMadeiraUrl, titanMuretaPedraUrl, orvalisHortaUrl, titanPortaUrl, titanCamaAtlasUrl, titanHudUrl, titanNozAtlasUrl, titanFarejadorAtlasUrl, orvalisFazendaUrls, orvalisGrunhoUrl, orvalisBentoUrl, orvalisAmeliaUrl, orvalisCamasUrl } from '../render/art/titan';
 import { TitanRenderer } from '../render/titanRenderer';
 import { seedFromString } from '../world/random';
 import { COOK_TIME_S, type FurnaceSlot, prepsLeft } from './furnace';
@@ -150,8 +150,9 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   const fazenda = orvalis ? (Object.fromEntries(await Promise.all((Object.keys(orvalisFazendaUrls) as FaunaKind[]).map(async (k) => [k, await loadImage(orvalisFazendaUrls[k])] as const))) as Record<FaunaKind, HTMLImageElement>) : undefined; // 4 atlas de 64 × 64 (ADR 0124)
   const grunhoImg = orvalis ? await loadImage(orvalisGrunhoUrl) : undefined; // o mob inimigo (ADR 0147)
   const bentoImg = orvalis ? await loadImage(orvalisBentoUrl) : undefined; // o NPC fazendeiro (ADR 0152)
+  const ameliaImg = orvalis ? await loadImage(orvalisAmeliaUrl) : undefined; // a NPC pomareira (ADR 0154)
   const camasImg = orvalis ? await loadImage(orvalisCamasUrl) : undefined; // as camas do Orvalis (ADR 0153)
-  const view = new TitanRenderer(canvas, vol, atlas, hotbarAtlas, cracksAtlas, lanternAtlas, { workbenchAtlas, escadaAtlas: escadaImg, bauAtlas: bauImg, camaAtlas: camaImg, braseiroAtlas: braseiroImg, juncoTile: juncoImg, degrauPedra: degrauPedraImg, degrauMadeira: degrauMadeiraImg, cercaMadeira: cercaMadeiraImg, portaMadeira: portaMadeiraImg, muretaPedra: muretaPedraImg, horta: hortaImg, porta: portaImg, reed: reedImg, cultivo: cultivoImg, lake: lakeImg, margemAtlas: margemImg, nozAtlas: nozImg, farejadorAtlas: farejadorImg, fazenda, grunho: grunhoImg, bento: bentoImg, camas: camasImg, iso: { atlas: atlas8Img, lake: lake8Img } }, perf);
+  const view = new TitanRenderer(canvas, vol, atlas, hotbarAtlas, cracksAtlas, lanternAtlas, { workbenchAtlas, escadaAtlas: escadaImg, bauAtlas: bauImg, camaAtlas: camaImg, braseiroAtlas: braseiroImg, juncoTile: juncoImg, degrauPedra: degrauPedraImg, degrauMadeira: degrauMadeiraImg, cercaMadeira: cercaMadeiraImg, portaMadeira: portaMadeiraImg, muretaPedra: muretaPedraImg, horta: hortaImg, porta: portaImg, reed: reedImg, cultivo: cultivoImg, lake: lakeImg, margemAtlas: margemImg, nozAtlas: nozImg, farejadorAtlas: farejadorImg, fazenda, grunho: grunhoImg, bento: bentoImg, amelia: ameliaImg, camas: camasImg, iso: { atlas: atlas8Img, lake: lake8Img } }, perf);
   if (import.meta.env.DEV) (window as unknown as { __titan: unknown }).__titan = { session, view }; // só no dev (como o window.__game do mundo 2.5D): testes de navegador
   if (orvalis) view.setPalette('orvalis');
   const forcedRain = q.get('chuva') === '1'; // teste: força a chuva (só visual e som; não grava)
@@ -1191,7 +1192,9 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       const nmoving = client ? client.npcMoving : new Map<string, boolean>();
       if (active && !client) for (const n of near) nmoving.set(n.id, stepNpc(n, vol, dt).moving);
       npcsShown = near.length > 0;
-      view.setNpcs(near.map((n) => ({ x: n.body.x, y: n.body.y, z: n.body.z, yaw: n.yaw, pose: npcPose(n, nmoving.get(n.id) ?? false) })));
+      const groups: Record<string, Array<{ x: number; y: number; z: number; yaw: number; pose: ReturnType<typeof npcPose> }>> = {};
+      for (const n of near) (groups[n.def.id] ??= []).push({ x: n.body.x, y: n.body.y, z: n.body.z, yaw: n.yaw, pose: npcPose(n, nmoving.get(n.id) ?? false) });
+      view.setNpcs(groups);
     }
     if (session.grunhos.length || grunhosShown) { // Grunhos (ADR 0147): sem sala, simula os que estão perto; na sala o servidor manda (aqui só se desenha)
       const near = session.grunhos.filter((g) => Math.hypot(g.body.x - b.x, g.body.z - b.z) <= FAUNA_SHOW_RADIUS + 8);

@@ -19,13 +19,15 @@ export interface NpcDef {
   width: number; height: number;
   /** Velocidade de caminhada (m/s). */
   walk: number;
+  /** O que faz nas paradas de trabalho: `hoe` (capina com a enxada, o Bento) ou `feed` (joga ração, a Amélia). */
+  work: 'hoe' | 'feed';
   /** Falas (provisórias, do dono: o texto da ficha); uma por toque, sorteada. */
   lines: readonly string[];
 }
 
 export const NPCS: Readonly<Record<string, NpcDef>> = {
   bento: {
-    id: 'bento', name: 'Bento Barrodoce', role: 'Fazendeiro', width: 0.8, height: 1.6, walk: 1.0, // do tamanho do Grunho (0,8 × 1,6 m)
+    id: 'bento', name: 'Bento Barrodoce', role: 'Fazendeiro', width: 0.8, height: 1.6, walk: 1.0, work: 'hoe', // do tamanho do Grunho (0,8 × 1,6 m)
     lines: [
       'Bom dia! A abóbora que batizei de Rei Gregório está quase pronta para a coroação.',
       'Toda colheita é uma coroação, e eu sou o mestre de cerimônias.',
@@ -33,6 +35,17 @@ export const NPCS: Readonly<Record<string, NpcDef>> = {
       'Se o trigo estiver dourado, é sinal de que o reino vai bem.',
       'Minha Amélia diz que as abóboras-reis rendam a melhor sopa. Que traição!',
       'Quem planta com paciência colhe com reverência. Vossa Majestade, a Batata, agradece.',
+    ],
+  },
+  amelia: {
+    id: 'amelia', name: 'Amélia Barrodoce', role: 'Pomareira', width: 0.8, height: 1.6, walk: 1.0, work: 'feed', // do tamanho do Bento e do Grunho
+    lines: [
+      'Bom dia! Se for para a horta, não deixe o Bento batizar mais abóboras: já são reis demais.',
+      'As galinhas comem melhor do que muita gente do reino.',
+      'Maçã boa é a que ainda está na árvore. A do cesto já é conversa de sopa.',
+      'Rei de abóbora não paga imposto, mas rende uma sopa de primeira.',
+      'O Bento diz que a colheita é uma coroação. Eu digo que é segunda-feira.',
+      'Se sobrar ração, deixe no cocho. Galinha agradecida bota o dobro.',
     ],
   },
 };
@@ -64,6 +77,8 @@ const WALK_REF = 4.3; // a caminhada do jogador (physics.ts): o `stepBody` lê a
 const STUCK_S = 6, ARRIVE = 0.25;
 /** Duração do ciclo de uma enxadada (s). */
 export const HOE_CYCLE_S = 1.6;
+/** Duração do ciclo de um punhado de ração (s). */
+export const FEED_CYCLE_S = 2.2;
 
 export function newNpc(sp: NpcSpec, seed: number): Npc {
   const def = NPCS[sp.def];
@@ -117,13 +132,18 @@ export function npcAim(list: readonly Npc[], ox: number, oy: number, oz: number,
 /** A fala do `count`-ésimo toque: sorteada pela seed da sala, pelo NPC e pela contagem (a mesma sequência para quem repete a partida). */
 export const npcLine = (n: Npc, seed: number, count: number): string => n.def.lines[Math.floor(hash2(seed, n.seed % 100000, count + 7) * n.def.lines.length) % n.def.lines.length];
 
-/** Pose (a mesma forma do Grunho, que o `GrunhoView` lê): andando, pernas e braços em contrafase com a enxada ao ombro; trabalhando, o braço da enxada sobe e desce olhando para o chão. */
+/** Pose (a mesma forma do Grunho, que o `GrunhoView` lê): andando, pernas e braços em contrafase (com a enxada ao ombro, no Bento); trabalhando, o braço da enxada sobe e desce olhando para o chão (`hoe`) ou o braço varre à frente jogando ração (`feed`). */
 export function npcPose(n: Npc, moving: boolean): GrunhoPose {
   const c = n.clock, w = c * 6, s = Math.sin(w) * (moving ? 0.5 : 0);
+  if (n.phase === 'work' && !moving && n.def.work === 'feed') {
+    const p = (n.t % FEED_CYCLE_S) / FEED_CYCLE_S; // 0 → 1 por punhado: o braço desce ao cesto (0–0,3), varre à frente (0,3–0,6) e volta
+    const armR = p < 0.3 ? -0.1 - 0.5 * (p / 0.3) : p < 0.6 ? -0.6 - 0.9 * ((p - 0.3) / 0.3) : -1.5 + 1.4 * ((p - 0.6) / 0.4);
+    return { legs: [0, 0], armL: -0.15, armR, headYaw: 0, headPitch: 0.3, bob: 0 };
+  }
   if (n.phase === 'work' && !moving) {
     const p = ((n.t % HOE_CYCLE_S) / HOE_CYCLE_S); // 0 → 1 por enxadada: levanta (0–0,55), desce rápido (0,55–0,75), recupera
     const armR = p < 0.55 ? -2.0 * (p / 0.55) : p < 0.75 ? -2.0 + 1.9 * ((p - 0.55) / 0.2) : -0.1;
     return { legs: [0, 0], armL: 0.1, armR, headYaw: 0, headPitch: 0.25, bob: 0 };
   }
-  return { legs: [s, -s], armL: s * 0.8, armR: -0.6 - s * 0.3, headYaw: moving ? 0 : Math.sin(c * 0.7 + n.seed) * 0.2, headPitch: 0, bob: moving ? Math.abs(Math.sin(w)) * 0.02 : 0 };
+  return { legs: [s, -s], armL: s * 0.8, armR: n.def.work === 'hoe' ? -0.6 - s * 0.3 : -s * 0.5, headYaw: moving ? 0 : Math.sin(c * 0.7 + n.seed) * 0.2, headPitch: 0, bob: moving ? Math.abs(Math.sin(w)) * 0.02 : 0 };
 }
