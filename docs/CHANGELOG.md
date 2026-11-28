@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.232.0 — Clava do jogo na mão do Grunho (28/11/2026)
+- **ADR 0151, adendo.** O Grunho segura a **clava do jogo** (ícone de 32 px do item 177) como sprite extrudado (ADR 0097) no lugar da clava procedural de caixas: `spriteMesh` em `render/grunhoView.ts`; o ícone vai no atlas do Grunho por `make-orvalis-grunho-guardiao.py`. Conferido no navegador (goblins do acampamento oeste de frente e de lado). 862 testes passam (`orvalis/grunhoModelo.test.ts` novo, 3).
+
 ## Orvalis v0.231.0 — Grunho com o corpo Guardião (28/11/2026)
 - **ADR 0151 (adendo à 0147).** O Grunho passa ao corpo **Guardião** do pacote do Drive (13 peças em malha, UV por face, atlas de 256 × 512), no lugar do modelo provisório de 11 caixas. Conversão por `scripts/make-orvalis-grunho-guardiao.py`; `grunhoView.ts` lê a malha direto; a clava (que o pacote não traz) ganhou faces de carvalho no atlas.
 - **Caixa de golpe 0,8 × 1,6 m** (era 0,7 × 1,4), aprovada pelo dono; vida, dano, alcances e tempos iguais. Sem mudança de protocolo, mapa ou save; servidor e jogo devem subir juntos só para a caixa coincidir (pacote novo).
