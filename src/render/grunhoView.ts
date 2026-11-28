@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { extrudeMask, itemMask } from '../titan/extrude';
 import type { GrunhoPose } from '../titan/grunho';
 
 /**
@@ -7,10 +8,32 @@ import type { GrunhoPose } from '../titan/grunho';
  */
 const PX = 1 / 16;
 /** Peça em malha do Guardião (ADR 0151): posições em 1/16 de bloco relativas ao pivô, UV do atlas de 256 × 512 como vieram do pacote. */
-export interface GrunhoPart { id: string; parent: string | null; pivotPx: [number, number, number]; restEulerRad: [number, number, number]; pos: number[]; uv: number[]; idx: number[] }
+/** `sprite`: peça que é o ícone de um item extrudado (a clava, ADR 0097) em vez de malha pronta; `rectPx` = onde o ícone está no atlas; `sizePx` = lado do sprite em 1/16 de bloco. */
+export interface GrunhoSprite { item: number; rectPx: [number, number, number, number]; sizePx: number }
+export interface GrunhoPart { id: string; parent: string | null; pivotPx: [number, number, number]; restEulerRad: [number, number, number]; pos: number[]; uv: number[]; idx: number[]; sprite?: GrunhoSprite }
 export interface GrunhoModels { textureSize: [number, number]; mobs: { grunho: { parts: GrunhoPart[] } } }
 
-function partGeometry(p: GrunhoPart): THREE.BufferGeometry {
+/**
+ * Malha da peça-sprite (a clava): o ícone do item extrudado (`extrudeMask`, espessura 1/16 do lado), com o **cabo (canto de baixo à esquerda do ícone) na origem** e o sprite de pé no plano do braço apontando para a frente (−Z)
+ * e para cima; as UVs apontam para o ícone dentro do atlas do Grunho.
+ */
+export function spriteMesh(s: GrunhoSprite, atlas: readonly [number, number]): { pos: number[]; uv: number[]; idx: number[] } {
+  const m = itemMask(s.item);
+  if (!m) throw new Error(`máscara do item ${s.item} ausente (itemMasks.json)`);
+  const e = extrudeMask(m.mask, m.w, m.h, 1 / 16);
+  let x0 = m.w, y1 = -1; // canto de baixo à esquerda dos pixels opacos
+  for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (m.mask[y * m.w + x]) { x0 = Math.min(x0, x); y1 = Math.max(y1, y); }
+  const bx = x0 / m.w - 0.5, by = 0.5 - (y1 + 1) / m.h, [rx, ry, rw, rh] = s.rectPx, pos: number[] = [], uv: number[] = [];
+  for (let i = 0; i < e.pos.length; i += 3) {
+    const X = (e.pos[i] - bx) * s.sizePx, Y = (e.pos[i + 1] - by) * s.sizePx, Z = e.pos[i + 2] * s.sizePx;
+    pos.push(Z, Y, -X); // gira 90° em Y: o +x do sprite vira −Z (a frente do goblin)
+  }
+  for (let i = 0; i < e.uv.length; i += 2) uv.push((rx + e.uv[i] * rw) / atlas[0], 1 - (ry + (1 - e.uv[i + 1]) * rh) / atlas[1]);
+  return { pos, uv, idx: e.idx };
+}
+
+function partGeometry(p: GrunhoPart, atlas: readonly [number, number]): THREE.BufferGeometry {
+  if (p.sprite) { const m = spriteMesh(p.sprite, atlas); p = { ...p, ...m }; }
   const g = new THREE.BufferGeometry(), n = p.pos.length / 3;
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p.pos.map((v) => v * PX)), 3));
   g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(p.uv), 2));
@@ -33,7 +56,7 @@ export class GrunhoView {
     tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.flipY = true; tex.needsUpdate = true;
     this.mat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, alphaTest: 0.5, fog: true });
     patch(this.mat);
-    for (const p of models.mobs.grunho.parts) { this.geos.set(p.id, partGeometry(p)); this.rests.set(p.id, p.restEulerRad); }
+    for (const p of models.mobs.grunho.parts) { this.geos.set(p.id, partGeometry(p, models.textureSize)); this.rests.set(p.id, p.restEulerRad); }
   }
 
   private make(): Rig {

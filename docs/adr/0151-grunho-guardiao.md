@@ -12,5 +12,8 @@ Grunho de 11 caixas (corpo 8 × 8 × 5, cabeça 9 × 8 × 8, clava), atlas de 12
 4. **Caixa de golpe 0,8 × 1,6 m** (`GRUNHO.width/height`): a cabeça com mecha fica dentro dela; os lugares da roda (1,83 m entre si) comportam os 1,29 m de largura. Alcances, dano, vida e tempos não mudam.
 5. **Sem mudança** de protocolo, mapa, gerador ou save (a sala só recebe o modelo novo no aparelho). Pacote do servidor: o `build:net` não traz modelos nem arte, mas traz `GRUNHO` (caixa): servidor e jogo devem subir juntos para a caixa de golpe coincidir.
 
+## Adendo (v0.232.0): a clava do jogo na mão do Grunho
+O dono pediu a arte da clava do jogo. A clava procedural (duas caixas) saiu: o **ícone de 32 px do item 177** (`orvalis_clava_madeira_32x32.png`) é copiado para o espaço livre do atlas (retângulo `[0, 320, 32, 32]`) e a peça `clava` do modelo é um **sprite extrudado** (ADR 0097, espessura 1/16 do lado, lado de 12 unidades de 1/16) que o `GrunhoView` monta em tempo de execução por `spriteMesh` (`extrudeMask` + máscara de `itemMasks.json`): o cabo (canto de baixo à esquerda do ícone) fica na mão e o sprite aponta para a frente (−Z) e para cima, preso ao braço direito. Trocar a arte do item 177 e rodar `make-orvalis-grunho-guardiao.py` atualiza a clava do goblin.
+
 ## Consequências
 Saem de uso: `make-orvalis-grunho-ficha.py`, `make-orvalis-grunho-prancha-provisoria.py`, o atlas de 128 × 128 e `grunho-uv.json` (ficam como histórico). O rig do `.blend` e os corpos Aventureiro e Chibi ficam guardados em `assets-src/orvalis-voxel/mobs/grunho-guardiao/`, sem uso. Pendentes: quadros de caminhada e ataque feitos à mão (hoje a pose é por rotação das juntas), sons, clava com arte do dono (a atual é procedural), escala do modelo para os filhos de outras espécies, se houver.

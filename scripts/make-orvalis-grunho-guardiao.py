@@ -1,9 +1,9 @@
-"""Grunho Casca-Rachada — corpo **Guardião** do pacote do Drive (ADR 0151): modelo de peças em malha (13 do pacote + clava) e atlas de 256 × 512.
+"""Grunho Casca-Rachada — corpo **Guardião** do pacote do Drive (ADR 0151): modelo de peças em malha (13 do pacote + a clava em sprite) e atlas de 256 × 512.
 
 Entradas : assets-src/orvalis-voxel/mobs/grunho-guardiao/03_Guardiao.obj + Grunho_Atlas_UV.png (o pacote `Grunho_Voxel_UV.zip` inteiro está na pasta: Aventureiro, Chibi e o rig `.blend`, sem uso)
-Saídas   : src/assets/orvalis-grunho.webp (o atlas do pacote + as faces da clava, que o pacote não traz) e src/render/art/grunho-modelos.json (peças com `pos`/`uv`/`idx`, em 1/16 de bloco)
+Saídas   : src/assets/orvalis-grunho.webp (o atlas do pacote + o ícone da clava, que o pacote não traz) e src/render/art/grunho-modelos.json (peças com `pos`/`uv`/`idx`, em 1/16 de bloco)
 O OBJ tem a frente em +Z; o jogo, em −Z: gira 180° em Y (x → −x, z → −z). Cada face do pacote é um quadrilátero com o próprio retângulo de UV (24 × 24 texels): as UVs vão como vieram.
-Juntas (as que `grunhoPose` move): `perna_e/d` (no quadril), `braco_e/d` (no ombro), `cabeca` (no pescoço); orelhas, pontas e mecha são rígidas na cabeça; a clava (cabo e cabeça) prende no braço direito.
+Juntas (as que `grunhoPose` move): `perna_e/d` (no quadril), `braco_e/d` (no ombro), `cabeca` (no pescoço); orelhas, pontas e mecha são rígidas na cabeça; a clava (sprite do ícone do item 177, extrudado pelo `GrunhoView`) prende no braço direito, com o cabo na mão.
 O lado "e" é o −X do jogo (a esquerda de quem olha para −Z). Uso: python3 scripts/make-orvalis-grunho-guardiao.py   (precisa do Pillow)
 """
 import json
@@ -89,40 +89,11 @@ for side, names in (('e', ('ear_9', 'earTip_10', 'earTip_11')), ('d', ('ear_4', 
         add(id_, prev, piv, prev_piv, quads(n)); prev, prev_piv = id_, piv
 add('mecha', 'cabeca', center('tuft_12'), HEAD, quads('tuft_12'))
 
-# ---- clava (o pacote não traz): cabo 2 × 10 × 2 e cabeça 4 × 5 × 4 no braço direito, com faces de carvalho pintadas no espaço livre do atlas ----
-TILE, COLS = 8, 6
-WOOD = {'d': (74, 48, 26, 255), 'm': (128, 86, 44, 255), 'l': (170, 120, 62, 255)}
-tiles = Image.new('RGBA', (TILE * COLS, TILE * 2), (0, 0, 0, 0))
-for row in range(2):
-    for col in range(COLS):
-        for y in range(TILE):
-            for x in range(TILE):
-                v = (x * 7 + y * 3 + col * 5 + row * 11) % 8
-                c = WOOD['l'] if v == 0 else WOOD['d'] if (x + col) % 4 == 3 and y % 3 != 1 else WOOD['m']
-                tiles.putpixel((col * TILE + x, row * TILE + y), c)
-CLUB_Y = 320
-ATLAS.alpha_composite(tiles, (0, CLUB_Y))
-
-
-def box(size, row):
-    """Caixa centrada na origem com uma face de 8 × 8 texels por lado da linha `row` de `tiles`."""
-    sx, sy, sz = (s / 2 for s in size); ql = []
-    faces = [((sx, -sy, sz), (sx, -sy, -sz), (sx, sy, -sz), (sx, sy, sz)), ((-sx, -sy, -sz), (-sx, -sy, sz), (-sx, sy, sz), (-sx, sy, -sz)), ((-sx, sy, sz), (sx, sy, sz), (sx, sy, -sz), (-sx, sy, -sz)),
-             ((-sx, -sy, -sz), (sx, -sy, -sz), (sx, -sy, sz), (-sx, -sy, sz)), ((-sx, -sy, sz), (sx, -sy, sz), (sx, sy, sz), (-sx, sy, sz)), ((sx, -sy, -sz), (-sx, -sy, -sz), (-sx, sy, -sz), (sx, sy, -sz))]
-    for fi, f in enumerate(faces):
-        x0, y0 = fi * TILE + 0.5, CLUB_Y + row * TILE + 0.5
-        x1, y1 = x0 + TILE - 1, y0 + TILE - 1
-        t = [(x0 / W, 1 - y1 / H), (x1 / W, 1 - y1 / H), (x1 / W, 1 - y0 / H), (x0 / W, 1 - y0 / H)]
-        ql.append((list(f), t))
-    return ql
-
-
+# ---- clava (o pacote não traz): o ícone de 32 px do item 177 (a arte do jogo) vai no espaço livre do atlas e o `GrunhoView` o extruda em sprite na mão (ADR 0097) ----
+CLUB_RECT = [0, 320, 32, 32]
+ATLAS.alpha_composite(Image.open('assets-src/orvalis-voxel/assets32/orvalis_clava_madeira_32x32.png').convert('RGBA'), (CLUB_RECT[0], CLUB_RECT[1]))
 HAND = [SH_D[0], 10.0, -3.5]  # a mão: 2 acima da base do braço, um passo à frente (frente = −Z)
-at = lambda ql, c: [([[pt[i] + c[i] for i in range(3)] for pt in q], t) for q, t in ql]  # posições absolutas: a caixa (centrada na origem) vai para o centro `c`
-add('clava_cabo', 'braco_d', HAND, SH_D, at(box((2, 10, 2), 0), [HAND[0], HAND[1] + 3, HAND[2]]))
-HEADC = [HAND[0], HAND[1] + 10.5, HAND[2]]
-add('clava_cabeca', 'clava_cabo', HEADC, HAND, at(box((4, 5, 4), 1), HEADC))
-# a malha do cabo foi deslocada +3 em y em relação ao pivô (como a ficha de caixas anterior: `meshOffsetPx` [0, 3, 0]); a cabeça fica no pivô
+out.append({'id': 'clava', 'parent': 'braco_d', 'pivotPx': sub(HAND, SH_D), 'restEulerRad': [0, 0, 0], 'pos': [], 'uv': [], 'idx': [], 'sprite': {'item': 177, 'rectPx': CLUB_RECT, 'sizePx': 12}})
 
 json.dump({'schema': 'orvalis-mesh-parts/1', 'unitsPerBlock': 16, 'textureSize': [W, H], 'mobs': {'grunho': {'parts': out}}}, open(OUT_MODEL, 'w'), ensure_ascii=False, separators=(',', ':'))
 ATLAS.save(OUT_TEX, 'WEBP', lossless=True, method=6)
