@@ -1,5 +1,9 @@
 # Changelog
 
+## Orvalis v0.234.0 — Camas do Orvalis (28/11/2026)
+- **ADR 0153.** **Cama de Palha** e **Cama Branca** (blocos 426–441 com a cor e o giro no id, itens 179–180): 2 células, quebrar devolve a cama da mesma cor, ponto de retorno e sono como a Cama de Junco; **receita da Wiki** na Mesa de Carpintaria (branca = 3 Lã + 3 tábuas; palha = 3 Trigo + 3 tábuas) e **um Grunho a até 8 m impede dormir**. Modelo de 1 × 2 células em `render/camaOrvalisModel.ts`, atlas por `scripts/make-orvalis-camas.py` a partir da arte de 64 px do Drive; as outras 15 cores esperam os corantes.
+- Conferido no navegador pela sala em memória (as duas camas postas, a de palha e a branca, e o ícone na mão). 874 testes passam (`orvalis/camas.test.ts` novo, 6). Sem mudança de mapa, protocolo ou save.
+
 ## Orvalis v0.233.0 — Bento Barrodoce, o primeiro NPC (28/11/2026)
 - **ADR 0152.** O **Bento Barrodoce**, anão fazendeiro, trabalha na horta da Aldeia da Costa (sala 102): anda entre 4 canteiros e capina cada um com a enxada de pedra, **só fala** quando se toca nele (6 falas provisórias do texto da ficha), é **invulnerável** e o Grunho o ignora. Do tamanho do Grunho (1,6 m).
 - **Código:** `titan/npc.ts` puro, `TerrainGen.npcs` (a Costa v102), `session.npcs`, `render/grunhoView.ts` reaproveitado com a chave `bento`. **Protocolo 9** (mensagem `npcs`; jogo e servidor juntos). Modelo e atlas por `scripts/make-orvalis-bento.py` a partir do pacote do Drive; a enxada é o ícone do item 77.
