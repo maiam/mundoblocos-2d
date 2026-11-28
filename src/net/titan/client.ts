@@ -3,6 +3,7 @@ import type { Farejador } from '../../titan/creature';
 import type { Boat } from '../../titan/boat';
 import { FAUNA_KINDS, type Fauna, maxHp } from '../../titan/fauna';
 import type { Grunho } from '../../titan/grunho';
+import { NPCS, newNpc, type Npc } from '../../titan/npc';
 import { BRAZIER_RULES, furnaceFromData, rulesOf } from '../../titan/furnace';
 import { Inventory } from '../../titan/inventory';
 import { newBody } from '../../titan/physics';
@@ -10,7 +11,7 @@ import { orvalisGeneratorFor } from '../../titan/orvalis/generator';
 import { generatorFor, resume, type TitanSession } from '../../titan/session';
 import { vitalsFromData, vitalsToData } from '../../titan/vitals';
 import type { TitanTransport } from './loopback';
-import { TITAN_PROTOCOL_VERSION, type TitanAction, type TitanPlayerInfo, type TitanServerMessage, type WireBoat, type WireCreature, type WireFauna, type WireGrunho, type WireHit } from './protocol';
+import { TITAN_PROTOCOL_VERSION, type TitanAction, type TitanPlayerInfo, type TitanServerMessage, type WireBoat, type WireCreature, type WireFauna, type WireGrunho, type WireHit, type WireNpc } from './protocol';
 
 /**
  * Lado do aparelho numa sala do Titã (ADR 0104, fatia B). Sem DOM: recebe um `TitanTransport` (loopback nos testes, WebSocket no navegador).
@@ -88,6 +89,8 @@ export class TitanClient {
   readonly faunaMoving = new Map<string, boolean>();
   /** Quem anda entre os Grunhos espelhados (ADR 0147). */
   readonly grunhoMoving = new Map<string, boolean>();
+  /** Quem anda entre os NPCs espelhados (ADR 0152). */
+  readonly npcMoving = new Map<string, boolean>();
   /** Golpe no animal de fazenda `id` com o item da mão; ou alimentá-lo com a comida da mão (ADR 0138). */
   strikeFauna(id: string): Promise<ApplyResult> { return this.act({ k: 'strikeFauna', id }); }
   /** Golpe num Grunho (ADR 0147): o servidor confere alcance e pausa, aplica o dano e solta a Clava, se sair. */
@@ -174,6 +177,24 @@ export class TitanClient {
     s.grunhos = next;
   }
 
+  /** Espelha os NPCs de perto (ADR 0152): atualiza no lugar por id (a mira guarda o índice), cria os novos e tira os que sumiram. */
+  private mirrorNpcs(list: WireNpc[]): void {
+    const s = this.session;
+    if (!s) return;
+    const byId = new Map(s.npcs.map((n) => [n.id, n]));
+    const next: Npc[] = [];
+    this.npcMoving.clear();
+    for (const w of list) {
+      let n = byId.get(w.id);
+      if (!n) { if (!NPCS[w.def]) continue; n = newNpc({ id: w.id, def: w.def, x: w.x, y: w.y, z: w.z, route: [] }, s.seed); }
+      n.body.x = w.x; n.body.y = w.y; n.body.z = w.z;
+      n.yaw = w.yaw; n.phase = w.ph; n.t = w.t; n.clock = w.c;
+      this.npcMoving.set(n.id, !!w.m);
+      next.push(n);
+    }
+    s.npcs = next;
+  }
+
   /** Espelha os Farejadores da sala: atualiza no lugar por id (a mira guarda o índice), cria os novos e tira os que sumiram. */
   private mirrorCreatures(list: WireCreature[]): void {
     const s = this.session;
@@ -201,6 +222,7 @@ export class TitanClient {
         Object.assign(s.inventory, Inventory.fromData(m.you.bag));
         s.fauna = []; s.boatRide = null; s.fishing = null; // a fauna chega pela mensagem `fauna`; os botes vêm no cabeçalho e depois por `boats`; a boia, por `bobber` (ADR 0138)
         s.creatures = []; s.respawn.clear(); // os bichos da sala chegam na fatia C; o aparelho não os simula
+        s.npcs = []; // os NPCs são da sala: só chegam os de perto pela mensagem `npcs` (ADR 0152)
         s.grunhos = []; // os Grunhos são da sala: só chegam os de perto pela mensagem `grunhos` (ADR 0147)
         this.session = s; this.id = m.id; this.syncedRev = s.inventory.rev;
         for (const p of m.players) this.remotes.set(p.id, p);
@@ -231,6 +253,7 @@ export class TitanClient {
       case 'creatures': this.mirrorCreatures(m.list); return;
       case 'fauna': this.mirrorFauna(m.list); return;
       case 'grunhos': this.mirrorGrunhos(m.list); return;
+      case 'npcs': this.mirrorNpcs(m.list); return;
       case 'boats': this.mirrorBoats(m.list); return;
       case 'bobber': if (this.session) { this.session.fishing = m.b ? { x: m.b.x, y: m.b.y, z: m.b.z, phase: m.b.bite ? 'bite' : 'wait', t: 0 } : null; this.events.onBobber?.(m.e); } return;
       case 'hurt': this.events.onHurt?.(m.damage, m.kind); return;

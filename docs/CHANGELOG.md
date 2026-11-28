@@ -1,5 +1,10 @@
 # Changelog
 
+## Orvalis v0.233.0 — Bento Barrodoce, o primeiro NPC (28/11/2026)
+- **ADR 0152.** O **Bento Barrodoce**, anão fazendeiro, trabalha na horta da Aldeia da Costa (sala 102): anda entre 4 canteiros e capina cada um com a enxada de pedra, **só fala** quando se toca nele (6 falas provisórias do texto da ficha), é **invulnerável** e o Grunho o ignora. Meia escala (1,16 m).
+- **Código:** `titan/npc.ts` puro, `TerrainGen.npcs` (a Costa v102), `session.npcs`, `render/grunhoView.ts` reaproveitado com a chave `bento`. **Protocolo 9** (mensagem `npcs`; jogo e servidor juntos). Modelo e atlas por `scripts/make-orvalis-bento.py` a partir do pacote do Drive; a enxada é o ícone do item 77.
+- Conferido no navegador pela sala em memória: o Bento capinando entre os talhões, "Bento Barrodoce · Fazendeiro" na mira. 868 testes passam (`orvalis/bento.test.ts` novo, 6).
+
 ## Orvalis v0.232.0 — Clava do jogo na mão do Grunho (28/11/2026)
 - **ADR 0151, adendo.** O Grunho segura a **clava do jogo** (ícone de 32 px do item 177) como sprite extrudado (ADR 0097) no lugar da clava procedural de caixas: `spriteMesh` em `render/grunhoView.ts`; o ícone vai no atlas do Grunho por `make-orvalis-grunho-guardiao.py`. Conferido no navegador (goblins do acampamento oeste de frente e de lado). 862 testes passam (`orvalis/grunhoModelo.test.ts` novo, 3).
 
