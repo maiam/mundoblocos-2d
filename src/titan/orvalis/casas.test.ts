@@ -18,17 +18,18 @@ const cells = (b: Building, pred: (id: number) => boolean): Array<[number, numbe
 
 describe('Casas e Celeiro da Aldeia da Costa (ADR 0149)', () => {
   it('a v102 tem as construções; a v101 segue sem elas', () => {
-    expect(COSTA_GENERATOR_VERSION).toBe(103);
+    expect(COSTA_GENERATOR_VERSION).toBe(104);
     const old = new CostaGenerator(128064, 101);
     for (const b of BUILDS) { const [x0, z0] = b.caixa; expect(gen.blockAt(x0, 71, z0)).toBe(T.LOG_OAK); expect(old.blockAt(x0, 71, z0)).toBe(T.AIR); }
     expect(orvalisGeneratorFor(128064, 101)).not.toBeNull();
   });
 
+  const bare = new CostaGenerator(128064, 102);
   it('toras nos cantos, tábuas nas paredes, interior vazio sobre o piso', () => {
     for (const b of BUILDS) {
       const [x0, z0, x1, z1] = b.caixa;
       for (let y = 71; y <= 70 + b.wall; y++) for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) expect(isLog(gen.blockAt(x, y, z))).toBe(true);
-      expect(gen.blockAt((x0 + x1) >> 1, 71, (z0 + z1) >> 1)).toBe(T.AIR);
+      expect(bare.blockAt((x0 + x1) >> 1, 71, (z0 + z1) >> 1)).toBe(T.AIR); // sem a mobília (v102): a mobília da v104 é do ADR 0156
       expect(gen.blockAt((x0 + x1) >> 1, 70 + b.wall + 1, (z0 + z1) >> 1)).toBe(T.AIR); // sob a cumeeira o vão é aberto
       expect(gen.column((x0 + x1) >> 1, (z0 + z1) >> 1).surface).toBe(T.PLANKS_OAK); // o piso é o da base
     }

@@ -1,4 +1,4 @@
-import { bedFootId, bedHeadId, doorId, doorRight, T, trapdoorId, woodStairId } from '../voxel';
+import { bedFootId, bedHeadId, doorId, doorRight, fenceId, furnaceId, T, trapdoorId, woodStairId } from '../voxel';
 
 /**
  * **Casas e Celeiro da Aldeia da Costa** (ADR 0149, `COSTA_GENERATOR_VERSION` 102). Função pura de `(x, y, z)`: cada
@@ -105,4 +105,31 @@ export function furnishingBlockAt(b: Building, x: number, y: number, z: number):
   if (lz === 1) return bedFootId(0, 1);
   if (lz === 2) return bedHeadId(0, 1);
   return 0;
+}
+
+/**
+ * Mobília das casas (ADR 0156, `COSTA_GENERATOR_VERSION` 104). **Mesa** = um ponto de cerca de carvalho com a laje de carvalho (inferior) em cima; **cadeira** = degrau de carvalho com o degrau
+ * baixo (o giro: 0 = +Z, 1 = +X, 2 = −Z, 3 = −X) voltado para a mesa; as camas, a Mesa de Carpintaria e a Fornalha (apagada) viram a frente para dentro da casa. Fica fora do vão da porta e dos
+ * caminhos dos NPCs (da porta da Casa 2 às duas camas, em x 1–2). Casa 1: duas camas, mesa com 3 cadeiras e fornalha; Casa 2: mesa com 2 cadeiras entre as camas dos NPCs (v103); Casa 3: cama, mesa com 3
+ * cadeiras e Mesa de Carpintaria. O Celeiro fica vazio. Devolve 0 fora dos itens.
+ */
+const table = (x: number, z: number): Array<[number, number, number, number]> => [[x, 71, z, fenceId(0, 0)], [x, 72, z, T.SLAB_OAK]];
+const chair = (x: number, z: number, turn: number): [number, number, number, number] => [x, 71, z, woodStairId(0, turn)];
+const FURNISH: Record<string, ReadonlyArray<[number, number, number, number]>> = {
+  'Casa 1': [
+    [-11, 71, 23, furnaceId(0, false)],
+    [-11, 71, 28, bedFootId(0, 0)], [-11, 71, 29, bedHeadId(0, 0)], [-9, 71, 28, bedFootId(0, 1)], [-9, 71, 29, bedHeadId(0, 1)],
+    ...table(-6, 26), chair(-7, 26, 1), chair(-5, 26, 3), chair(-6, 25, 0),
+  ],
+  'Casa 2': [...table(0, 26), chair(0, 25, 0), chair(0, 27, 2)],
+  'Casa 3': [
+    [13, 71, 7, bedFootId(2, 0)], [13, 71, 6, bedHeadId(2, 0)],
+    [17, 71, 10, T.CARPENTRY + 3],
+    ...table(16, 8), chair(15, 8, 1), chair(16, 7, 0), chair(17, 8, 3),
+  ],
+};
+const FURNISH_MAP = new Map<string, number>(Object.entries(FURNISH).flatMap(([nome, list]) => list.map(([x, y, z, id]): [string, number] => [`${nome}|${x}|${y}|${z}`, id])));
+
+export function furnishingExtraAt(b: Building, x: number, y: number, z: number): number {
+  return FURNISH_MAP.get(`${b.nome}|${x}|${y}|${z}`) ?? 0;
 }

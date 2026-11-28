@@ -1,5 +1,9 @@
 # Changelog
 
+## Orvalis v0.238.0 — Mobília das casas da aldeia (28/11/2026)
+- **ADR 0157.** As casas ganham camas, **mesas (ponto de cerca + laje de carvalho em cima)**, **cadeiras (degraus de carvalho voltados para a mesa)**, **Fornalha** (Casa 1) e **Mesa de Carpintaria** (Casa 3); a Casa 2 ganha mesa entre as camas dos NPCs, sem tocar nos caminhos deles. **Costa v104** (a sala abre também os arquivos da v103 e da v102); protocolo sem mudança. Servidor: pacote novo.
+- Conferido no navegador (Casa 1: fornalha, camas, mesa e cadeiras). 889 testes passam (`orvalis/mobilia.test.ts` novo, 4; testes de versão e de interior ajustados).
+
 ## Orvalis v0.237.0 — Relevo do terreno por shader (experimento) (28/11/2026)
 - **ADR 0156.** Relevo nos blocos do terreno **sem arte nova**: o shader deriva a normal do brilho do texel e a ilumina com o sol (`?relevo=1`, **desligado por padrão**); só terreno opaco; texturas sem girar nem suavizar. Sem mudança de mapa, save, protocolo ou servidor.
 - Conferido no navegador (capturas lado a lado com e sem relevo). tsc e testes passam.

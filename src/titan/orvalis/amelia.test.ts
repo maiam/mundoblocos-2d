@@ -72,5 +72,5 @@ describe('Amélia Barrodoce (ADR 0154)', () => {
     for (let i = 0; i < 400; i++) got.push(...(r.tick(TITAN_NPC_EVERY + 0.01) as Array<{ to: number; msg: TitanServerMessage }>));
     const msgs = got.filter((o) => o.msg.t === 'npcs').map((o) => (o.msg as Extract<TitanServerMessage, { t: 'npcs' }>).list.find((w) => w.id === 'npc:amelia')).filter(Boolean);
     expect(msgs.length).toBeGreaterThan(20); expect(new Set(msgs.map((w) => `${w!.x},${w!.z}`)).size).toBeGreaterThan(2); expect(msgs.some((w) => w!.ph === 'work')).toBe(true);
-  });
+  }, 30000); // a sala em memória simula centenas de passos: sob a carga da Verificação passava de 5 s
 });
