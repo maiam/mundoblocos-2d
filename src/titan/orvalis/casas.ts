@@ -1,4 +1,4 @@
-import { doorId, doorRight, T, trapdoorId, woodStairId } from '../voxel';
+import { bedFootId, bedHeadId, doorId, doorRight, T, trapdoorId, woodStairId } from '../voxel';
 
 /**
  * **Casas e Celeiro da Aldeia da Costa** (ADR 0149, `COSTA_GENERATOR_VERSION` 102). Função pura de `(x, y, z)`: cada
@@ -90,5 +90,19 @@ export function buildingBlockAt(b: Building, x: number, y: number, z: number): n
   if (dist === k && !(span % 2 === 1 && k === kmax)) return woodStairId(0, SIDE_TURN[lowSide as Side]);
   if (span % 2 === 1 && k === kmax && dist === kmax) return T.PLANKS_OAK; // cumeeira
   if (gable && dist > k) return T.PLANKS_OAK; // oitão fechado
+  return 0;
+}
+
+/**
+ * Mobília das casas (ADR 0155, `COSTA_GENERATOR_VERSION` 103): a Casa 2 ganha duas camas junto da parede oeste (x 0, a coluna de dentro), uma de cada lado da porta (leste, z 26): a de palha, do Bento, com a cabeceira para −Z (pé em z 29,
+ * cabeceira em z 28), e a branca, da Amélia, com a cabeceira para +Z (pé em z 23, cabeceira em z 24). Devolve 0 fora delas.
+ */
+export function furnishingBlockAt(b: Building, x: number, y: number, z: number): number {
+  if (b.nome !== 'Casa 2' || y !== FLOOR_Y + 1 || x !== b.caixa[0] + 1) return 0;
+  const lz = z - b.caixa[1];
+  if (lz === 7) return bedFootId(2, 0);
+  if (lz === 6) return bedHeadId(2, 0);
+  if (lz === 1) return bedFootId(0, 1);
+  if (lz === 2) return bedHeadId(0, 1);
   return 0;
 }

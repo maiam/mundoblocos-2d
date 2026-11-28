@@ -6,6 +6,8 @@ import { TITAN_PROTOCOL_VERSION, type TitanServerMessage } from '../../net/titan
 import { TITAN_NPC_EVERY, TitanRoom } from '../../net/titan/room';
 import { MemoryTitanStorage } from '../save';
 import { openSession } from '../session';
+import { useDoor } from '../actions';
+import { isDoor, isDoorOpen } from '../voxel';
 import { npcAim, npcBox, npcLine, npcPose, NPCS, stepNpc } from '../npc';
 import { COSTA_GENERATOR_VERSION, CostaGenerator, orvalisGeneratorFor } from './generator';
 
@@ -35,8 +37,8 @@ describe('Amélia Barrodoce (ADR 0154)', () => {
     const s = await costa(), n = s.npcs.find((e) => e.def.id === 'amelia')!, seen = new Set<number>(), works = new Set<number>();
     const boxes = [[12, 18, 17, 23], [12, 25, 18, 32]] as const; // talhão 3 e Cercado A (com a cerca)
     let workTime = 0;
-    for (let i = 0; i < 6000; i++) {
-      stepNpc(n, s.volume, 0.05); seen.add(n.stop);
+    for (let i = 0; i < 9000; i++) {
+      stepNpc(n, s.volume, 0.05, { frac: 0.25, door: (x, y, z, open) => { const id = s.volume.get(x, y, z); if (isDoor(id) && isDoorOpen(id) !== open) useDoor(s, x, y, z); } }); seen.add(n.stop);
       if (n.phase === 'work') { works.add(n.stop); workTime += 0.05; }
       for (const [x0, z0, x1, z1] of boxes) expect(n.body.x >= x0 && n.body.x < x1 + 1 && n.body.z >= z0 && n.body.z < z1 + 1).toBe(false);
     }
@@ -63,6 +65,7 @@ describe('Amélia Barrodoce (ADR 0154)', () => {
 
   it('na sala 102: o servidor simula e manda os dois NPCs (a Amélia anda e trabalha)', () => {
     const r = new TitanRoom(102, 'Orvalis 1', 128064, () => 0.5, 'orvalis', 'costa'), n = r.world.npcs.find((e) => e.def.id === 'amelia')!;
+    r.world.time = 0.25; for (const e of r.world.npcs) { e.phase = 'walk'; e.mode = 'work'; e.path = []; e.body.x = e.route[0].x; e.body.z = e.route[0].z; e.at = e.workVia ?? ''; } // meio da manhã, já na rota
     const id = r.join(hello('Ana')).id!;
     r.handle(id, { t: 'state', s: { x: n.body.x - 3, y: n.body.y, z: n.body.z - 6, yaw: 0, pitch: 0, sel: 0 } });
     const got: Array<{ to: number; msg: TitanServerMessage }> = [];

@@ -1,5 +1,5 @@
 import type { GrunhoCamp } from '../grunho';
-import type { NpcSpec, NpcStop } from '../npc';
+import type { NpcGraph, NpcHome, NpcMeet, NpcSpec, NpcStop } from '../npc';
 import { Noise } from '../../world/noise';
 import { hash2 } from '../../world/random';
 import type { Arrival, Column } from '../generator';
@@ -7,7 +7,7 @@ import { derive } from '../generator';
 import type { TerrainGen } from '../terrain';
 import { attemptsFor, mulberry32, type OreRule, sampleOreY, veinCells } from '../ores';
 import { fenceId, gateId, inRegion, LAKE_LAST_Y, REGION_V6, type Region, T, WALL_E, WALL_N, WALL_S, WALL_W, Y_MIN } from '../voxel';
-import { buildingBlockAt, COSTA_BUILDINGS, type Building } from './casas';
+import { buildingBlockAt, COSTA_BUILDINGS, furnishingBlockAt, type Building } from './casas';
 import { COSTA_HEIGHT_B64, COSTA_MASK_B64, COSTA_PLAN } from './costaData';
 import type { FaunaKind } from '../fauna';
 
@@ -319,7 +319,7 @@ export class OrvalisGenerator implements TerrainGen {
  * com o relevo por ruído (`ORVALIS_GENERATOR_VERSION`). Herda do `OrvalisGenerator` o que continua valendo — flora marinha, recifes e veios de carvão (regras v6) — e a fauna espalhada de `faunaSpecs`; soma os animais dos
  * cercados (`farmFauna`). Muda o mapa, o muro ou a regra → versão nova.
  */
-export const COSTA_GENERATOR_VERSION = 102; // 102 (ADR 0149): Casa 1, 2, 3 e Celeiro (paredes de carvalho, telhado de degraus, alçapões nas janelas, portas na entrada); um arquivo salvo da v101 é recusado (a sala recomeça; o antigo fica na cópia `.bak` do servidor); 101 (ADR 0147): 4 acampamentos de goblins fora do muro; 100 era a aldeia sem eles (um arquivo salvo da sala 100 é recusado: a sala começa de novo, o antigo fica numa cópia `.bak` do servidor)
+export const COSTA_GENERATOR_VERSION = 103; // 103 (ADR 0155): duas camas na Casa 2 (dos NPCs); a sala ainda abre arquivo da v102 (sem camas, os NPCs só trabalham); 102 (ADR 0149): Casa 1, 2, 3 e Celeiro (paredes de carvalho, telhado de degraus, alçapões nas janelas, portas na entrada); um arquivo salvo da v101 é recusado (a sala recomeça; o antigo fica na cópia `.bak` do servidor); 101 (ADR 0147): 4 acampamentos de goblins fora do muro; 100 era a aldeia sem eles (um arquivo salvo da sala 100 é recusado: a sala começa de novo, o antigo fica numa cópia `.bak` do servidor)
 export const COSTA_LEGACY_VERSION = 100;
 /** As construções da aldeia (ADR 0149), na ordem das bases do pacote; só a partir da v102. */
 const COSTA_BUILDS: readonly Building[] = COSTA_PLAN.bases.map((b, i) => ({ ...COSTA_BUILDINGS[i], caixa: b.caixa }));
@@ -351,6 +351,18 @@ const BENTO_ROUTE: readonly NpcStop[] = [
 const AMELIA_ROUTE: readonly NpcStop[] = [
   { x: 13.5, z: 24.5, faceX: 13.5, faceZ: 27, workS: 8 }, { x: 15.5, z: 24.5, faceX: 15.5, faceZ: 27.5, workS: 8 }, { x: 17.5, z: 24.5, faceX: 17.5, faceZ: 27, workS: 8 }, { x: 15.5, z: 24.5, faceX: 15.5, faceZ: 27.5, workS: 0 },
 ];
+/** As trilhas da aldeia para os NPCs (ADR 0155), em centros de célula: R = cruzamento, H/C = acesso à horta, E/P2 = acesso ao cercado A, S/Dout/Din = a Casa 2 (a porta está entre Dout e Din, em x 3, z 26). Cada aresta é uma linha reta livre de canteiro e de cerca. */
+const COSTA_NPC_GRAPH: NpcGraph = {
+  nodes: { R: { x: 7.5, z: 16.5 }, H: { x: -5.5, z: 16.5 }, C: { x: -5.5, z: 13.5 }, E: { x: 18.5, z: 16.5 }, P2: { x: 18.5, z: 24.5 }, S: { x: 7.5, z: 26.5 }, Dout: { x: 4.5, z: 26.5 }, Din: { x: 2.5, z: 26.5 } },
+  edges: [['R', 'H'], ['H', 'C'], ['R', 'E'], ['E', 'P2'], ['R', 'S'], ['S', 'Dout'], ['Dout', 'Din']],
+  doors: [{ a: 'Dout', b: 'Din', x: 3, y: 71, z: 26 }],
+};
+/** O encontro do meio-dia no cruzamento (ADR 0155): um de cada lado, de frente. */
+const BENTO_MEET: NpcMeet = { via: 'R', x: 6.5, z: 16.5, faceX: 8.5, faceZ: 16.5 };
+const AMELIA_MEET: NpcMeet = { via: 'R', x: 8.5, z: 16.5, faceX: 6.5, faceZ: 16.5 };
+/** As camas da Casa 2 (ver `furnishingBlockAt`): a do Bento (palha) de cabeceira para −Z em x 0, z 28–29; a da Amélia (branca) de cabeceira para +Z em x 0, z 23–24. Deitado, os pés ficam um quarto de bloco antes do centro do pé da cama. */
+const BENTO_HOME: NpcHome = { via: 'Din', bed: { x: 0.5, y: 71.4527, z: 29.75, yaw: Math.PI, floorY: 71, approach: { x: 1.5, z: 28.5 } } };
+const AMELIA_HOME: NpcHome = { via: 'Din', bed: { x: 0.5, y: 71.4527, z: 23.25, yaw: 0, floorY: 71, approach: { x: 1.5, z: 23.5 } } };
 /** Os talhões 1 e 2 da horta inicial (caixas do `implantacao.json`). */
 const COSTA_PLANTIO = [COSTA_PLAN.talhoes[0].caixa, COSTA_PLAN.talhoes[1].caixa] as const;
 const COSTA_PENS: ReadonlyArray<{ pen: number; kind: FaunaKind; n: number }> = [{ pen: 0, kind: 'galinha', n: 3 }, { pen: 0, kind: 'porco', n: 1 }, { pen: 1, kind: 'vaca', n: 2 }, { pen: 1, kind: 'ovelha', n: 2 }];
@@ -398,8 +410,9 @@ export class CostaGenerator extends OrvalisGenerator {
   /** Os NPCs da aldeia (ADR 0152 e 0154): o Bento Barrodoce na horta e a Amélia Barrodoce no cercado das galinhas, a partir da v102 (não mexe nos blocos: sala já aberta na v102 ganha o Bento). */
   get npcs(): ReadonlyArray<NpcSpec> | undefined {
     if (this.version < 102) return undefined;
-    const at = (id: string, def: string, route: readonly NpcStop[]): NpcSpec => ({ id, def, x: route[0].x, y: this.column(Math.floor(route[0].x), Math.floor(route[0].z)).top + 1, z: route[0].z, route: route.map((s) => ({ ...s })) });
-    return [at('npc:bento', 'bento', BENTO_ROUTE), at('npc:amelia', 'amelia', AMELIA_ROUTE)];
+    const full = this.version >= 103; // roteiro do dia só com a Casa 2 mobiliada (v103); na v102 só trabalham
+    const at = (id: string, def: string, route: readonly NpcStop[], via: string, meet: NpcMeet, home: NpcHome): NpcSpec => ({ id, def, x: route[0].x, y: this.column(Math.floor(route[0].x), Math.floor(route[0].z)).top + 1, z: route[0].z, route: route.map((s) => ({ ...s })), ...(full ? { workVia: via, graph: COSTA_NPC_GRAPH, meet, home } : {}) });
+    return [at('npc:bento', 'bento', BENTO_ROUTE, 'C', BENTO_MEET, BENTO_HOME), at('npc:amelia', 'amelia', AMELIA_ROUTE, 'P2', AMELIA_MEET, AMELIA_HOME)];
   }
 
   /** Chegada no portão da praia (vão do muro em Z = 35, X 5–9), de frente para a aldeia (norte). */
@@ -446,7 +459,7 @@ export class CostaGenerator extends OrvalisGenerator {
   override blockAt(x: number, y: number, z: number): number {
     const k = cellKey(x, z);
     if (this.hasCamps && COSTA_CAMP_SITES.some((c) => c.x === x && c.z === z) && y === this.column(x, z).top + 1) return T.CAMPFIRE; // a Fogueira do acampamento (ADR 0147)
-    if (this.version >= 102 && y > COSTA_PLAN.soloY) for (const b of COSTA_BUILDS) { const id = buildingBlockAt(b, x, y, z); if (id) return id; } // casas e celeiro (ADR 0149)
+    if (this.version >= 102 && y > COSTA_PLAN.soloY) for (const b of COSTA_BUILDS) { const id = buildingBlockAt(b, x, y, z) || (this.version >= 103 ? furnishingBlockAt(b, x, y, z) : 0); if (id) return id; } // casas e celeiro, e as camas da Casa 2 na v103 (ADR 0149)
     if (y >= COSTA_PLAN.muro.y[0] && y <= COSTA_PLAN.muro.y[1] && COSTA_WALL.has(k)) return T.STONE_SMOOTH;
     if (y === COSTA_PLAN.cercas.yBase) {
       if (COSTA_FENCE.has(k)) {
@@ -486,4 +499,4 @@ export class CostaGenerator extends OrvalisGenerator {
 }
 
 export const orvalisGeneratorFor = (seed: number, version: number): OrvalisGenerator | null =>
-  version === COSTA_GENERATOR_VERSION || version === COSTA_LEGACY_VERSION || version === 101 ? new CostaGenerator(seed, version) : Number.isInteger(version) && version >= 1 && version <= ORVALIS_GENERATOR_VERSION ? new OrvalisGenerator(seed, version) : null;
+  version === COSTA_GENERATOR_VERSION || version === COSTA_LEGACY_VERSION || version === 101 || version === 102 ? new CostaGenerator(seed, version) : Number.isInteger(version) && version >= 1 && version <= ORVALIS_GENERATOR_VERSION ? new OrvalisGenerator(seed, version) : null;
