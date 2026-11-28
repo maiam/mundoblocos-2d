@@ -1,4 +1,4 @@
-import { bedFootId, bedHeadId, doorId, doorRight, fenceId, furnaceId, T, trapdoorId, woodStairId } from '../voxel';
+import { bedFootId, bedHeadId, doorId, doorRight, fenceId, furnaceId, orvalisChestId, T, trapdoorId, wallTorchId, woodStairId } from '../voxel';
 
 /**
  * **Casas e Celeiro da Aldeia da Costa** (ADR 0149, `COSTA_GENERATOR_VERSION` 102). Função pura de `(x, y, z)`: cada
@@ -132,4 +132,30 @@ const FURNISH_MAP = new Map<string, number>(Object.entries(FURNISH).flatMap(([no
 
 export function furnishingExtraAt(b: Building, x: number, y: number, z: number): number {
   return FURNISH_MAP.get(`${b.nome}|${x}|${y}|${z}`) ?? 0;
+}
+
+/**
+ * Baús e tochas das casas (ADR 0158, `COSTA_GENERATOR_VERSION` 105). **Baú de Carvalho** (o giro é o da frente: 0 = +Z, 1 = +X, 2 = −Z, 3 = −X) encostado num canto de cada casa, fora do vão da porta e dos
+ * caminhos dos NPCs; **2 tochas de parede** por casa e no Celeiro, presas ao lado de dentro de uma parede de tábuas (nunca numa janela), a 2 blocos do piso, com a chama voltada para dentro
+ * (o giro da tocha de parede é a direção da chama). `HOUSE_LIGHTS` lista as tochas: o `TitanVolume` as acende no mapa (`gen.lights`), como a Fogueira dos acampamentos.
+ */
+const torch = (x: number, z: number, turn: number): [number, number, number, number] => [x, 72, z, wallTorchId(turn)];
+const chest = (x: number, z: number, turn: number): [number, number, number, number] => [x, 71, z, orvalisChestId(turn)];
+const HOUSE_TORCHES: Record<string, ReadonlyArray<[number, number, number, number]>> = {
+  'Casa 1': [torch(-9, 23, 0), torch(-8, 29, 2)],
+  'Casa 2': [torch(0, 25, 1), torch(0, 27, 1)],
+  'Casa 3': [torch(15, 6, 0), torch(15, 10, 2)],
+  'Celeiro': [torch(23, 6, 0), torch(25, 6, 0)],
+};
+const HOUSE_CHESTS: Record<string, ReadonlyArray<[number, number, number, number]>> = {
+  'Casa 1': [chest(-5, 29, 3)],
+  'Casa 2': [chest(2, 29, 2)],
+  'Casa 3': [chest(13, 10, 1)],
+};
+const ADDED_MAP = new Map<string, number>(Object.entries({ ...HOUSE_TORCHES, ...Object.fromEntries(Object.entries(HOUSE_CHESTS).map(([n, l]) => [n, [...(HOUSE_TORCHES[n] ?? []), ...l]])) }).flatMap(([nome, list]) => list.map(([x, y, z, id]): [string, number] => [`${nome}|${x}|${y}|${z}`, id])));
+/** Todas as tochas das construções, em coordenadas do mundo. */
+export const HOUSE_LIGHTS: ReadonlyArray<{ x: number; y: number; z: number; id: number }> = Object.values(HOUSE_TORCHES).flatMap((l) => l.map(([x, y, z, id]) => ({ x, y, z, id })));
+
+export function furnishingV105At(b: Building, x: number, y: number, z: number): number {
+  return ADDED_MAP.get(`${b.nome}|${x}|${y}|${z}`) ?? 0;
 }

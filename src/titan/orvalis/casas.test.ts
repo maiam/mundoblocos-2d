@@ -18,7 +18,7 @@ const cells = (b: Building, pred: (id: number) => boolean): Array<[number, numbe
 
 describe('Casas e Celeiro da Aldeia da Costa (ADR 0149)', () => {
   it('a v102 tem as construções; a v101 segue sem elas', () => {
-    expect(COSTA_GENERATOR_VERSION).toBe(104);
+    expect(COSTA_GENERATOR_VERSION).toBe(105);
     const old = new CostaGenerator(128064, 101);
     for (const b of BUILDS) { const [x0, z0] = b.caixa; expect(gen.blockAt(x0, 71, z0)).toBe(T.LOG_OAK); expect(old.blockAt(x0, 71, z0)).toBe(T.AIR); }
     expect(orvalisGeneratorFor(128064, 101)).not.toBeNull();

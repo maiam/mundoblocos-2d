@@ -1,5 +1,10 @@
 # Changelog
 
+## Orvalis v0.239.0 — Baú de Carvalho e tochas nas casas (28/11/2026)
+- **ADR 0158.** **Baú de Carvalho do Orvalis** (blocos 442–445, item 181): 27 espaços (3 × 9), 8 tábuas de carvalho na Mesa de Carpintaria, dureza 2,5; modelo próprio com tampa que abre; arte do Drive (`assets-src/orvalis-voxel/bau/`). Mesmo sistema do baú do Titã (`isChest`), com o tamanho do estado por bloco (`chestSlotsOf`).
+- **Costa v105:** um baú em cada casa e **8 tochas de parede** (2 por casa e no Celeiro); o gerador passa a declarar fontes de luz (`TerrainGen.lights`) e as tochas acendem o interior. A sala abre os arquivos v104/v103/v102; protocolo sem mudança (10). Servidor: pacote novo.
+- Atlas de itens 4 × 46 (próximo item: 182). 898 testes passam (`orvalis/bauOrvalis.test.ts` novo, 9). Conferido no navegador (baú na Casa 1, tocha, painel de 27 espaços).
+
 ## Orvalis v0.238.0 — Mobília das casas da aldeia (28/11/2026)
 - **ADR 0157.** As casas ganham camas, **mesas (ponto de cerca + laje de carvalho em cima)**, **cadeiras (degraus de carvalho voltados para a mesa)**, **Fornalha** (Casa 1) e **Mesa de Carpintaria** (Casa 3); a Casa 2 ganha mesa entre as camas dos NPCs, sem tocar nos caminhos deles. **Costa v104** (a sala abre também os arquivos da v103 e da v102); protocolo sem mudança. Servidor: pacote novo.
 - Conferido no navegador (Casa 1: fornalha, camas, mesa e cadeiras). 889 testes passam (`orvalis/mobilia.test.ts` novo, 4; testes de versão e de interior ajustados).
