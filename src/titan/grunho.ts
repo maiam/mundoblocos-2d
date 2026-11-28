@@ -23,7 +23,7 @@ export const GRUNHO = {
   /** Passeio em volta do lugar dele na roda (m) e as velocidades (m/s): o jogador anda 4,3 e corre 5,6, então dá para fugir. */
   wanderRadius: 1.5, walk: 1.0, run: 3.0,
   /** Caixa de acerto (m): largura × altura. */
-  width: 0.7, height: 1.4,
+  width: 0.8, height: 1.6, // caixa de golpe do corpo Guardião (ADR 0151; era 0,7 × 1,4)
   /** Depois de abatido, volta em tantos segundos. */
   respawnS: 600,
   /** Chance de soltar a Clava de Madeira ao ser abatido (ADR 0148; o sorteio é da seed, do goblin e do instante). */

@@ -85,11 +85,11 @@ describe('Grunho: dano, morte e volta', () => {
     run(g, s, GRUNHO.respawnS - 30 + 0.1, []); expect(g.phase).toBe('wander'); expect(g.hp).toBe(20); expect(g.body.x).toBeCloseTo(g.home.x, 1);
   });
 
-  it('mira: o raio acerta a caixa 0,7 × 1,4 do goblin vivo e é barrado por bloco mais perto', () => {
+  it('mira: o raio acerta a caixa 0,8 × 1,6 do goblin vivo e é barrado por bloco mais perto', () => {
     const g = mk('g:t:8', 10, 70, 10, 10, 10), b = grunhoBox(g);
-    expect(b.x1 - b.x0).toBeCloseTo(0.7); expect(b.y1 - b.y0).toBeCloseTo(1.4);
+    expect(b.x1 - b.x0).toBeCloseTo(0.8); expect(b.y1 - b.y0).toBeCloseTo(1.6);
     const hit = grunhoAim([g], g.body.x, 71, g.body.z - 4, 0, 0, 1, 6);
-    expect(hit?.index).toBe(0); expect(hit?.dist).toBeCloseTo(4 - 0.35, 1);
+    expect(hit?.index).toBe(0); expect(hit?.dist).toBeCloseTo(4 - 0.4, 1);
     expect(grunhoAim([g], g.body.x, 71, g.body.z - 4, 0, 0, 1, 3)).toBeNull(); expect(grunhoAim([g], g.body.x, 71, g.body.z - 4, 0, 0, 1, 6, 2)).toBeNull();
   });
 

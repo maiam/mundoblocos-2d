@@ -30,11 +30,6 @@ for mob in ficha['mobs'].values():
 with open('src/render/art/fazenda-modelos.json', 'w') as f:
     json.dump(ficha, f, ensure_ascii=False, separators=(',', ':'))
 
-# Grunho Casca-Rachada (ADR 0147): atlas de 128 × 128 (da prancha, por make-orvalis-fazenda-prancha.py grunho) e a ficha de caixas
-gi = Image.open(f'{MOBS}grunho_uv_128x128.png').convert('RGBA')
-assert gi.size == (128, 128), gi.size
-gi.save(f'{OUT}orvalis-grunho.webp', 'WEBP', lossless=True, method=6)
-with open('src/render/art/grunho-modelos.json', 'w') as f:
-    json.dump(json.load(open(MOBS + 'grunho-uv.json')), f, ensure_ascii=False, separators=(',', ':'))
+# O Grunho (corpo Guardião, ADR 0151) é gerado por make-orvalis-grunho-guardiao.py: orvalis-grunho.webp e grunho-modelos.json não são mais escritos aqui
 
 print('ok')
