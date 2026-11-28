@@ -1,5 +1,9 @@
 # Changelog
 
+## Orvalis v0.240.0 — Baú de Carvalho com a arte v02 do Drive (28/11/2026)
+- **ADR 0158 (adendo).** A arte do baú passa à **versão 02** do pacote assets32 do Drive (`assets-src/orvalis-voxel/bau/*_v02.png`; ícone do item 181 trocado): a frente e o topo são tiles inteiros, então o modelo agora tem **14/16 × 14/16 × 14/16** (as medidas da Wiki, antes 11/16 de altura) e a tampa é a parte de cima da frente. Sem mudança de mapa, save ou protocolo.
+- Chegaram baú duplo, armadilha, ender e de cobre (4 estados) na mesma pasta: sem uso por ora. 898 testes passam; conferido no navegador (baú fechado e usado).
+
 ## Orvalis v0.239.0 — Baú de Carvalho e tochas nas casas (28/11/2026)
 - **ADR 0158.** **Baú de Carvalho do Orvalis** (blocos 442–445, item 181): 27 espaços (3 × 9), 8 tábuas de carvalho na Mesa de Carpintaria, dureza 2,5; modelo próprio com tampa que abre; arte do Drive (`assets-src/orvalis-voxel/bau/`). Mesmo sistema do baú do Titã (`isChest`), com o tamanho do estado por bloco (`chestSlotsOf`).
 - **Costa v105:** um baú em cada casa e **8 tochas de parede** (2 por casa e no Celeiro); o gerador passa a declarar fontes de luz (`TerrainGen.lights`) e as tochas acendem o interior. A sala abre os arquivos v104/v103/v102; protocolo sem mudança (10). Servidor: pacote novo.

@@ -350,7 +350,7 @@ export const CHEST_HEIGHT = 0.7305;
 /** Baú de Carvalho do Orvalis (ADR 0158): blocos 442–445 com o giro no id; **as perguntas são as do Baú de Rocha e Junco** (`isChest`/`chestTurn`), mais `isOrvalisChest`. */
 export const isOrvalisChest = (id: number): boolean => id >= T.OCHEST && id <= T.OCHEST_LAST;
 export const ORVALIS_CHEST_WIDTH = 0.875; // 14/16 (Wiki)
-export const ORVALIS_CHEST_HEIGHT = 0.6875; // 11/16: a proporção do desenho do Drive (28 × 22 px); a Wiki tem 14/16
+export const ORVALIS_CHEST_HEIGHT = 0.875; // 14/16 (Wiki); o desenho v02 do Drive é um quadrado
 export const chestHeightOf = (id: number): number => (isOrvalisChest(id) ? ORVALIS_CHEST_HEIGHT : CHEST_HEIGHT);
 export const isChest = (id: number): boolean => (id >= T.CHEST && id <= T.CHEST_270) || isOrvalisChest(id);
 export const chestTurn = (id: number): number => (isOrvalisChest(id) ? id - T.OCHEST : id >= T.CHEST && id <= T.CHEST_270 ? id - T.CHEST : 0);
