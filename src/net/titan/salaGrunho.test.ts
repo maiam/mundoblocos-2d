@@ -13,8 +13,8 @@ const applied = (out: Array<{ msg: TitanServerMessage }>) => out.find((o) => o.m
 const at = (r: TitanRoom, id: number, x: number, y: number, z: number): void => { r.handle(id, { t: 'state', s: { x, y, z, yaw: 0, pitch: 0, sel: 0 } }); };
 
 describe('Grunho na sala do Orvalis (ADR 0147)', () => {
-  it('o protocolo é o 10 e o analisador aceita `strikeGrunho` só com id válido', () => {
-    expect(TITAN_PROTOCOL_VERSION).toBe(10);
+  it('o protocolo é o 11 e o analisador aceita `strikeGrunho` só com id válido', () => {
+    expect(TITAN_PROTOCOL_VERSION).toBe(11);
     expect(parseTitanClientMessage(JSON.stringify({ t: 'act', seq: 1, a: { k: 'strikeGrunho', id: 'g:oeste:0' } }))).not.toBeNull();
     expect(parseTitanClientMessage(JSON.stringify({ t: 'act', seq: 1, a: { k: 'strikeGrunho', id: '' } }))).toBeNull();
     expect(parseTitanClientMessage(JSON.stringify({ t: 'act', seq: 1, a: { k: 'strikeGrunho' } }))).toBeNull();
