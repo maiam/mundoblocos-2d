@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.240.2 — Texturas naturais do Krita em 16 px (29/11/2026)
+- As texturas de Krita em 16 × 16 px (R02) fornecem 13 faces de areia, grama, terra, folhas e toras. O manifesto em `assets-src/orvalis-voxel/krita-pixelart-16px/tiles.json` dá prioridade a essas faces no terreno e nos ícones. O atlas de 32 px amplia a arte por vizinho mais próximo. Regerados os três atlas de terreno e os nove ícones de bloco correspondentes.
+
 ## Orvalis v0.240.1 — Cubos mais altos na hotbar (29/11/2026)
 - Os cubos de bloco da hotbar e do inventário usam ícones de 32 × 32 px com topo 2:1, laterais de 17 px e luz 100/80/72 % (topo/esquerda/direita). Regerados os 24 sprites derivados e suas células no atlas de itens.
 
