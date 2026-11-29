@@ -2,7 +2,7 @@
 
 Entradas : assets-src/materiais/<material>/top.png e front.png (128 × 128, seamless).
 Saídas   : assets-src/orvalis-voxel/texturas32/orvalis/<tile>.png   32 × 32 (os nomes são os de `src/titan/tiles.json` com o prefixo `orvalis/`; o atlas é montado por make-titan-atlas32.py)
-           assets-src/orvalis-voxel/icones32/<bloco>.png            32 × 32, bloco em vista isométrica (2:1; luz 100/80/60 %) (lidos por make-titan-arte32.py: itens 42–51)
+           assets-src/orvalis-voxel/icones32/<bloco>.png            32 × 32, bloco em vista isométrica 2:1 (cubos: luz 100/80/72 %), lido por make-titan-arte32.py
            src/assets/orvalis-agua-16px.webp / -8px.webp             64 × 16 e 32 × 8 (4 células: topo quadro 1, topo quadro 2, lateral, lateral; o mesmo formato do Lago Escuro do Titã)
 **Os PNGs de `texturas32/` e `agua/` são a fonte editável (32 px ou maiores, quadrados — 64, 512, 2048…: a redução para 32 px é feita aqui e no atlas, sem alterar o arquivo):** o script só os cria quando faltam (ou com `--force`, que volta ao que sai dos Materiais V2) e **nunca sobrescreve** uma textura que você editou; ícones e água do jogo são sempre refeitos a partir deles.
 As folhas são PROVISÓRIAS (sorteio determinístico de 3 verdes/rosas): ainda não há arte de folhas nos Materiais V2. Repetível. Uso: python3 scripts/make-orvalis-voxel-arte.py [--force]  (precisa do Pillow: `pip3 install pillow`)
@@ -93,22 +93,28 @@ def _face(tile: Image.Image, origin: tuple, u_vec: tuple, v_vec: tuple, size: in
 
 
 def cube_icon(top: Image.Image, side: Image.Image, left: Image.Image | None = None, half: bool = False) -> Image.Image:
-    """Bloco **isométrico** (2:1) de 32 × 32: losango do topo e duas laterais, com a luz fixa dos ícones de bloco do projeto (100 % topo, 80 % esquerda, 60 % direita). Desenhado a 4× e reduzido por média."""
+    """Cubo ou laje em 32 × 32, com topo 2:1. Desenhado a 4× e reduzido por média."""
     k = 4
     n = 32 * k
-    dy = 7 * k if half else 0  # laje: meia altura, assentada na base do ícone
-    t = (16 * k, 2 * k + dy); r = (30 * k, 9 * k + dy); b = (16 * k, 16 * k + dy); l = (2 * k, 9 * k + dy); drop = (0, (7 if half else 14) * k)
+    # O cubo tem laterais de 17 px para um topo de 28 px de largura.
+    top_y = 9 * k if half else k // 2
+    t = (16 * k, top_y)
+    r = (30 * k, top_y + 7 * k)
+    b = (16 * k, top_y + 14 * k)
+    l = (2 * k, top_y + 7 * k)
+    drop = (0, (7 if half else 17) * k)
+    right_light = 0.60 if half else 0.72
     big = Image.new('RGBA', (n, n), (0, 0, 0, 0))
     src_top, src_side = top.resize((n, n), Image.NEAREST), side.resize((n, n * side.height // side.width), Image.NEAREST)  # a lateral da laje tem meia altura
     src_left = left.resize((n, n * left.height // left.width), Image.NEAREST) if left is not None else src_side  # a frente (se houver) fica na lateral esquerda
     big.alpha_composite(_face(shade(src_left, 0.80), l, (b[0] - l[0], b[1] - l[1]), drop, n))  # lateral esquerda
-    big.alpha_composite(_face(shade(src_side, 0.60), b, (r[0] - b[0], r[1] - b[1]), drop, n))  # lateral direita
+    big.alpha_composite(_face(shade(src_side, right_light), b, (r[0] - b[0], r[1] - b[1]), drop, n))  # lateral direita
     big.alpha_composite(_face(src_top, t, (r[0] - t[0], r[1] - t[1]), (l[0] - t[0], l[1] - t[1]), n))  # topo
     return big.resize((32, 32), Image.BOX)
 
 
 def stair_icon(top: Image.Image, front: Image.Image, side: Image.Image) -> Image.Image:
-    """Degrau **isométrico** (2:1) de 32 × 32 (mesma luz e mesma moldura do `cube_icon`): patamar de baixo na célula inteira e o de cima só na metade de trás; frente na lateral esquerda, perfil na direita. `front` e `side` são os PNGs do pacote (a pedra do espelho na metade de baixo; o perfil em L)."""
+    """Degrau **isométrico** (2:1) de 32 × 32 (luz 100/80/60 %): patamar de baixo na célula inteira e o de cima só na metade de trás; frente na lateral esquerda, perfil na direita. `front` e `side` são os PNGs do pacote (a pedra do espelho na metade de baixo; o perfil em L)."""
     k = 4
     n = 32 * k
     big = Image.new('RGBA', (n, n), (0, 0, 0, 0))

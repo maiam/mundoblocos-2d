@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.240.1 — Cubos mais altos na hotbar (29/11/2026)
+- Os cubos de bloco da hotbar e do inventário usam ícones de 32 × 32 px com topo 2:1, laterais de 17 px e luz 100/80/72 % (topo/esquerda/direita). Regerados os 24 sprites derivados e suas células no atlas de itens.
+
 ## Orvalis v0.240.0 — Baú de Carvalho com a arte v02 do Drive (28/11/2026)
 - **ADR 0158 (adendo).** A arte do baú passa à **versão 02** do pacote assets32 do Drive (`assets-src/orvalis-voxel/bau/*_v02.png`; ícone do item 181 trocado): a frente e o topo são tiles inteiros, então o modelo agora tem **14/16 × 14/16 × 14/16** (as medidas da Wiki, antes 11/16 de altura) e a tampa é a parte de cima da frente. Sem mudança de mapa, save ou protocolo.
 - Chegaram baú duplo, armadilha, ender e de cobre (4 estados) na mesma pasta: sem uso por ora. 898 testes passam; conferido no navegador (baú fechado e usado).
