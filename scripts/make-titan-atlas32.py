@@ -5,6 +5,7 @@ Entradas : `src/titan/tiles.json` (ordem dos tiles, lida também por `voxel.ts`/
            (Titã; quadrado, a lateral da laje com a metade da altura) e `assets-src/orvalis-voxel/texturas32/orvalis/<tile>.png` (Orvalis; qualquer tamanho quadrado).
 Saídas   : `src/assets/titan-atlas-32px.webp` (**padrão**), `titan-atlas-16px.webp` (alternativa, sem uso) e `titan-atlas-8px.webp` (isométrica): grade de 8 colunas, tile com borda duplicada (32 px + 4 de cada lado, passo 40; 16 px + 2, passo 20;
            8 px + 1, passo 10: **a mesma proporção**, então os UVs de `titan/mesher.ts` `tileUV` valem para os três), WebP SEM perdas, fundo transparente nas sobras. A fonte é reduzida por média de área (`BOX`; `LANCZOS` se a razão não for inteira) e a de tamanho menor é **ampliada por vizinho mais próximo** (16 → 32). **Arte de 32 px do pacote Assets32px do Drive** (`assets-src/orvalis-voxel/assets32/`, manifesto `tiles.json`: tile → arquivo) vale no lugar da fonte de 16 px do tile.
+As texturas Krita de 16 px registradas no manifesto próprio têm prioridade para os tiles correspondentes.
 A lateral da laje (largura × metade) vai na METADE DE CIMA do tile. Repetível. Uso: python3 scripts/make-titan-atlas32.py
 """
 import json
@@ -18,11 +19,15 @@ SRC_ORV = 'assets-src/orvalis-voxel/texturas32/'  # tiles `orvalis/…` (ADR 010
 COLS = CFG['cols']
 A32 = 'assets-src/orvalis-voxel/assets32/'
 M32 = json.load(open(A32 + 'tiles.json'))['tiles']  # tile do Orvalis -> arte de 32 px (ADR 0143)
+KRITA = 'assets-src/orvalis-voxel/krita-pixelart-16px/'
+KRITA_TILES = json.load(open(KRITA + 'tiles.json'))
 VARIANTS = [('src/assets/titan-atlas-32px.webp', CFG['tile'] * 2, CFG['pad'] * 2), ('src/assets/titan-atlas-16px.webp', CFG['tile'], CFG['pad']), ('src/assets/titan-atlas-8px.webp', CFG['iso']['tile'], CFG['iso']['pad'])]
 
 
 def load(name: str) -> Image.Image:
     key = name[len('orvalis/'):] if name.startswith('orvalis/') else None
+    if key in KRITA_TILES:
+        return Image.open(KRITA + KRITA_TILES[key]).convert('RGBA')
     if key in M32:  # arte de 32 px do pacote (a lateral da laje: só a metade de baixo vale, vira 32 × 16)
         e = M32[key]
         im = Image.open(f"{A32}{e['file'] if isinstance(e, dict) else e}_32x32.png").convert('RGBA')
@@ -66,3 +71,4 @@ def main() -> None:
 
 if __name__ == '__main__':
     main()
+

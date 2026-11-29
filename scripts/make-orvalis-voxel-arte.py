@@ -21,6 +21,8 @@ MURETA = 'assets-src/orvalis-voxel/texturas32/mureta-pedra/'  # topo e face da M
 DEGRAU = 'assets-src/orvalis-voxel/texturas32/degrau-pedra/'  # topo, frente, perfil do Degrau de Pedra (ADR 0109)
 A32 = 'assets-src/orvalis-voxel/assets32/'  # arte de 32 px do pacote Assets32px do Drive (ADR 0143): vale no lugar da de 16 px
 M32 = json.load(open(A32 + 'tiles.json'))['tiles']
+KRITA = 'assets-src/orvalis-voxel/krita-pixelart-16px/'
+KRITA_TILES = json.load(open(KRITA + 'tiles.json'))
 
 
 def a32(stem: str, fallback: str) -> Image.Image:
@@ -198,6 +200,8 @@ def main() -> None:
     for tile, e in M32.items():  # a arte de 32 px do pacote passa na frente da de 16 (a lateral da laje: só a metade de baixo, 32 × 16)
         im = Image.open(f"{A32}{e['file'] if isinstance(e, dict) else e}_32x32.png").convert('RGBA')
         disk[tile] = im.crop((0, 16, 32, 32)) if isinstance(e, dict) and e.get('crop') == 'baixo' else im  # daqui para a frente vale o que está em disco (editado, do catálogo ou gerado): todo PNG da pasta
+    for tile, filename in KRITA_TILES.items():
+        disk[tile] = to_tile(Image.open(KRITA + filename).convert('RGBA'), filename)
     icons = {  # nome do ícone -> (topo, lateral); a ordem dos itens 42–51 está em make-titan-arte32.py
         'terra_com_grama': ('grama-topo', 'grama-lateral'), 'terra': ('terra', 'terra'), 'pedra': ('pedra-topo', 'pedra-lateral'), 'areia_da_praia': ('areia', 'areia'),
         'tora_de_carvalho': ('tora-carvalho-topo', 'tora-carvalho-lateral'), 'folhas_de_carvalho': ('folhas-carvalho', 'folhas-carvalho'),
@@ -230,3 +234,4 @@ def main() -> None:
 
 if __name__ == '__main__':
     main()
+
