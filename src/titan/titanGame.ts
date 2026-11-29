@@ -424,6 +424,14 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   function doCraft(r: Recipe): void {
     const at = ctxStation();
     if (at && at !== 'personal' && !stationInReach()) { closeStation(`${stationName(at)} fora de alcance`); return; }
+    if (client) {
+      const station = at && stationAt ? { x: stationAt.x, y: stationAt.y, z: stationAt.z } : undefined;
+      void client.act({ k: 'craft', recipe: r.id, station }).then((res) => {
+        notice(res.ok ? `Fabricado: ${r.name}` : res.msg ?? 'Não foi possível fabricar');
+        refresh();
+      });
+      return;
+    }
     const res = craft(inv, r, at);
     if (!res.ok) notice(CRAFT_MESSAGES[res.reason as 'station' | 'missing' | 'full']);
     else { notice(`Fabricado: ${r.result.count > 1 ? `${r.result.count} × ` : ''}${r.name}`); onEdited(); }
@@ -555,16 +563,27 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
 
   /** Come a comida do espaço escolhido (ADR 0060): toque no espaço, tecla Q ou toque no mundo com a comida na mão. */
   function eatSelected(): void {
+    if (client) {
+      void client.eat(session.selected).then((r) => {
+        if (r.msg) notice(r.msg);
+        if (r.ok) { gameAudio.playEat(); paintVitals(false); refresh(); }
+      });
+      return;
+    }
     const r = eatFromSlot(session, session.selected);
     if (r.msg) notice(r.msg);
-    if (r.ok) { gameAudio.playEat(); playerDirty = true; paintVitals(false); refresh(); if (client) { client.syncBag(); client.sendState(); } } // na sala a bolsa e a fome seguem na hora (a comida é local)
+    if (r.ok) { gameAudio.playEat(); playerDirty = true; paintVitals(false); refresh(); }
   }
   function tapSlot(i: number): void {
     if (i === BENCH_OUT) { takeBench(); return; }
     if (!bagOpen || cat !== 'bag') { if (i < HOTBAR) { if (i === session.selected && !bagOpen && foodOf(inv.get(i)?.item ?? 0)) eatSelected(); else select(i); } return; } // tocar de novo no espaço de comida escolhido: come // só em "Bolsa" os toques movem itens
     if (sel === null) { if (inv.get(i)) sel = i; }
     else if (sel === i) sel = null;
-    else { if (!inv.move(sel, i)) notice('Não dá para mover para lá'); sel = null; }
+    else {
+      if (client) void client.act({ k: 'moveItem', from: sel, to: i }).then((res) => { if (!res.ok) notice(res.msg ?? 'Não dá para mover para lá'); });
+      else if (!inv.move(sel, i)) notice('Não dá para mover para lá');
+      sel = null;
+    }
     refresh();
   }
 
@@ -572,6 +591,15 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   function takeBench(): void {
     if (stationAt && !stationInReach()) { closeStation(`${stationName(stationAt.kind)} fora de alcance`); return; } // fechar devolve a grade à bolsa
     const r = inv.benchRecipe();
+    if (client) {
+      const station = ctxStation() && stationAt ? { x: stationAt.x, y: stationAt.y, z: stationAt.z } : undefined;
+      void client.act({ k: 'takeBench', station }).then((res) => {
+        if (res.ok && r) notice(`Fabricado: ${r.name}`);
+        else if (res.msg) notice(res.msg);
+        refresh();
+      });
+      return;
+    }
     const res = inv.takeBenchResult(ctxStation());
     if (res === 'ok') { notice(`Fabricado: ${r!.result.count > 1 ? `${r!.result.count} × ` : ''}${r!.name}`); onEdited(); }
     else notice(res === 'full' ? 'Mochila cheia: libere espaço para o resultado' : res === 'station' ? (r?.station === 'brazier' ? 'Precisa de um Braseiro aceso' : 'Precisa da Mesa de Trabalho') : 'Monte uma receita primeiro');
@@ -588,8 +616,11 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     if (open) { if (document.pointerLockElement) document.exitPointerLock(); gesture.cancel(); keys.clear(); }
     else {
       searchBox.blur();
-      inv.returnCraft(); // legado: posições da antiga grade 2 × 2
-      if (inv.returnBench() > 0) notice('Sem espaço: os itens ficam na grade 3 × 3');
+      if (client) void client.act({ k: 'closeCraft' }).then((res) => { if (res.msg) notice(res.msg); });
+      else {
+        inv.returnCraft(); // legado: posições da antiga grade 2 × 2
+        if (inv.returnBench() > 0) notice('Sem espaço: os itens ficam na grade 3 × 3');
+      }
       if (!coarse) void canvas.requestPointerLock?.();
     }
     refresh();
@@ -1056,7 +1087,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     };
     view.setRemotePlayers([...client.remotes.values()]);
   }
-  let inited = true, lastStateAt = 0, lastBagAt = 0, dying = false;
+  let inited = true, lastStateAt = 0, dying = false;
   // ---- Gravação ----
   let dropFull = false;
   let lastSavedTime = session.time;
@@ -1173,7 +1204,6 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     if (session.boats.length || boatsDrawn) { view.setBoats(session.boats); boatsDrawn = session.boats.length > 0; } // os botes acompanham a lista (ADR 0137)
     if (client && playing) { // posição ~10×/s e a bolsa mexida na interface a cada segundo
       if (now - lastStateAt >= 100) { lastStateAt = now; client.sendState(); }
-      if (now - lastBagAt >= 1000) { lastBagAt = now; client.syncBag(); }
     }
     // relógio do dia: só corre com o jogo ativo (a aba oculta para os quadros; a tela de pausa também para a hora); a hora forçada só muda a visualização
     if (playing) {

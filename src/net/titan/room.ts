@@ -1,9 +1,9 @@
-import { dismountBoat, mountBoat, breakOrCollect, chestAt, chestMoveIn, chestTakeOut, collectNearby, dieAndRespawn, furnaceMoveIn, furnaceTakeOut, placeFromSlot, useBed, useDoor, type ActionResult } from '../../titan/actions';
+import { dismountBoat, mountBoat, breakOrCollect, chestAt, chestMoveIn, chestTakeOut, collectNearby, dieAndRespawn, eatFromSlot, furnaceMoveIn, furnaceTakeOut, placeFromSlot, useBed, useDoor, type ActionResult } from '../../titan/actions';
 import { ATTACK_REACH, ATTACK_COOLDOWN_S, attackCreature, attackFauna, attackGrunho, tickRespawn } from '../../titan/combat';
 import { type Fauna, stepFauna, tickBreeding } from '../../titan/fauna';
 import { grunhoAlive, grunhoNearBed, stepGrunho, type Grunho } from '../../titan/grunho';
 import { stepNpc, type Npc } from '../../titan/npc';
-import { isDoor, isDoorOpen } from '../../titan/voxel';
+import { isBrazier, isCraftingTable, isFurnace, isDoor, isDoorOpen } from '../../titan/voxel';
 import { feedFaunaFromSlot } from '../../titan/faunaFeed';
 import { chestToData } from '../../titan/chest';
 import { stepFarejador, type Farejador } from '../../titan/creature';
@@ -15,6 +15,7 @@ import { stepFishing } from '../../titan/fishing';
 import { CostaGenerator, COSTA_GENERATOR_VERSION, OrvalisGenerator, orvalisGeneratorFor } from '../../titan/orvalis/generator';
 import { stepCoral } from '../../titan/coral';
 import type { VoxelWorld } from '../../titan/terrain';
+import { craft, CRAFT_MESSAGES, recipeById, type Station } from '../../titan/recipes';
 import { Inventory } from '../../titan/inventory';
 import { EYE_HEIGHT, newBody } from '../../titan/physics';
 import type { ChunkRecord, TitanHeader } from '../../titan/save';
@@ -171,11 +172,6 @@ export class TitanRoom {
         const seat = boatSeat(boat), body = p.view.body; body.x = seat.x; body.y = seat.y; body.z = seat.z; p.moved = true;
         return [];
       }
-      case 'bag': {
-        p.view.inventory = Inventory.fromData(m.bag);
-        this.dirty = true;
-        return [];
-      }
       case 'act': return this.act(p, m.seq, m.a);
       default: return [];
     }
@@ -183,7 +179,7 @@ export class TitanRoom {
 
   private act(p: Player, seq: number, a: Extract<TitanClientMessage, { t: 'act' }>['a']): TitanOutgoing[] {
     const v = p.view, b = v.body, out: TitanOutgoing[] = [];
-    const cell = 'hit' in a ? a.hit : 'x' in a ? a : null;
+    const cell = 'hit' in a ? a.hit : 'x' in a ? a : 'station' in a ? a.station : null;
     let r: ActionResult = { ok: false, msg: 'Longe demais' };
     const fishBefore = v.fishing ? { ...v.fishing } : null;
     const near = !cell || Math.hypot(cell.x + 0.5 - b.x, cell.y + 0.5 - (b.y + EYE_HEIGHT), cell.z + 0.5 - b.z) <= TITAN_ROOM_REACH;
@@ -211,11 +207,30 @@ export class TitanRoom {
         case 'strikeGrunho': r = this.strikeGrunho(p, a.id); break;
         case 'feedFauna': r = this.feedFauna(p, a.id); break;
         case 'die': r = this.die(p, out); break;
+        case 'moveItem': r = { ok: v.inventory.move(a.from, a.to), msg: undefined }; break;
+        case 'closeCraft': {
+          v.inventory.returnCraft();
+          const left = v.inventory.returnBench();
+          r = { ok: true, ...(left ? { msg: 'Sem espaço: os itens ficam na grade 3 × 3' } : {}) };
+          break;
+        }
+        case 'eat': r = eatFromSlot(v, a.slot); break;
+        case 'craft':
+        case 'takeBench': {
+          const block = cell ? v.volume.get(cell.x, cell.y, cell.z) : 0;
+          const at: Station | null = isCraftingTable(block) ? 'workbench' : isBrazier(block) ? 'brazier' : isFurnace(block) ? 'furnace' : null;
+          if (cell && !at) { r = { ok: false, msg: 'A estação sumiu' }; break; }
+          const recipe = a.k === 'craft' ? recipeById(a.recipe) : v.inventory.benchRecipe();
+          if (!recipe || (recipe.world ?? 'titan') !== v.volume.gen.world) { r = { ok: false, msg: 'Receita indisponível' }; break; }
+          const result = a.k === 'craft' ? craft(v.inventory, recipe, at).reason : v.inventory.takeBenchResult(at);
+          r = result === 'ok' ? { ok: true } : { ok: false, msg: result === 'full' ? CRAFT_MESSAGES.full : result === 'station' ? CRAFT_MESSAGES.station : CRAFT_MESSAGES.missing };
+          break;
+        }
       }
     }
     if (!!v.fishing !== !!fishBefore || v.fishing?.phase !== fishBefore?.phase) out.push(this.bobberMsg(p)); // a boia lançada ou recolhida: só o dono a vê (ADR 0138, entrega C)
     this.dirty = true;
-    return [{ to: p.id, msg: { t: 'applied', seq, ok: r.ok, ...(r.msg ? { msg: r.msg } : {}), ...(r.open !== undefined ? { open: r.open } : {}), bag: v.inventory.toData() } }, ...out, ...this.flush()];
+    return [{ to: p.id, msg: { t: 'applied', seq, ok: r.ok, ...(r.ok && a.k === 'eat' ? { fed: { hunger: v.vitals.hunger, saturation: v.vitals.saturation } } : {}), ...(r.msg ? { msg: r.msg } : {}), ...(r.open !== undefined ? { open: r.open } : {}), bag: v.inventory.toData() } }, ...out, ...this.flush()];
   }
 
   /** Porta abre/fecha; cama marca o ponto de retorno e, à noite, a noite só passa quando **todos** da sala estão na cama (o relógio é de todos). */
