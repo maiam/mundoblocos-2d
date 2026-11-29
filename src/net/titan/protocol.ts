@@ -1,3 +1,4 @@
+import { ORVALIS_CHEST_SLOTS } from '../../titan/chest';
 import type { Drop, ChunkRecord, TitanHeader } from '../../titan/save';
 import type { InventoryData } from '../../titan/inventory';
 import type { VitalsData } from '../../titan/vitals';
@@ -142,7 +143,7 @@ export function parseTitanAction(v: unknown): TitanAction | null {
   const xyz = { x: a.x as number, y: a.y as number, z: a.z as number };
   if (a.k === 'chest' && cell) {
     if (o.op === 'in' && int(o.slot, 35) && (o.slot as number) >= 0) return { k: 'chest', ...xyz, op: 'in', slot: o.slot as number };
-    if (o.op === 'out' && int(o.i, 17) && (o.i as number) >= 0) return { k: 'chest', ...xyz, op: 'out', i: o.i as number };
+    if (o.op === 'out' && int(o.i, ORVALIS_CHEST_SLOTS - 1) && (o.i as number) >= 0) return { k: 'chest', ...xyz, op: 'out', i: o.i as number };
     return null;
   }
   if (a.k === 'furnace' && cell) {

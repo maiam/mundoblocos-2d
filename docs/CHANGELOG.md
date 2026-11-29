@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.240.3 — Troca pelo Baú de Carvalho online (29/11/2026)
+- O protocolo passa a aceitar a retirada dos 27 espaços do Baú de Carvalho. A ação na sala continua validando a capacidade do baú. A versão do protocolo segue 10.
+
 ## Orvalis v0.240.2 — Texturas naturais do Krita em 16 px (29/11/2026)
 - As texturas de Krita em 16 × 16 px (R02) fornecem 13 faces de areia, grama, terra, folhas e toras. O manifesto em `assets-src/orvalis-voxel/krita-pixelart-16px/tiles.json` dá prioridade a essas faces no terreno e nos ícones. O atlas de 32 px amplia a arte por vizinho mais próximo. Regerados os três atlas de terreno e os nove ícones de bloco correspondentes.
 
