@@ -5,4 +5,4 @@
 - **Ainda dos Materiais V2 / provisórias:** areia da praia, toras e folhas de carvalho e de cerejeira, folhas de bétula (procedurais).
 - **Pacote `Texturas16px` (Drive, 26/11/2026):** `catalogo/` guarda os 94 PNGs de 16 × 16 por pacote, com `catalogo/LEIAME.md` (mapa pacote → entrega). Já no jogo (E0): folhas dos 3 tipos, toras de carvalho e cerejeira, areia da praia e a **pedra bruta como bloco Pedra** (cópias em `texturas32/orvalis/`; a pedra cinza de 2048 px anterior saiu).
 - `extras/`: `terra-arada`, `terra-infertil` e `terra-caminho` (também do Drive, mesmo tratamento): **sem bloco ainda** no Orvalis em voxel (cultivo e trilha são fatias futuras; ver `docs/NEXT_STEPS.md`).
-- `agua/agua_32px.png`, `icones32/`: derivados — cubo **isométrico** 2:1 (luz 100/80/60 %) refeito pelo script a cada `npm run texturas` a partir dos tiles (a água em `agua/` é editável).
+- `agua/agua_32px.png`, `icones32/`: derivados — cubos com topo **isométrico** 2:1, laterais de 17 px e luz 100/80/72 %, refeitos pelo script a cada `npm run texturas` a partir dos tiles (a água em `agua/` é editável).
