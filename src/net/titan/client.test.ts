@@ -48,13 +48,12 @@ describe('cliente da sala do Titã', () => {
     await flush();
     expect(await p).toMatchObject({ ok: false, msg: 'Longe demais' });
   });
-  it('bolsa mexida na interface vai à sala uma vez; a da sala não volta como mexida', async () => {
+  it('move uma pilha da bolsa da sala sem substituir o inventário pelo estado local', async () => {
     const { ca, room } = await setup();
-    expect(ca.syncBag()).toBe(false);
-    ca.session.inventory.add(Item.SAND, 2); // a interface mexe na bolsa (fabricar, mover…)
-    expect(ca.syncBag()).toBe(true); expect(ca.syncBag()).toBe(false);
-    await flush();
-    expect(room.viewOf(ca.id)!.inventory.total(Item.SAND)).toBe(2);
+    ca.session.inventory.add(Item.SAND, 2);
+    expect(await ca.act({ k: 'moveItem', from: 0, to: 1 })).toMatchObject({ ok: true });
+    expect(room.viewOf(ca.id)!.inventory.get(1)).toMatchObject({ item: Item.DARK_ROCK, count: 5 });
+    expect(ca.session.inventory.total(Item.SAND)).toBe(0);
   });
   it('`state` chega à sala e o outro aparelho vê o jogador mover', async () => {
     const { ca, cb, srv } = await setup();

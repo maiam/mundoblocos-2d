@@ -1,6 +1,6 @@
 import { ORVALIS_CHEST_SLOTS } from '../../titan/chest';
 import type { Drop, ChunkRecord, TitanHeader } from '../../titan/save';
-import type { InventoryData } from '../../titan/inventory';
+import { BENCH_OUT, HOTBAR, OUTPUT, type InventoryData } from '../../titan/inventory';
 import type { VitalsData } from '../../titan/vitals';
 import type { VoxelWorld } from '../../titan/terrain';
 
@@ -8,7 +8,7 @@ import type { VoxelWorld } from '../../titan/terrain';
  * Protocolo das salas do Titã (ADR 0104): paralelo ao do mundo principal (`net/protocol.ts`), porque o Titã tem motor próprio (`TitanVolume`).
  * Compartilhado com o servidor (`build:net`): sem DOM. Mudou uma mensagem de forma incompatível → suba `TITAN_PROTOCOL_VERSION` e o servidor junto.
  */
-export const TITAN_PROTOCOL_VERSION = 10; // 10 (ADR 0155): o roteiro do dia dos NPCs (fases `meet`, `talk` e `sleep` em `npcs`) e a Costa v103 (camas na Casa 2) — cliente e servidor juntos; 9 (ADR 0152): os NPCs da aldeia (mensagem `npcs`, o Bento Barrodoce) — cliente e servidor juntos; 8 (ADR 0149): a Costa v102 (casas e celeiro) — o cliente antigo não conhece o gerador 102; 7 (ADR 0147): o Grunho (mob inimigo da sala 102): mensagem `grunhos` (os próximos de cada jogador), ação `strikeGrunho`, `hurt` com `kind: 'grunho'`, e a Costa v101 (acampamentos) — cliente e servidor juntos; 6 (ADR 0142): a sala 102 vira a Aldeia da Costa (gerador `COSTA_GENERATOR_VERSION` 100 no `welcome`): o cliente antigo não a abre; 5 (ADR 0138 C): // 4 (ADR 0138, entrega B): fauna de fazenda do Orvalis pela sala (mensagem `fauna`, ações `strikeFauna` e `feedFauna`); 5 (entrega C): pesca (`bobber`) e botes (`boats`, `boat`, ações `mountBoat` e `dismountBoat`)
+export const TITAN_PROTOCOL_VERSION = 11; // 10 (ADR 0155): o roteiro do dia dos NPCs (fases `meet`, `talk` e `sleep` em `npcs`) e a Costa v103 (camas na Casa 2) — cliente e servidor juntos; 9 (ADR 0152): os NPCs da aldeia (mensagem `npcs`, o Bento Barrodoce) — cliente e servidor juntos; 8 (ADR 0149): a Costa v102 (casas e celeiro) — o cliente antigo não conhece o gerador 102; 7 (ADR 0147): o Grunho (mob inimigo da sala 102): mensagem `grunhos` (os próximos de cada jogador), ação `strikeGrunho`, `hurt` com `kind: 'grunho'`, e a Costa v101 (acampamentos) — cliente e servidor juntos; 6 (ADR 0142): a sala 102 vira a Aldeia da Costa (gerador `COSTA_GENERATOR_VERSION` 100 no `welcome`): o cliente antigo não a abre; 5 (ADR 0138 C): // 4 (ADR 0138, entrega B): fauna de fazenda do Orvalis pela sala (mensagem `fauna`, ações `strikeFauna` e `feedFauna`); 5 (entrega C): pesca (`bobber`) e botes (`boats`, `boat`, ações `mountBoat` e `dismountBoat`)
 export const TITAN_MAX_PLAYERS = 10;
 export const TITAN_NAME_MIN = 2, TITAN_NAME_MAX = 16;
 /** Salas fixas do Titã (ids acima dos do mundo principal, que usam 1…). Cooperativas de sobrevivência: vida, fome, ar e morte valem. */
@@ -43,7 +43,14 @@ export type TitanAction =
   | { k: 'mountBoat'; id: string }
   | { k: 'dismountBoat' }
   /** Morte: a sala solta as pilhas onde o corpo está e devolve o renascer (vale com vida zerada no último `state`). */
-  | { k: 'die' };
+  | { k: 'die' }
+  | { k: 'moveItem'; from: number; to: number }
+  | { k: 'closeCraft' }
+  | { k: 'eat'; slot: number }
+  | ({ k: 'craft'; recipe: string } & { station?: CraftCell })
+  | ({ k: 'takeBench' } & { station?: CraftCell });
+
+type CraftCell = { x: number; y: number; z: number };
 
 export interface TitanPlayerState { x: number; y: number; z: number; yaw: number; pitch: number; sel: number }
 export interface TitanPlayerInfo extends TitanPlayerState { id: number; name: string }
@@ -53,8 +60,6 @@ export type TitanClientMessage =
   /** Posição e, opcionalmente, vida/fome/ar (o aparelho simula o corpo; a sala guarda e persiste). */
   | { t: 'state'; s: TitanPlayerState; v?: VitalsData }
   | { t: 'act'; seq: number; a: TitanAction }
-  /** Reorganização da bolsa feita na interface (mover, fabricar): a sala guarda a cópia do aparelho. */
-  | { t: 'bag'; bag: InventoryData }
   /** Quem pilota um bote manda a posição dele; a sala confere (só água, velocidade) e repassa a todos (ADR 0138, entrega C). */
   | { t: 'boat'; b: { x: number; z: number; r: number } };
 
@@ -76,7 +81,7 @@ export type TitanServerMessage =
   | { t: 'joined'; p: TitanPlayerInfo }
   | { t: 'left'; id: number }
   | { t: 'players'; list: TitanPlayerInfo[] }
-  | { t: 'applied'; seq: number; ok: boolean; msg?: string; open?: boolean; bag: InventoryData }
+  | { t: 'applied'; seq: number; ok: boolean; msg?: string; open?: boolean; bag: InventoryData; fed?: Pick<VitalsData, 'hunger' | 'saturation'> }
   | { t: 'edits'; cells: Edit[] }
   /** Farejadores perto de algum jogador (estado de desenho e de mira). */
   | { t: 'creatures'; list: WireCreature[] }
@@ -156,7 +161,18 @@ export function parseTitanAction(v: unknown): TitanAction | null {
   if (a.k === 'dismountBoat') return { k: 'dismountBoat' };
   if (a.k === 'mountBoat') return typeof o.id === 'string' && o.id.length > 0 && o.id.length <= 20 ? { k: 'mountBoat', id: o.id } : null;
   if (a.k === 'strikeFauna' || a.k === 'feedFauna' || a.k === 'strikeGrunho') return typeof o.id === 'string' && o.id.length > 0 && o.id.length <= 40 ? { k: a.k, id: o.id } : null;
-  if (a.k === 'die') return { k: 'die' };
+  if (a.k === 'die' || a.k === 'closeCraft') return { k: a.k };
+  const inv = v as { from?: unknown; to?: unknown; recipe?: unknown; station?: Partial<CraftCell> };
+  const slot = (i: unknown): i is number => int(i, BENCH_OUT - 1) && (i as number) >= 0 && i !== OUTPUT;
+  if (a.k === 'moveItem') return slot(inv.from) && slot(inv.to) ? { k: 'moveItem', from: inv.from, to: inv.to } : null;
+  if (a.k === 'eat') return slot(a.slot) && a.slot < HOTBAR ? { k: 'eat', slot: a.slot } : null;
+  if (a.k === 'craft' || a.k === 'takeBench') {
+    const s = inv.station;
+    if (s !== undefined && (!s || !int(s.x) || !int(s.y, 1000) || !int(s.z))) return null;
+    const at = s === undefined ? {} : { station: { x: s.x as number, y: s.y as number, z: s.z as number } };
+    if (a.k === 'takeBench') return { k: 'takeBench', ...at };
+    return typeof inv.recipe === 'string' && inv.recipe.length <= 80 ? { k: 'craft', recipe: inv.recipe, ...at } : null;
+  }
   return null;
 }
 
@@ -170,7 +186,6 @@ export function parseTitanClientMessage(text: string): TitanClientMessage | null
     case 'state': { const s = parseTitanState(m.s), v = m.v === undefined ? undefined : parseVitals(m.v); return s && (m.v === undefined || v) ? { t: 'state', s, ...(v ? { v } : {}) } : null; }
     case 'boat': { const b = m.b as { x?: unknown; z?: unknown; r?: unknown } | undefined; return b && num(b.x) && num(b.z) && num(b.r, 1000) ? { t: 'boat', b: { x: b.x as number, z: b.z as number, r: b.r as number } } : null; }
     case 'act': { const a = parseTitanAction(m.a); return a && int(m.seq, 1e9) ? { t: 'act', seq: m.seq as number, a } : null; }
-    case 'bag': return m.bag && typeof m.bag === 'object' ? { t: 'bag', bag: m.bag as InventoryData } : null;
     default: return null;
   }
 }

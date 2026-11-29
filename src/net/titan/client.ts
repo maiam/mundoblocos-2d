@@ -47,15 +47,24 @@ export class TitanClient {
   readonly remotes = new Map<number, TitanPlayerInfo>();
   events: TitanClientEvents = {};
   private seq = 0;
-  private readonly waiting = new Map<number, (r: ApplyResult) => void>();
+  private readonly waiting = new Map<number, { resolve: (r: ApplyResult) => void; timer: ReturnType<typeof setTimeout> }>();
   private welcome: ((s: TitanSession) => void) | null = null;
   private failed: ((reason: string) => void) | null = null;
-  /** Revisão da bolsa da sala já recebida: só se manda `bag` quando a interface mexeu depois disso. */
-  private syncedRev = 0;
+  private eating = false;
 
   constructor(private readonly transport: TitanTransport) {
     transport.onMessage = (m) => this.receive(m);
-    transport.onClose = () => { this.events.onClose?.('Conexão encerrada'); this.failed?.('Conexão encerrada'); };
+    transport.onClose = () => this.connectionEnded('Conexão encerrada');
+  }
+
+  private connectionEnded(reason: string): void {
+    for (const pending of this.waiting.values()) {
+      clearTimeout(pending.timer);
+      pending.resolve({ ok: false, msg: reason });
+    }
+    this.waiting.clear();
+    this.failed?.(reason);
+    this.events.onClose?.(reason);
   }
 
   /** Entra na sala e resolve com a sessão local (mundo da sala). Rejeita com a mensagem de erro da sala. */
@@ -69,13 +78,22 @@ export class TitanClient {
   close(): void { this.transport.close(); }
 
   sendState(): void {
+    if (this.eating) return;
     const s = this.session, b = s.body;
     this.transport.send(JSON.stringify({ t: 'state', s: { x: b.x, y: b.y, z: b.z, yaw: s.yaw, pitch: s.pitch, sel: s.selected }, v: vitalsToData(s.vitals) }));
   }
 
   /** Manda a ação e espera a resposta da sala. */
   act(a: TitanAction): Promise<ApplyResult> {
-    return new Promise((resolve) => { const seq = ++this.seq; this.waiting.set(seq, resolve); this.transport.send(JSON.stringify({ t: 'act', seq, a })); });
+    return new Promise((resolve) => {
+      const seq = ++this.seq;
+      const timer = setTimeout(() => {
+        this.connectionEnded('A sala não confirmou a ação. Reconecte para atualizar a bolsa.');
+        this.transport.close();
+      }, 8000);
+      this.waiting.set(seq, { resolve, timer });
+      this.transport.send(JSON.stringify({ t: 'act', seq, a }));
+    });
   }
   place(hit: WireHit, slot: number): Promise<ApplyResult> { return this.act({ k: 'place', hit, slot }); }
   breakAt(hit: WireHit): Promise<ApplyResult> { return this.act({ k: 'break', hit }); }
@@ -109,19 +127,17 @@ export class TitanClient {
   /** Morreu: manda a vida zerada e pede o renascer (a sala solta as pilhas). */
   die(): Promise<ApplyResult> { this.sendState(); return this.act({ k: 'die' }); }
 
-  /** Chamada a cada quadro/segundo: se a interface mexeu na bolsa desde a última da sala, manda a cópia. */
-  syncBag(): boolean {
-    const inv = this.session.inventory;
-    if (inv.rev === this.syncedRev) return false;
-    this.syncedRev = inv.rev;
-    this.transport.send(JSON.stringify({ t: 'bag', bag: inv.toData() }));
-    return true;
+  async eat(slot: number): Promise<ApplyResult> {
+    if (this.eating) return { ok: false };
+    this.eating = true;
+    try { return await this.act({ k: 'eat', slot }); }
+    finally { this.eating = false; }
   }
 
   private setBag(data: unknown): void {
     const inv = this.session.inventory, next = Inventory.fromData(data), rev = inv.rev + 1;
     Object.assign(inv, next);
-    inv.rev = rev; this.syncedRev = rev; // veio da sala: não é uma mexida da interface para devolver
+    inv.rev = rev;
     this.events.onBag?.();
   }
 
@@ -224,7 +240,7 @@ export class TitanClient {
         s.creatures = []; s.respawn.clear(); // os bichos da sala chegam na fatia C; o aparelho não os simula
         s.npcs = []; // os NPCs são da sala: só chegam os de perto pela mensagem `npcs` (ADR 0152)
         s.grunhos = []; // os Grunhos são da sala: só chegam os de perto pela mensagem `grunhos` (ADR 0147)
-        this.session = s; this.id = m.id; this.syncedRev = s.inventory.rev;
+        this.session = s; this.id = m.id;
         for (const p of m.players) this.remotes.set(p.id, p);
         this.welcome?.(s); this.welcome = null; this.failed = null;
         return;
@@ -276,10 +292,14 @@ export class TitanClient {
       case 'time': if (this.session) { this.session.time = m.time; this.session.days = m.days; this.session.weather.raining = m.rain; } return;
       case 'bag': if (this.session) this.setBag(m.bag); return;
       case 'applied': {
-        if (this.session) this.setBag(m.bag);
+        if (this.session) {
+          if (m.fed) Object.assign(this.session.vitals, m.fed);
+          this.setBag(m.bag);
+        }
         const done = this.waiting.get(m.seq);
         this.waiting.delete(m.seq);
-        done?.({ ok: m.ok, ...(m.msg ? { msg: m.msg } : {}), ...(m.open !== undefined ? { open: m.open } : {}) });
+        if (done) clearTimeout(done.timer);
+        done?.resolve({ ok: m.ok, ...(m.msg ? { msg: m.msg } : {}), ...(m.open !== undefined ? { open: m.open } : {}) });
         return;
       }
     }
