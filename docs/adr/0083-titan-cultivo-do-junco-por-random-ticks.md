@@ -10,6 +10,8 @@
 5. **Desenho:** atlas `titan-cultivo-32px.webp` (128 × 32; `scripts/make-titan-cultivo32.py` a partir de `assets-src/titan/cultivo/junco/`), duas faixas cruzadas como o junco silvestre (uma malha instanciada por fase, `TitanRenderer.setCrops`).
 6. **Esteira de Junco (etapa 3, decidida, não feita):** referência das placas de pressão do Minecraft **sem** as regras de pressão: peça de 1/16 m de altura, **sem colisão** (anda-se por cima), exige face superior sólida abaixo e, sem o apoio, vira item; trama no topo e borda nas laterais (`assets-src/titan/cultivo/esteira/`).
 
+> **Revogado em parte pela ADR 0159 (02/12/2026):** a colheita madura tira a planta da terra e solta o junco no chão; "a planta nunca é arrancada" não vale mais.
+
 ## Consequências
 - Sem gerador novo (as hastes secas avulsas seguem até a etapa 4); a Picareta de Rocha continua fabricável como hoje.
 - Pendências: tempo de rebrota e tick calibrados em jogo; noz plantada e Noz Torrada (etapa 2); esteira (etapa 3); gerador v13 sem hastes avulsas, mantendo as 2 mais próximas da chegada (etapa 4).
