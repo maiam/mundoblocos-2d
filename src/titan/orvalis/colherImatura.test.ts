@@ -1,3 +1,4 @@
+import { sweep } from '../dropTestUtil';
 import { describe, expect, it } from 'vitest';
 import { collectItem, placeFromSlot } from '../actions';
 import { cropId, cropKey } from '../crops';
@@ -36,9 +37,11 @@ describe('colher a planta imatura (ADR 0144)', () => {
     }
   });
 
-  it('a madura segue rebrotando (não é arrancada): rende o produto e volta a broto', async () => {
+  it('a madura é colhida: a planta sai e o produto cai no chão (ADR 0159, antes rebrotava)', async () => {
     const { s, id, key } = await plant(Item.CENOURA, 'cenoura');
     s.crops.get(key)!.age = 7;
-    expect(collectItem(s, id)).toMatchObject({ ok: true }); expect(s.crops.get(key)!.age).toBe(0); expect(s.inventory.total(Item.CENOURA)).toBeGreaterThanOrEqual(2 + 2); // as 2 que sobraram + 2–5
+    const sobra = s.inventory.total(Item.CENOURA); // as que sobraram do plantio
+    expect(collectItem(s, id)).toMatchObject({ ok: true }); expect(s.crops.has(key)).toBe(false);
+    expect(s.inventory.total(Item.CENOURA)).toBe(sobra); sweep(s); const got = s.inventory.total(Item.CENOURA) - sobra; expect(got).toBeGreaterThanOrEqual(1); expect(got).toBeLessThanOrEqual(4);
   });
 });

@@ -69,18 +69,18 @@ function collectCrop(s: TitanSession, id: string): ActionResult {
   }
   const h = harvestOf(crop.species, kind);
   const cell = (Math.imul(crop.x, 73856093) ^ Math.imul(crop.z, 83492791)) | 0, salt = crop.y + s.days * 1009 + Math.floor(s.time * 1000);
-  const count = h.countMax ? h.count + Math.floor(hash2(s.seed, cell, salt + 77) * (h.countMax - h.count + 1)) : h.count; // cenoura e batata: 2–5 (Wiki, ADR 0129)
-  if (!s.inventory.canAdd(h.item, count)) return FULL;
-  s.inventory.add(h.item, count);
-  crop.age = h.backTo;
-  s.metaRev++;
-  let extra = '';
-  if (h.extra) { // além do produto, sementes sorteadas (beterraba: 1–4, Wiki); sem lugar na mochila, caem no chão
-    const n = h.extra.min + Math.floor(hash2(s.seed, cell, salt) * (h.extra.max - h.extra.min + 1));
-    if (s.inventory.canAdd(h.extra.item, n)) s.inventory.add(h.extra.item, n); else restDrop(s, `seed:${crop.x},${crop.y},${crop.z}:s${s.days}:${Math.floor(s.time * 1000)}`, h.extra.item, crop.x, crop.y, crop.z, n);
-    extra = ` e ${n} ${n > 1 ? 'sementes' : 'semente'}`;
+  const count = h.countMax ? h.count + Math.floor(hash2(s.seed, cell, salt + 77) * (h.countMax - h.count + 1)) : h.count; // cenoura e batata: 1–4 (Wiki, dono em 02/12/2026)
+  // colheita de qualquer planta madura (ADR 0159: opção C aprovada, estendida ao junco e à noz pelo dono): a planta sai e o produto e as sementes caem no chão, como a quebra de um bloco
+  const key = `${crop.x},${crop.y},${crop.z}:s${s.days}:${Math.floor(s.time * 1000)}`;
+  s.crops.delete(cropKey(crop.x, crop.y, crop.z));
+  restDrop(s, `colheita:${key}`, h.item, crop.x, crop.y, crop.z, count);
+  let extraN = 0;
+  if (h.extra) { // além do produto, sementes sorteadas (beterraba: 1–4, Wiki)
+    extraN = h.extra.min + Math.floor(hash2(s.seed, cell, salt) * (h.extra.max - h.extra.min + 1));
+    restDrop(s, `colheita-semente:${key}`, h.extra.item, crop.x, crop.y, crop.z, extraN);
   }
-  return { ok: true, msg: `${count} ${h.label}${extra}` };
+  s.metaRev++;
+  return { ok: true, msg: `${count} ${h.label}${extraN ? ` e ${extraN} ${extraN > 1 ? 'sementes' : 'semente'}` : ''} no chão` };
 }
 
 /** A célula de cima do bloco apontado está livre para uma planta (ar, sem item, planta ou pilha solta)? */

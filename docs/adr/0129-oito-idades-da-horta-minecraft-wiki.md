@@ -3,7 +3,7 @@
 **Estado:** aceita (27/11/2026). Ciclo da ADR 0116 cumprido: Minecraft Wiki ("Tutorial:Crop farming", "Carrot", "Potato") → estado atual → proposta → o dono aprovou os 4 pontos ("Sim. Pode seguir com sua recomendação").
 
 ## Wiki
-Trigo, cenoura e batata têm **8 idades** (0 a 7); cenoura e batata mostram 4 aparências. Crescimento por sorteios com bônus de terra úmida (a fórmula que o Orvalis já usa). Madura: trigo rende **1 trigo e 1–4 sementes**; cenoura e batata, **2–5** (a batata tem 2 % de batata venenosa).
+Trigo, cenoura e batata têm **8 idades** (0 a 7); cenoura e batata mostram 4 aparências. Crescimento por sorteios com bônus de terra úmida (a fórmula que o Orvalis já usa). Madura: trigo rende **1 trigo e 1–4 sementes**; cenoura e batata, **2–5** *(revogado pela ADR 0159: 1–4, confirmado pelo dono)* (a batata tem 2 % de batata venenosa).
 
 ## Antes
 Trigo, cenoura, batata e tomate tinham 3 fases (idade 0 a 2), maduras na 2, rendiam 2 unidades e a planta voltava a broto; amadureciam em ~3 min.
