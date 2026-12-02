@@ -54,11 +54,11 @@ export const BEET_SKIP = 1 / 3;
 export const BEET_SEEDS = { min: 1, max: 4 } as const;
 export const isRipe = (species: Species, soil: CropKind, age: number): boolean => age >= maxAgeOf(species, soil);
 /** O que a colheita entrega e a idade para onde a planta recua. */
-export function harvestOf(species: Species, soil: CropKind): { item: number; count: number; /** Sorteio de `count` a `countMax` (ADR 0129: cenoura e batata, 2–5). */ countMax?: number; backTo: number; label: string; extra?: { item: number; min: number; max: number } } {
+export function harvestOf(species: Species, soil: CropKind): { item: number; count: number; /** Sorteio de `count` a `countMax` (ADR 0129; cenoura e batata, 1–4 desde a ADR 0159). */ countMax?: number; backTo: number; label: string; extra?: { item: number; min: number; max: number } } {
   if (isStem(species)) return { item: seedOf(species), count: 0, backTo: STEM_MAX_AGE, label: '' }; // o caule não se colhe (o fruto rende), `collectCrop` o recusa
   if (species === 'beterraba') return { item: Item.BETERRABA, count: 1, backTo: 0, label: 'beterraba', extra: { item: Item.SEMENTE_BETERRABA, ...BEET_SEEDS } }; // Wiki: 1 beterraba e 1–4 sementes (a planta volta a broto, como a horta do Orvalis)
   if (species === 'trigo') return { item: Item.TRIGO, count: 1, backTo: 0, label: 'trigo', extra: { item: Item.SEMENTE_TRIGO, min: 1, max: 4 } }; // Wiki: 1 trigo e 1–4 sementes (ADR 0129)
-  if (species === 'cenoura' || species === 'batata') return { item: GARDEN_HARVEST[species].item, count: 2, countMax: 5, backTo: 0, label: GARDEN_HARVEST[species].label }; // Wiki: 2–5 (a batata venenosa de 2 % fica fora: sem efeitos no Orvalis)
+  if (species === 'cenoura' || species === 'batata') return { item: GARDEN_HARVEST[species].item, count: 1, countMax: 4, backTo: 0, label: GARDEN_HARVEST[species].label }; // Wiki: 1–4 (dono, 02/12/2026; a batata venenosa de 2 % fica fora: sem efeitos no Orvalis)
   if (isGarden(species)) { const g = GARDEN_HARVEST[species]; return { item: g.item, count: GARDEN_YIELD, backTo: 0, label: g.label }; } // a planta volta a broto e rebrota (a planta-mãe nunca é arrancada, como no junco)
   if (species === 'noz') return { item: Item.NOZ, count: NUT_YIELD, backTo: 1, label: 'nozes' };
   return soil === 'umido' ? { item: Item.GLASS_REED, count: CROP_YIELD, backTo: 1, label: 'mudas de junco' } : { item: Item.DRY_REED, count: CROP_YIELD, backTo: 0, label: 'hastes secas' };

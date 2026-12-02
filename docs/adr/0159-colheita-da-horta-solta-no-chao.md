@@ -14,8 +14,12 @@
 ## Decisão (opção C)
 1. **Colheita da madura da horta** (`isGarden`): a planta sai de `session.crops`; o produto e as sementes caem no chão com `restDrop` (ids `colheita:` e `colheita-semente:`, com a célula da planta). Nada vai à mochila na hora; a coleta normal recolhe.
 2. **Imatura da horta**: sem mudança (arranca e devolve 1 semente, ADR 0144).
-3. **Junco e noz**: sem mudança (não foram citados; a regra vale só para a horta). Se o dono quiser a mesma regra neles, é outra aprovação.
+3. **Junco e noz**: a mesma regra (adendo abaixo).
 4. **Caules de abóbora e melancia**: sem mudança (já não se colhem; o fruto rende).
+
+## Adendo (02/12/2026, o dono respondeu às perguntas)
+- **Junco e noz seguem a mesma regra:** a colheita madura do junco (úmido e ressecado) e da noz também tira a planta e solta o rendimento no chão. Isto **revoga** a regra da ADR 0083 de que "a planta nunca é arrancada" e a da ADR 0084 de que a noz volta a broto. Planta imatura continua não colhível (junco) ou arrancada e devolve a semente (horta, ADR 0144).
+- **Cenoura e batata: 1–4** (o dono confirmou a Wiki que li). A ADR 0129 (2–5) fica revogada neste ponto.
 
 ## Consequências
 - Plantar de novo custa uma semente ou muda: o ciclo deixa de ser automático. É o efeito pedido.

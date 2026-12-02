@@ -42,6 +42,6 @@ describe('colher a planta imatura (ADR 0144)', () => {
     s.crops.get(key)!.age = 7;
     const sobra = s.inventory.total(Item.CENOURA); // as que sobraram do plantio
     expect(collectItem(s, id)).toMatchObject({ ok: true }); expect(s.crops.has(key)).toBe(false);
-    expect(s.inventory.total(Item.CENOURA)).toBe(sobra); sweep(s); const got = s.inventory.total(Item.CENOURA) - sobra; expect(got).toBeGreaterThanOrEqual(2); expect(got).toBeLessThanOrEqual(5);
+    expect(s.inventory.total(Item.CENOURA)).toBe(sobra); sweep(s); const got = s.inventory.total(Item.CENOURA) - sobra; expect(got).toBeGreaterThanOrEqual(1); expect(got).toBeLessThanOrEqual(4);
   });
 });

@@ -26,7 +26,7 @@ describe('colheita da horta solta no chão (ADR 0159)', () => {
     expect(s.crops.has(cropKey(x, Y + 1, z))).toBe(false);
     expect(s.inventory.total(Item.CENOURA)).toBe(bag); // nada foi para a mochila
     const drops = [...s.drops.values()].filter((d) => d.id.startsWith('colheita:'));
-    expect(drops).toHaveLength(1); expect(drops[0].item).toBe(Item.CENOURA); expect(drops[0].count ?? 1).toBeGreaterThanOrEqual(2);
+    expect(drops).toHaveLength(1); expect(drops[0].item).toBe(Item.CENOURA); expect(drops[0].count ?? 1).toBeGreaterThanOrEqual(1);
     expect(drops[0].x).toBe(x); expect(drops[0].z).toBe(z);
   });
 });

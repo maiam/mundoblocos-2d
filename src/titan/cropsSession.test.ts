@@ -1,3 +1,4 @@
+import { sweep } from './dropTestUtil';
 import { describe, expect, it } from 'vitest';
 import { breakOrCollect, canPlantNut, collectItem, placeFromSlot } from './actions';
 import { cropId, cropKey } from './crops';
@@ -36,7 +37,7 @@ describe('cultivo do junco na sessão', () => {
     expect(placeFromSlot(s, { ...f.hit, ny: 0, nx: 1 }, 0).ok).toBe(false); // na lateral não
     expect(s.crops.size).toBe(0);
   });
-  it('cresce por sorteio de dia e colhe 2 mudas: a planta fica e recua a "crescendo"', async () => {
+  it('cresce por sorteio de dia e colhe 2 mudas: a planta sai e as mudas caem no chão (ADR 0159)', async () => {
     const { s } = await open(); const f = field(s); hold(s, Item.GLASS_REED); placeFromSlot(s, f.hit, 0);
     const id = cropId(f.x, Y + 1, f.z);
     expect(collectItem(s, id)).toMatchObject({ ok: false, msg: 'Ainda está crescendo' });
@@ -45,17 +46,17 @@ describe('cultivo do junco na sessão', () => {
     expect(standingCrops(s)[0].frame).toBe(2);
     const antes = s.inventory.total(Item.GLASS_REED);
     expect(collectItem(s, id)).toMatchObject({ ok: true });
-    expect(s.inventory.total(Item.GLASS_REED)).toBe(antes + 2);
-    expect(s.crops.get(cropKey(f.x, Y + 1, f.z))!.age).toBe(1); // planta-mãe preservada
+    expect(s.crops.has(cropKey(f.x, Y + 1, f.z))).toBe(false); // a colheita tira a planta (ADR 0159)
+    sweep(s); expect(s.inventory.total(Item.GLASS_REED)).toBe(antes + 2);
   });
-  it('areia ocre: o ressecado rende 2 hastes secas e volta a muda', async () => {
+  it('areia ocre: o ressecado rende 2 hastes secas no chão e a planta sai', async () => {
     const { s } = await open(); const f = field(s, T.SAND); hold(s, Item.GLASS_REED); placeFromSlot(s, f.hit, 0);
     tickCrops(s, 1000, () => 0, near(f.x, f.z));
     expect(standingCrops(s)[0].frame).toBe(3);
     const antes = s.inventory.total(Item.DRY_REED);
     expect(collectItem(s, cropId(f.x, Y + 1, f.z)).ok).toBe(true);
-    expect(s.inventory.total(Item.DRY_REED)).toBe(antes + 2);
-    expect(s.crops.get(cropKey(f.x, Y + 1, f.z))!.age).toBe(0);
+    expect(s.crops.has(cropKey(f.x, Y + 1, f.z))).toBe(false);
+    sweep(s); expect(s.inventory.total(Item.DRY_REED)).toBe(antes + 2);
   });
   it('à noite não cresce, a não ser com uma lanterna acesa por perto; debaixo de teto também não', async () => {
     const { s } = await open(); const f = field(s); hold(s, Item.GLASS_REED); placeFromSlot(s, f.hit, 0);
@@ -70,13 +71,14 @@ describe('cultivo do junco na sessão', () => {
     const { s } = await open(); const f = field(s); hold(s, Item.GLASS_REED); placeFromSlot(s, f.hit, 0);
     expect(tickCrops(s, 1000, () => 0, near(f.x + 200, f.z))).toBe(false);
   });
-  it('mochila cheia: a colheita não acontece e a planta fica como está', async () => {
+  it('mochila cheia: a colheita não depende da mochila; a planta sai e o junco cai no chão', async () => {
     const { s } = await open(); const f = field(s); hold(s, Item.GLASS_REED); placeFromSlot(s, f.hit, 0);
     tickCrops(s, 1000, () => 0, near(f.x, f.z)); tickCrops(s, 1000, () => 0, near(f.x, f.z));
     let n = 0; while (s.inventory.canAdd(Item.SAND) && n++ < 5000) s.inventory.add(Item.SAND, 1);
     while (s.inventory.canAdd(Item.GLASS_REED, 2) && n++ < 5000) s.inventory.add(Item.GLASS_REED, 1); // enche também a pilha de mudas
-    expect(collectItem(s, cropId(f.x, Y + 1, f.z))).toEqual({ ok: false, msg: 'Mochila cheia' });
-    expect(s.crops.get(cropKey(f.x, Y + 1, f.z))!.age).toBe(2);
+    expect(collectItem(s, cropId(f.x, Y + 1, f.z)).ok).toBe(true);
+    expect(s.crops.has(cropKey(f.x, Y + 1, f.z))).toBe(false);
+    expect([...s.drops.values()].some((d) => d.item === Item.GLASS_REED)).toBe(true);
   });
   it('quebrar a areia de baixo derruba a planta e devolve a muda no chão', async () => {
     const { s } = await open(); const f = field(s); hold(s, Item.GLASS_REED); placeFromSlot(s, f.hit, 0);
@@ -105,10 +107,10 @@ describe('cultivo do junco na sessão', () => {
     tickCrops(s, 1000, () => 0, near(f.x, f.z)); tickCrops(s, 1000, () => 0, near(f.x, f.z));
     expect(standingNuts(s).find((n) => n.x === f.x && n.z === f.z)).toMatchObject({ ripe: true, s: 1 });
     const antes = s.inventory.total(Item.NOZ);
-    expect(collectItem(s, cropId(f.x, Y + 1, f.z))).toMatchObject({ ok: true, msg: '4 nozes' });
-    expect(s.inventory.total(Item.NOZ)).toBe(antes + 4);
-    expect(s.crops.get(cropKey(f.x, Y + 1, f.z))).toMatchObject({ age: 1, species: 'noz' });
-    expect(standingNuts(s).find((n) => n.x === f.x && n.z === f.z)).toMatchObject({ ripe: false, s: 1 }); // planta crescida, sem frutos
+    expect(collectItem(s, cropId(f.x, Y + 1, f.z))).toMatchObject({ ok: true, msg: '4 nozes no chão' });
+    expect(s.crops.has(cropKey(f.x, Y + 1, f.z))).toBe(false); // a colheita tira a noz da terra (ADR 0159)
+    sweep(s); expect(s.inventory.total(Item.NOZ)).toBe(antes + 4);
+    expect(standingNuts(s).find((n) => n.x === f.x && n.z === f.z)).toBeUndefined(); // a noz colhida saiu da terra
     const g = field(s, T.DAMP_SAND, 5); // noz na úmida: não se planta, o toque come
     s.vitals.hunger = 5;
     expect(canPlantNut(s, g.hit)).toBe(false);

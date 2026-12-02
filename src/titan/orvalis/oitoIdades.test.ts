@@ -35,12 +35,12 @@ describe('Idades', () => {
 });
 
 describe('Colheita da Wiki', () => {
-  it('trigo: 1 trigo e 1–4 sementes; cenoura e batata: 2–5; tomate: 2', () => {
+  it('trigo: 1 trigo e 1–4 sementes; cenoura e batata: 1–4; tomate: 2', () => {
     expect(harvestOf('trigo', 'umido')).toMatchObject({ item: Item.TRIGO, count: 1, extra: { item: Item.SEMENTE_TRIGO, min: 1, max: 4 } });
-    for (const [sp, it] of [['cenoura', Item.CENOURA], ['batata', Item.BATATA]] as const) expect(harvestOf(sp, 'umido')).toMatchObject({ item: it, count: 2, countMax: 5 });
+    for (const [sp, it] of [['cenoura', Item.CENOURA], ['batata', Item.BATATA]] as const) expect(harvestOf(sp, 'umido')).toMatchObject({ item: it, count: 1, countMax: 4 });
     expect(harvestOf('tomate', 'umido')).toMatchObject({ item: Item.TOMATE, count: 2 }); expect(harvestOf('tomate', 'umido').countMax).toBeUndefined();
   });
-  it('na sessão: a cenoura rende de 2 a 5 e o trigo, 1 e de 1 a 4 sementes; a planta sai e o produto cai no chão', async () => {
+  it('na sessão: a cenoura rende de 1 a 4 e o trigo, 1 e de 1 a 4 sementes; a planta sai e o produto cai no chão', async () => {
     const { s } = await open(); const got = new Set<number>(), seeds = new Set<number>();
     for (let k = 0; k < 40; k++) {
       s.days = k; const f = field(s, 8 + (k % 3));
@@ -49,7 +49,7 @@ describe('Colheita da Wiki', () => {
       const before = s.inventory.total(Item.CENOURA); expect(collectItem(s, `crop:${f.x},${Y + 1},${f.z}`).ok).toBe(true); expect([...s.crops.values()].includes(c)).toBe(false);
       sweep(s); got.add(s.inventory.total(Item.CENOURA) - before);
     }
-    expect(Math.min(...got)).toBeGreaterThanOrEqual(2); expect(Math.max(...got)).toBeLessThanOrEqual(5); expect(got.size).toBeGreaterThan(1);
+    expect(Math.min(...got)).toBeGreaterThanOrEqual(1); expect(Math.max(...got)).toBeLessThanOrEqual(4); expect(got.size).toBeGreaterThan(1);
     for (let k = 0; k < 40; k++) {
       s.days = 100 + k; const f = field(s, 12); hold(s, Item.SEMENTE_TRIGO);
       placeFromSlot(s, f.hit, s.selected); const c = s.crops.get(cropKey(f.x, Y + 1, f.z))!; c.age = 7;
