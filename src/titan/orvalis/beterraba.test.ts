@@ -1,3 +1,4 @@
+import { sweep } from '../dropTestUtil';
 import { describe, expect, it } from 'vitest';
 import { collectItem, placeFromSlot } from '../actions';
 import { BEET_MAX_AGE, BEET_SEEDS, BEET_SKIP, type Crop, gardenFrame, GARDEN_FRAMES, gardenSpeciesOf, harvestOf, maxAgeOf, randomTick, seedOf, wildSeedAt } from '../crops';
@@ -49,7 +50,7 @@ describe('Beterraba: planta de 4 idades', () => {
 describe('Beterraba na sessão', () => {
   const field = (s: Awaited<ReturnType<typeof open>>) => { const a = s.volume.gen.arrival, x = Math.floor(a.x) + 7, z = Math.floor(a.z) + 7, y = 150; s.volume.set(x, y, z, T.FARMLAND_WET); for (const yy of [y + 1, y + 2]) s.volume.set(x, yy, z, T.AIR); return { x, y, z, hit: { x, y, z, nx: 0, ny: 1, nz: 0 } }; };
   const hold = (s: Awaited<ReturnType<typeof open>>, item: number, n = 1) => { s.inventory.add(item, n); s.selected = [...Array(9).keys()].find((i) => s.inventory.get(i)?.item === item)!; };
-  it('planta, só madura colhe: 1 beterraba e 1–4 sementes, e volta a broto', async () => {
+  it('planta, só madura colhe: 1 beterraba e 1–4 sementes no chão, e a planta sai', async () => {
     const s = await open(); const f = field(s); hold(s, Item.SEMENTE_BETERRABA, 3);
     expect(placeFromSlot(s, f.hit, s.selected).ok).toBe(true);
     const c = s.crops.get(`${f.x},${f.y + 1},${f.z}`)!; expect(c.species).toBe('beterraba'); expect(c.age).toBe(0);
@@ -60,9 +61,10 @@ describe('Beterraba na sessão', () => {
     const crop = { x: f.x, y: f.y + 1, z: f.z };
     const antes = s.inventory.total(Item.SEMENTE_BETERRABA);
     const r = collectItem(s, `crop:${crop.x},${crop.y},${crop.z}`);
-    expect(r.ok).toBe(true); expect(s.inventory.total(Item.BETERRABA)).toBe(1);
-    const ganhou = s.inventory.total(Item.SEMENTE_BETERRABA) - antes; expect(ganhou).toBeGreaterThanOrEqual(1); expect(ganhou).toBeLessThanOrEqual(4); expect(r.msg).toContain('beterraba');
-    expect(c2.age).toBe(0); expect(c.species).toBe('beterraba');
+    expect(r.ok).toBe(true); expect(r.msg).toContain('beterraba'); expect(s.crops.has(`${crop.x},${crop.y},${crop.z}`)).toBe(false); // a colheita tira a planta e solta o produto no chão (ADR 0159)
+    expect(s.inventory.total(Item.BETERRABA)).toBe(0); sweep(s); expect(s.inventory.total(Item.BETERRABA)).toBe(1);
+    const ganhou = s.inventory.total(Item.SEMENTE_BETERRABA) - antes; expect(ganhou).toBeGreaterThanOrEqual(1); expect(ganhou).toBeLessThanOrEqual(4);
+    expect(c2.species).toBe('beterraba');
   });
   it('semente silvestre rara no capim (hash da célula) e sempre igual', () => {
     const seen = new Set<number | null>(); for (let x = 0; x < 40; x++) for (let z = 0; z < 40; z++) seen.add(wildSeedAt(x, 70, z));

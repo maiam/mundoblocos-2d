@@ -1,3 +1,4 @@
+import { sweep } from '../dropTestUtil';
 import { describe, expect, it } from 'vitest';
 import { collectItem, placeFromSlot } from '../actions';
 import { cropKey, EIGHT_AGE_SPECIES, GARDEN_LAYOUT, gardenFrame, harvestOf, isEightAge, maxAgeOf, randomTick, type Crop } from '../crops';
@@ -39,21 +40,21 @@ describe('Colheita da Wiki', () => {
     for (const [sp, it] of [['cenoura', Item.CENOURA], ['batata', Item.BATATA]] as const) expect(harvestOf(sp, 'umido')).toMatchObject({ item: it, count: 2, countMax: 5 });
     expect(harvestOf('tomate', 'umido')).toMatchObject({ item: Item.TOMATE, count: 2 }); expect(harvestOf('tomate', 'umido').countMax).toBeUndefined();
   });
-  it('na sessão: a cenoura rende de 2 a 5 e o trigo, 1 e de 1 a 4 sementes; a planta volta a broto', async () => {
+  it('na sessão: a cenoura rende de 2 a 5 e o trigo, 1 e de 1 a 4 sementes; a planta sai e o produto cai no chão', async () => {
     const { s } = await open(); const got = new Set<number>(), seeds = new Set<number>();
     for (let k = 0; k < 40; k++) {
       s.days = k; const f = field(s, 8 + (k % 3));
       hold(s, Item.CENOURA); expect(placeFromSlot(s, f.hit, s.selected).ok).toBe(true);
       const c = s.crops.get(cropKey(f.x, Y + 1, f.z))!; c.age = 7;
-      const before = s.inventory.total(Item.CENOURA); expect(collectItem(s, `crop:${f.x},${Y + 1},${f.z}`).ok).toBe(true);
-      got.add(s.inventory.total(Item.CENOURA) - before); expect(c.age).toBe(0); s.crops.delete(cropKey(f.x, Y + 1, f.z));
+      const before = s.inventory.total(Item.CENOURA); expect(collectItem(s, `crop:${f.x},${Y + 1},${f.z}`).ok).toBe(true); expect([...s.crops.values()].includes(c)).toBe(false);
+      sweep(s); got.add(s.inventory.total(Item.CENOURA) - before);
     }
     expect(Math.min(...got)).toBeGreaterThanOrEqual(2); expect(Math.max(...got)).toBeLessThanOrEqual(5); expect(got.size).toBeGreaterThan(1);
     for (let k = 0; k < 40; k++) {
       s.days = 100 + k; const f = field(s, 12); hold(s, Item.SEMENTE_TRIGO);
       placeFromSlot(s, f.hit, s.selected); const c = s.crops.get(cropKey(f.x, Y + 1, f.z))!; c.age = 7;
-      const t0 = s.inventory.total(Item.TRIGO), s0 = s.inventory.total(Item.SEMENTE_TRIGO); collectItem(s, `crop:${f.x},${Y + 1},${f.z}`);
-      expect(s.inventory.total(Item.TRIGO) - t0).toBe(1); seeds.add(s.inventory.total(Item.SEMENTE_TRIGO) - s0); s.crops.delete(cropKey(f.x, Y + 1, f.z));
+      const t0 = s.inventory.total(Item.TRIGO), s0 = s.inventory.total(Item.SEMENTE_TRIGO); collectItem(s, `crop:${f.x},${Y + 1},${f.z}`); sweep(s);
+      expect(s.inventory.total(Item.TRIGO) - t0).toBe(1); seeds.add(s.inventory.total(Item.SEMENTE_TRIGO) - s0);
     }
     expect(Math.min(...seeds)).toBeGreaterThanOrEqual(1); expect(Math.max(...seeds)).toBeLessThanOrEqual(4);
   });

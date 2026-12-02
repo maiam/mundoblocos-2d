@@ -1,5 +1,10 @@
 # Changelog
 
+## Orvalis v0.241.0 — Colheita da horta solta no chão (02/12/2026)
+- **ADR 0159.** Colher a planta madura da horta agora **tira a planta da terra** e solta o produto e as sementes no chão (opção C, aprovada pelo dono). Antes, o produto ia direto para a mochila e a planta voltava a broto. Plantio de novo exige semente. Junco e noz sem mudança.
+- Testes: `horta`, `beterraba`, `oitoIdades`, `colherImatura` ajustados e `colheitaChao.test.ts` novo. 900 testes passam.
+- Pendente: rendimento de cenoura e batata (Wiki 1–4 × ADR 0129 2–5).
+
 ## Orvalis v0.240.3 — Troca pelo Baú de Carvalho online (29/11/2026)
 - O protocolo passa a aceitar a retirada dos 27 espaços do Baú de Carvalho. A ação na sala continua validando a capacidade do baú. A versão do protocolo segue 10.
 

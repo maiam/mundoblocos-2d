@@ -1,3 +1,4 @@
+import { sweep } from '../dropTestUtil';
 import { describe, expect, it } from 'vitest';
 import { breakOrCollect, collectItem, placeFromSlot } from '../actions';
 import { cropId, cropKey, gardenFrame, gardenSpeciesOf, harvestOf, isFarmland, maxAgeOf, plantableSoil, seedOf, soilKindFor, wildSeedAt, GARDEN_SPECIES } from '../crops';
@@ -56,7 +57,7 @@ describe('horta do Orvalis (ADR 0113)', () => {
       for (let k = 0; k < max + 1; k++) tickCrops(s, 1000, () => 0, near(f.x, f.z));
       expect(c.age).toBe(max); expect(standingCrops(s).find((q) => q.x === f.x)!.frame).toBe(gardenFrame(sp as never, max));
       const out = harvestOf(sp as never, 'umido').item, before = s.inventory.total(out);
-      expect(collectItem(s, id)).toMatchObject({ ok: true }); const got = s.inventory.total(out) - before; expect(c.age).toBe(0);
+      expect(collectItem(s, id)).toMatchObject({ ok: true }); expect([...s.crops.values()].includes(c)).toBe(false); sweep(s); const got = s.inventory.total(out) - before; // a colheita tira a planta; o produto cai no chão e a coleta o recolhe (ADR 0159)
       if (sp === 'trigo') expect(got).toBe(1); else if (sp === 'tomate') expect(got).toBe(2); else { expect(got).toBeGreaterThanOrEqual(2); expect(got).toBeLessThanOrEqual(5); }
     }
   });

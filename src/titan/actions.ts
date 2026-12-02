@@ -70,6 +70,15 @@ function collectCrop(s: TitanSession, id: string): ActionResult {
   const h = harvestOf(crop.species, kind);
   const cell = (Math.imul(crop.x, 73856093) ^ Math.imul(crop.z, 83492791)) | 0, salt = crop.y + s.days * 1009 + Math.floor(s.time * 1000);
   const count = h.countMax ? h.count + Math.floor(hash2(s.seed, cell, salt + 77) * (h.countMax - h.count + 1)) : h.count; // cenoura e batata: 2–5 (Wiki, ADR 0129)
+  if (isGarden(crop.species)) { // colheita da horta (ADR 0159, opção C aprovada): a planta é removida e o produto e as sementes caem no chão, como a quebra de um bloco
+    const key = `${crop.x},${crop.y},${crop.z}:s${s.days}:${Math.floor(s.time * 1000)}`;
+    s.crops.delete(cropKey(crop.x, crop.y, crop.z));
+    restDrop(s, `colheita:${key}`, h.item, crop.x, crop.y, crop.z, count);
+    let extraN = 0;
+    if (h.extra) { extraN = h.extra.min + Math.floor(hash2(s.seed, cell, salt) * (h.extra.max - h.extra.min + 1)); restDrop(s, `colheita-semente:${key}`, h.extra.item, crop.x, crop.y, crop.z, extraN); }
+    s.metaRev++;
+    return { ok: true, msg: `${count} ${h.label}${extraN ? ` e ${extraN} ${extraN > 1 ? 'sementes' : 'semente'}` : ''} no chão` };
+  }
   if (!s.inventory.canAdd(h.item, count)) return FULL;
   s.inventory.add(h.item, count);
   crop.age = h.backTo;
