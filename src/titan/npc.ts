@@ -3,6 +3,8 @@ import { faunaYaw, rayAabb, type AabbBox } from './fauna';
 import { newBody, stepBody, type Body } from './physics';
 import type { GrunhoPose } from './grunho';
 import type { TitanVolume } from './volume';
+import { Inventory, type InventoryData } from './inventory';
+import { Item } from './items';
 
 /**
  * NPCs do Orvalis (ADR 0152): gente da aldeia que **não luta nem sofre dano** e fala quando se toca nela. O primeiro é o **Bento Barrodoce**, anão fazendeiro da Aldeia da Costa (sala 102).
@@ -25,6 +27,8 @@ export interface NpcDef {
   lines: readonly string[];
   /** Falas da conversa do meio-dia com o outro NPC (ADR 0155), uma por vez, em sequência. */
   chatter: readonly string[];
+  /** O que a bolsa tem quando o NPC nasce (ADR 0160, Fase 2; valores provisórios, a calibrar): o suficiente para começar o ciclo. */
+  kit: ReadonlyArray<readonly [item: number, count: number]>;
 }
 
 export const NPCS: Readonly<Record<string, NpcDef>> = {
@@ -38,6 +42,7 @@ export const NPCS: Readonly<Record<string, NpcDef>> = {
       'Minha Amélia diz que as abóboras-reis rendam a melhor sopa. Que traição!',
       'Quem planta com paciência colhe com reverência. Vossa Majestade, a Batata, agradece.',
     ],
+    kit: [[Item.SEMENTE_TRIGO, 6], [Item.CENOURA, 6], [Item.BATATA, 6], [Item.SEMENTE_BETERRABA, 6]], // 6 de cada para plantar (ADR 0160, provisório)
     chatter: ['Amélia, a abóbora Rei Gregório será coroada amanhã. Já ensaiei o discurso!', 'O trigo está tão dourado hoje que merece título de duque.', 'Sopa de rei? Só depois da cerimônia, minha querida.'],
   },
   amelia: {
@@ -50,6 +55,7 @@ export const NPCS: Readonly<Record<string, NpcDef>> = {
       'O Bento diz que a colheita é uma coroação. Eu digo que é segunda-feira.',
       'Se sobrar ração, deixe no cocho. Galinha agradecida bota o dobro.',
     ],
+    kit: [[Item.TRIGO, 4], [Item.CENOURA, 2], [Item.BATATA, 2], [Item.SEMENTE_TRIGO, 4]], // comida para a primeira rodada dos cercados (ADR 0160, provisório)
     chatter: ['Bento, rei de abóbora não paga imposto, mas rende uma sopa e tanto.', 'As galinhas já comeram duas vezes e ainda pedem mais.', 'Se for coroar mais um legume, avisa antes: eu quero o cetro de colher.'],
   },
 };
@@ -100,6 +106,8 @@ export interface Npc {
   prevPhase: NpcPhase;
   /** A porta que ele mesmo abriu (fecha atrás de si). */
   doorOpen: boolean;
+  /** A bolsa, a mesma `Inventory` do jogador (9 + 27 espaços; ADR 0160, Fase 2). Só o servidor a conhece; vai no arquivo da sala (`npcBagsToData`). */
+  bag: Inventory;
 }
 
 /** Quem está por perto e o que o mundo oferece a um passo do NPC: a hora do dia, os jogadores e como abrir ou fechar uma porta. */
@@ -131,9 +139,24 @@ export function newNpc(sp: NpcSpec, seed: number, frac?: number): Npc {
   const def = NPCS[sp.def];
   if (!def) throw new Error(`NPC desconhecido: ${sp.def}`);
   const first = sp.route[0];
-  const n: Npc = { id: sp.id, def, body: newBody(sp.x, sp.y, sp.z), yaw: first ? faunaYaw(first.faceX - sp.x, first.faceZ - sp.z) : 0, phase: 'walk', t: 0, route: sp.route, stop: 0, stuck: 0, clock: 0, seed: Math.floor(hash2(seed, sp.id.length * 131 + sp.id.charCodeAt(0), 61) * 4294967296), mode: 'work', at: sp.workVia ?? '', path: [], workVia: sp.workVia, graph: sp.graph, meet: sp.meet, home: sp.home, prevPhase: 'walk', doorOpen: false };
+  const n: Npc = { id: sp.id, def, body: newBody(sp.x, sp.y, sp.z), yaw: first ? faunaYaw(first.faceX - sp.x, first.faceZ - sp.z) : 0, phase: 'walk', t: 0, route: sp.route, stop: 0, stuck: 0, clock: 0, seed: Math.floor(hash2(seed, sp.id.length * 131 + sp.id.charCodeAt(0), 61) * 4294967296), mode: 'work', at: sp.workVia ?? '', path: [], workVia: sp.workVia, graph: sp.graph, meet: sp.meet, home: sp.home, prevPhase: 'walk', doorOpen: false, bag: kitBag(def) };
   if (frac !== undefined && sp.home && npcBlock(frac) === 'sleep') lieDown(n); // a partida abre de madrugada: já dormindo
   return n;
+}
+
+/** A bolsa de um NPC recém-nascido: o `kit` da definição. */
+export function kitBag(def: NpcDef): Inventory {
+  const bag = Inventory.starting();
+  for (const [item, count] of def.kit) bag.add(item, count);
+  return bag;
+}
+/** As bolsas para o arquivo da sala: `id` do NPC → inventário gravado (NPC sem nada na bolsa também entra: vazio é um estado). */
+export const npcBagsToData = (list: readonly Npc[]): Record<string, InventoryData> => Object.fromEntries(list.map((n) => [n.id, n.bag.toData()]));
+/** Aplica as bolsas gravadas aos NPCs da sala; id desconhecido é ignorado e o conteúdo passa pela validação de `Inventory.fromData` (item desconhecido ou contagem fora do limite vira vazio). NPC sem registro fica com o `kit`. */
+export function npcBagsFromData(list: readonly Npc[], data: unknown): void {
+  if (!data || typeof data !== 'object') return;
+  const rec = data as Record<string, unknown>;
+  for (const n of list) if (Object.prototype.hasOwnProperty.call(rec, n.id)) n.bag = Inventory.fromData(rec[n.id]);
 }
 
 export const newNpcsFromSpecs = (specs: readonly NpcSpec[], seed: number, frac?: number): Npc[] => specs.map((sp) => newNpc(sp, seed, frac));

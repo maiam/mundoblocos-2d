@@ -2,7 +2,7 @@ import { dismountBoat, mountBoat, breakOrCollect, chestAt, chestMoveIn, chestTak
 import { ATTACK_REACH, ATTACK_COOLDOWN_S, attackCreature, attackFauna, attackGrunho, tickRespawn } from '../../titan/combat';
 import { type Fauna, stepFauna, tickBreeding } from '../../titan/fauna';
 import { grunhoAlive, grunhoNearBed, stepGrunho, type Grunho } from '../../titan/grunho';
-import { stepNpc, type Npc } from '../../titan/npc';
+import { npcBagsFromData, npcBagsToData, stepNpc, type Npc } from '../../titan/npc';
 import { isBrazier, isCraftingTable, isFurnace, isDoor, isDoorOpen } from '../../titan/voxel';
 import { feedFaunaFromSlot } from '../../titan/faunaFeed';
 import { chestToData } from '../../titan/chest';
@@ -16,7 +16,7 @@ import { CostaGenerator, COSTA_GENERATOR_VERSION, OrvalisGenerator, orvalisGener
 import { stepCoral } from '../../titan/coral';
 import type { VoxelWorld } from '../../titan/terrain';
 import { craft, CRAFT_MESSAGES, recipeById, type Station } from '../../titan/recipes';
-import { Inventory } from '../../titan/inventory';
+import { Inventory, type InventoryData } from '../../titan/inventory';
 import { EYE_HEIGHT, newBody } from '../../titan/physics';
 import type { ChunkRecord, TitanHeader } from '../../titan/save';
 import { fresh, generatorFor, headerOf, isRaining, resume, tickCrops, tickFurnaces, tickRegrow, tickWeather, type TitanSession } from '../../titan/session';
@@ -49,7 +49,7 @@ export const TITAN_STRIKE_REACH = ATTACK_REACH + 2;
 
 interface Player { id: number; name: string; view: TitanSession; moved: boolean; /** Última vez (relógio da sala) que golpeou um animal. */ struckAt: number; /** Cama onde deitou esperando a noite passar (`null` = acordado). */ bed: { x: number; y: number; z: number } | null; /** Última mensagem `boat` de quem pilota (relógio da sala), para conferir a velocidade. */ lastBoatAt: number }
 interface SavedPlayer { x: number; y: number; z: number; yaw: number; pitch: number; sel: number; bag: unknown; vitals: VitalsData; spawn: { x: number; y: number; z: number } | null; known: string[] }
-export interface TitanRoomSnapshot { v: number; header: TitanHeader; chunks: ChunkRecord[]; players: Record<string, SavedPlayer>; /** 1 = a fauna do cabeçalho é a da sala (ADR 0138, entrega B); ausente = arquivo antigo, a fauna volta à da seed. */ fauna?: 1 }
+export interface TitanRoomSnapshot { v: number; header: TitanHeader; chunks: ChunkRecord[]; players: Record<string, SavedPlayer>; /** 1 = a fauna do cabeçalho é a da sala (ADR 0138, entrega B); ausente = arquivo antigo, a fauna volta à da seed. */ fauna?: 1; /** Bolsas dos NPCs por `id` (ADR 0160, Fase 2); ausente = arquivo antigo, cada NPC volta ao `kit`. */ npcBags?: Record<string, InventoryData> }
 
 /**
  * Visão de um jogador: herda o mundo da sessão da sala e tem corpo, bolsa, vida, seleção, ponto de retorno e receitas próprios. Os contadores que as ações incrementam (`time`, `days`,
@@ -472,7 +472,7 @@ export class TitanRoom {
   snapshot(): TitanRoomSnapshot {
     this.dirty = false;
     for (const p of this.players.values()) this.keep(p);
-    return { v: TITAN_SNAPSHOT_VERSION, fauna: 1, header: headerOf(this.world), chunks: this.world.volume.dirtyChunks().map(({ cx, cz, edits }) => ({ cx, cz, edits })), players: Object.fromEntries(this.saved) };
+    return { v: TITAN_SNAPSHOT_VERSION, fauna: 1, header: headerOf(this.world), chunks: this.world.volume.dirtyChunks().map(({ cx, cz, edits }) => ({ cx, cz, edits })), players: Object.fromEntries(this.saved), ...(this.world.npcs.length ? { npcBags: npcBagsToData(this.world.npcs) } : {}) };
   }
 
   /** Restaura uma sala vazia a partir de um `snapshot`; devolve `false` (sem mudar nada) se a seed ou o gerador não batem. */
@@ -484,6 +484,7 @@ export class TitanRoom {
     if (!gen) return false;
     this.world = resume(gen, { header: snap.header, chunks: snap.chunks });
     if (this.kind === 'orvalis' && !snap.fauna) this.world.fauna = fresh(gen).fauna; // arquivo da entrega A (sem fauna da sala): a fauna volta à da seed
+    npcBagsFromData(this.world.npcs, snap.npcBags); // as bolsas dos NPCs (ADR 0160, Fase 2)
     this.saved.clear();
     for (const [k, v] of Object.entries(snap.players ?? {})) this.saved.set(k, v);
     this.pending = [];

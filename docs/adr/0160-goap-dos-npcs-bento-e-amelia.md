@@ -23,5 +23,11 @@
 4. **Amélia:** fatos, ações e execução (comida do baú, alimentar), Costa v106 com 2 de cada e sementes da galinha.
 5. **Acabamento:** objeto na mão, depuração (`?goap=1`), calibragem e aceite no navegador.
 
+## Adendo — Fase 2 (06/12/2026, v0.243.0): a bolsa dos NPCs
+- `Npc.bag` é uma `Inventory` (9 + 27 espaços, a do jogador), criada com o **`kit`** da `NpcDef` (provisório, a calibrar): o Bento nasce com 6 sementes de trigo, 6 cenouras, 6 batatas e 6 sementes de beterraba; a Amélia, com 4 trigos, 2 cenouras, 2 batatas e 4 sementes de trigo.
+- **Arquivo da sala:** `TitanRoomSnapshot.npcBags` (`id` do NPC → `InventoryData`), campo **opcional** (`npcBagsToData`/`npcBagsFromData` em `titan/npc.ts`); `restore` aplica depois de `resume`. Arquivo antigo, sem o campo, devolve o kit; id desconhecido é ignorado e o conteúdo passa pela validação de `Inventory.fromData`. **Sem versão nova do arquivo** (o campo opcional basta, como manda o CLAUDE.md; corrige o item 4 acima). O servidor grava o arquivo como a sala o entrega, mas **precisa do pacote novo** para gravar o campo.
+- **Rede:** nada muda (protocolo 11; a bolsa não vai nas mensagens `npcs`). Nada no jogo muda para o jogador: ninguém usa a bolsa ainda (Fases 3 e 4).
+- A partida individual não tem NPCs (só a sala 102): sem save local.
+
 ## Consequências
 Fase 1 não muda mapa, save, protocolo nem servidor. **Pendentes:** confirmar na Wiki se o fazendeiro replanta; decidir o que fazer com o excedente além do baú (venda, compostagem); o comércio segue fora de escopo.
