@@ -226,35 +226,44 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   const hbMenu = el('button', 'titan-btn titan-hbmenu', ui, '☰'); // abre a tela direto; fica à direita da hotbar, fora dos nove espaços
   hbMenu.type = 'button';
   hbMenu.setAttribute('aria-label', 'Bolsa e receitas');
-  const panel = el('div', 'titan-panel', ui);
+  const panel = el('div', 'titan-panel', ui); // tela cheia (ADR 0162): Inventário à esquerda, bloco em uso à direita; o livro de receitas é a segunda tela
   panel.hidden = true;
-  const top = el('div', 'titan-bagtop', panel);
-  const cats = el('nav', 'titan-cats', top);
-  type Cat = 'todas' | Group | 'bag';
-  const catDefs: Array<[Cat, string]> = [['todas', 'Todas'], ['construcao', GROUP_NAMES.construcao], ['utilidades', GROUP_NAMES.utilidades], ['materiais', GROUP_NAMES.materiais], ['ferramentas', GROUP_NAMES.ferramentas], ['bag', 'Bolsa']];
+  const phead = el('header', 'titan-phead', panel);
+  const lTitle = el('b', 'titan-ptitle', phead, 'Inventário');
+  const rTitle = el('b', 'titan-ptitle titan-ptitle-r', phead, 'Fabricação');
+  const bookBtn = el('button', 'titan-btn titan-bookbtn', phead, 'Receitas');
+  bookBtn.type = 'button';
+  const closeBtn = el('button', 'titan-btn titan-x', phead, '✕');
+  closeBtn.type = 'button'; closeBtn.setAttribute('aria-label', 'Fechar');
+  const invView = el('div', 'titan-invview', panel);
+  const invCol = el('div', 'titan-invcol', invView);
+  const invGrid = el('div', 'titan-invgrid', invCol); // 36 espaços em 6 × 6: os 9 primeiros são a hotbar
+  const panelHot = Array.from({ length: HOTBAR }, (_, i) => mkSlot(invGrid, i, String(i + 1)));
+  const bagSlots = Array.from({ length: SLOTS - HOTBAR }, (_, i) => mkSlot(invGrid, HOTBAR + i));
+  const right = el('aside', 'titan-right', invView); // o bloco em uso: bancada 3 × 3, braseiro, fornalha ou baú
+  // livro de receitas (segunda tela): grupos | receitas | detalhe da receita
+  const bookView = el('div', 'titan-bookview', panel);
+  bookView.hidden = true;
+  const cats = el('nav', 'titan-cats', bookView);
+  type Cat = 'todas' | Group;
+  const catDefs: Array<[Cat, string]> = [['todas', 'Todas'], ['construcao', GROUP_NAMES.construcao], ['utilidades', GROUP_NAMES.utilidades], ['materiais', GROUP_NAMES.materiais], ['ferramentas', GROUP_NAMES.ferramentas]];
   const catBtns = new Map<Cat, HTMLButtonElement>();
   for (const [id, name] of catDefs) { const b = el('button', 'titan-cat', cats, name); b.type = 'button'; catBtns.set(id, b); b.addEventListener('click', () => { cat = id; sel = null; refresh(); }); }
-  const center = el('section', 'titan-center', top);
+  const center = el('section', 'titan-center', bookView);
   const tools = el('div', 'titan-tools', center);
   const searchBox = el('input', 'titan-search', tools);
   searchBox.type = 'search'; searchBox.placeholder = 'Buscar'; searchBox.setAttribute('aria-label', 'Buscar receita'); searchBox.autocomplete = 'off';
   const onlyBtn = el('button', 'titan-btn titan-only', tools, 'Só fabricáveis');
   onlyBtn.type = 'button';
   const rgrid = el('div', 'titan-rgrid', center);
-  const bagGrid = el('div', 'titan-bag', center); // grupo "Bolsa": os 27 espaços (3 × 9)
-  const bagSlots = Array.from({ length: SLOTS - HOTBAR }, (_, i) => mkSlot(bagGrid, HOTBAR + i));
-  const right = el('aside', 'titan-right', top);
-  const rhead = el('div', 'titan-rhead', right);
-  el('small', 'th', rhead, 'Fabricação');
-  const closeBtn = el('button', 'titan-btn titan-x', rhead, '✕');
-  closeBtn.type = 'button'; closeBtn.setAttribute('aria-label', 'Fechar');
-  const detail = el('div', 'titan-detail', right); // receita escolhida: ingredientes na grade e o item final
+  const bookRight = el('aside', 'titan-right', bookView);
+  const detail = el('div', 'titan-detail', bookRight); // receita escolhida: ingredientes na grade e o item final
   // grupo "Bolsa": os 27 espaços + a grade 3 × 3 de montagem, a **única** grade (ADR 0050); a Mesa de Trabalho só é exigida por algumas receitas, na hora de retirar a saída
   const benchBox = el('div', 'titan-detail titan-manual titan-bench', right);
   el('small', '', benchBox, 'Montar 3 × 3');
   const benchGrid = el('div', 'titan-benchgrid', benchBox);
   const benchSlots = Array.from({ length: BENCH_SLOTS }, (_, i) => mkSlot(benchGrid, BENCH_START + i));
-  el('span', 'arrow', benchBox, '↓');
+  el('span', 'arrow', benchBox, '→');
   const benchOut = mkSlot(benchBox, BENCH_OUT);
   benchOut.classList.add('out');
   // painel do Braseiro (ADR 0068): entrada, combustível e saída guardados no bloco; fogo e cozimento correm com a tela fechada
@@ -292,13 +301,24 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   let stationAt: { x: number; y: number; z: number; kind: 'workbench' | 'brazier' | 'furnace' | 'chest' } | null = null;
   let bagOpen = false;
   let sel: number | null = null; // espaço escolhido para mover (destaque azul-gelo)
-  let cat: Cat = 'todas', query = '', onlyOk = false, selRecipe: string | null = null;
+  let bookOpen = false, cat: Cat = 'todas', query = '', onlyOk = false, selRecipe: string | null = null;
   const norm = (t: string): string => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   searchBox.addEventListener('input', () => { query = norm(searchBox.value.trim()); refresh(); });
   onlyBtn.addEventListener('click', () => { onlyOk = !onlyOk; refresh(); });
   /** Contexto de fabricação: a bolsa pessoal (`null`) ou a Mesa de Trabalho em uso. Muda na hora que a mesa sai do alcance ou some. */
   const ctxStation = (): Station | null => (stationAt && stationAt.kind !== 'chest' ? stationAt.kind : null); // o baú não fabrica: conta como a bolsa pessoal
   const stationName = (k: Station | 'chest' | null): string => (k === 'brazier' ? 'Braseiro de Rocha aceso' : k === 'furnace' ? 'Fornalha' : k === 'chest' ? 'Baú' : 'Mesa de Trabalho');
+
+  /** Tamanho do espaço e escala inteira do ícone na tela cheia (ADR 0162): a maior grade 6 × 6 (esq.) + 6 colunas (dir.) que cabe na área livre; ícone em 1×, 2× ou 3× (nunca fração). */
+  function layoutPanel(): void {
+    if (panel.hidden || invView.hidden) return;
+    const W = invView.clientWidth, H = invView.clientHeight, g = 4, gap = 28;
+    if (W <= 0 || H <= 0) return;
+    const ps = Math.max(36, Math.floor(Math.min((H - 5 * g) / 6, (W - gap - 10 * g) / 12)));
+    const n = Math.max(1, Math.min(4, Math.floor((ps * 0.78) / 32)));
+    panel.style.setProperty('--ps', `${ps}px`);
+    panel.style.setProperty('--pic', `${n * 32}px`);
+  }
 
   /** Redesenha todos os espaços e o livro de receitas a partir do inventário (barato: 36 espaços e 4 receitas). */
   function refresh(): void {
@@ -321,13 +341,13 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       b.dataset.sel = String(sel === i);
     };
     hotSlots.forEach((b, i) => { draw(b, i); b.setAttribute('aria-pressed', String(i === session.selected)); });
+    panelHot.forEach((b, i) => { draw(b, i); b.setAttribute('aria-pressed', String(i === session.selected)); });
     bagSlots.forEach((b, i) => draw(b, HOTBAR + i));
     benchSlots.forEach((b, i) => draw(b, BENCH_START + i));
     const chestNow = stationAt?.kind === 'chest' ? chestAt(session, stationAt.x, stationAt.y, stationAt.z) : null;
     chestTitle.textContent = stationAt?.kind === 'chest' && isOrvalisChest(session.volume.get(stationAt.x, stationAt.y, stationAt.z)) ? 'Baú de Carvalho' : 'Baú de Rocha e Junco'; // o título segue o baú (ADR 0158)
-    const chestLen = chestNow ? chestNow.length : CHEST_SLOTS; // 18 (Titã, 6 colunas) ou 27 (Orvalis, 9 colunas; ADR 0158)
-    chestGrid.style.gridTemplateColumns = `repeat(${chestLen > CHEST_SLOTS ? 9 : 6}, minmax(0, 1fr))`;
-    chestSlots.forEach((b, i) => { b.hidden = i >= chestLen; draw(b, -1 - i, chestNow && i < chestLen ? chestNow[i] : null); }); // índices negativos: nunca coincidem com a pilha escolhida (`sel`)
+    const chestLen = chestNow ? chestNow.length : CHEST_SLOTS; // 18 (Titã) ou 27 (Orvalis; ADR 0158), sempre em 6 colunas (ADR 0162)
+        chestSlots.forEach((b, i) => { b.hidden = i >= chestLen; draw(b, -1 - i, chestNow && i < chestLen ? chestNow[i] : null); }); // índices negativos: nunca coincidem com a pilha escolhida (`sel`)
     const brec = inv.benchRecipe();
     const needStation = !!brec && !stationMet(brec, ctxStation()); // receita da Mesa (ou do Braseiro) montada fora dela: a saída fica bloqueada
     const br = brec && !needStation ? { ...brec.result } : null;
@@ -347,7 +367,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     return RECIPES.filter((r) => (r.world ?? 'titan') === session.volume.gen.world) // cada mundo mostra só as suas receitas (ADR 0107)
       .filter((r) => r.station !== 'brazier' && r.station !== 'furnace') // as do braseiro e as da fornalha ficam no painel deles (entrada → saída), não em cartões
       .filter((r) => (r.station === 'brazier' ? session.known.has('braseiro') || at === 'brazier' : r.station === 'workbench' ? session.known.has('bancada') || at === 'workbench' : session.known.has('mesa')))
-      .filter((r) => cat === 'todas' || cat === 'bag' || r.group === cat)
+      .filter((r) => cat === 'todas' || r.group === cat)
       .filter((r) => !query || norm(r.name).includes(query))
       .filter((r) => !onlyOk || blockedReason(inv, r, at) === null);
   }
@@ -355,21 +375,22 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
 
   function drawBook(): void {
     const at = ctxStation();
-    if (stationAt?.kind === 'brazier' || stationAt?.kind === 'furnace' || stationAt?.kind === 'chest') cat = 'bag'; // no braseiro e no baú a mochila fica à vista para mover as pilhas
+    const furn = stationAt?.kind === 'brazier' || stationAt?.kind === 'furnace';
+    const chest = stationAt?.kind === 'chest';
+    if (furn || chest) bookOpen = false; // no braseiro, na fornalha e no baú o livro não abre: a bolsa fica à vista para mover as pilhas
+    invView.hidden = bookOpen; bookView.hidden = !bookOpen;
+    bookBtn.hidden = furn || chest;
+    bookBtn.textContent = bookOpen ? 'Inventário' : 'Receitas';
+    lTitle.textContent = bookOpen ? 'Receitas' : 'Inventário';
+    rTitle.hidden = bookOpen;
+    rTitle.textContent = chest ? chestTitle.textContent : stationAt?.kind === 'furnace' ? 'Fornalha' : furn ? 'Braseiro de Rocha' : 'Fabricação';
+    benchBox.hidden = furn || chest; // a grade 3 × 3 de montagem (no braseiro e no baú, o painel deles)
+    furnaceBox.hidden = !furn;
+    chestBox.hidden = !chest;
+    if (!bookOpen) { layoutPanel(); return; } // as grades são espaços fixos (já desenhados em `refresh`)
     for (const [id, b] of catBtns) b.classList.toggle('on', id === cat);
     onlyBtn.classList.toggle('on', onlyOk);
     onlyBtn.setAttribute('aria-pressed', String(onlyOk));
-    const slots = cat === 'bag';
-    tools.hidden = rgrid.hidden = slots;
-    bagGrid.hidden = !slots; // "Bolsa": os 27 espaços para mover os itens
-    const furn = stationAt?.kind === 'brazier' || stationAt?.kind === 'furnace';
-    const chest = stationAt?.kind === 'chest';
-    benchBox.hidden = !slots || furn || chest; // e a grade 3 × 3 de montagem (no braseiro e no baú, o painel deles)
-    furnaceBox.hidden = !(slots && furn);
-    chestBox.hidden = !(slots && chest);
-    top.classList.toggle('furn', !!(slots && (furn || chest))); // o braseiro ganha uma coluna mais larga (a bolsa quebra em menos colunas)
-    detail.hidden = slots;
-    if (slots) return; // nesse grupo as grades são slots fixos (já desenhados acima)
     // centro: grade de receitas (ícone do resultado; ×N no canto; selo quando bloqueada)
     rgrid.textContent = '';
     const list = visibleRecipes();
@@ -578,7 +599,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   }
   function tapSlot(i: number): void {
     if (i === BENCH_OUT) { takeBench(); return; }
-    if (!bagOpen || cat !== 'bag') { if (i < HOTBAR) { if (i === session.selected && !bagOpen && foodOf(inv.get(i)?.item ?? 0)) eatSelected(); else select(i); } return; } // tocar de novo no espaço de comida escolhido: come // só em "Bolsa" os toques movem itens
+    if (!bagOpen || bookOpen) { if (i < HOTBAR) { if (i === session.selected && !bagOpen && foodOf(inv.get(i)?.item ?? 0)) eatSelected(); else select(i); } return; } // tocar de novo no espaço de comida escolhido: come // só em "Bolsa" os toques movem itens
     if (sel === null) { if (inv.get(i)) sel = i; }
     else if (sel === i) sel = null;
     else {
@@ -611,6 +632,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   function toggleBag(open: boolean): void {
     if (open === bagOpen) return;
     bagOpen = open;
+    bookOpen = false;
     panel.hidden = !open;
     document.body.classList.toggle('titan-bag-open', open); // com a bolsa aberta, toques e gestos ficam na interface (o toque do mundo some)
     sel = null;
@@ -629,6 +651,8 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   }
   const toggleFromMenu = (): void => { if (bagOpen) toggleBag(false); else { stationAt = null; toggleBag(true); } };
   closeBtn.addEventListener('click', () => toggleBag(false));
+  bookBtn.addEventListener('click', () => { bookOpen = !bookOpen; sel = null; refresh(); });
+  window.addEventListener('resize', () => { if (bagOpen) layoutPanel(); });
   hbMenu.addEventListener('click', toggleFromMenu);
   const menu = el('div', 'titan-menu', ui);
   let autoEdit = false;
@@ -1315,5 +1339,5 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   };
   requestAnimationFrame(frame);
 
-  if (import.meta.env.DEV) (window as unknown as { __titan: unknown }).__titan = { client, session, view, vol, storage, saveNow, begin, toggleBag, refresh, perf, gesture, get target() { return target; } };
+  if (import.meta.env.DEV) (window as unknown as { __titan: unknown }).__titan = { client, session, view, vol, storage, saveNow, begin, toggleBag, refresh, perf, openStationDev: (x: number, y: number, z: number, kind: 'workbench' | 'brazier' | 'furnace' | 'chest') => { stationAt = { x, y, z, kind }; toggleBag(true); }, gesture, get target() { return target; } };
 }

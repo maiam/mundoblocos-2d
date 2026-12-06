@@ -1,5 +1,7 @@
 # Changelog
 
+## Orvalis v0.253.0 — Bolsa, baú e estações em tela cheia (06/12/2026)
+- **ADR 0162 (interface, pedido do dono com referência).** Bolsa, bancada 3 × 3, Baú (18 e 27 espaços, agora em 6 colunas), Braseiro e Fornalha abrem em **tela cheia**: Inventário 6 × 6 (hotbar nos 9 primeiros) à esquerda, bloco em uso à direita, título de cada lado e ✕ no canto. O espaço é medido pela tela (`layoutPanel`: 47 px a 360 de altura, 98 px a 720, 151 px a 1080) e o ícone cresce só em escala inteira (32/64/96 px). O livro de receitas virou segunda tela (botão Receitas); o grupo "Bolsa" saiu. `titan.css` perdeu blocos duplicados. Sem mudança de regra, save, rede nem servidor.
 ## Orvalis v0.252.1 — CLAUDE.md: pontuação (06/12/2026)
 - **Só documentação.** `;` que faltava entre "alimenta pares" e "nós `Cm`/`Cn`/`Co`" no bullet do GOAP. Sem código, save, rede nem servidor (pacote não muda).
 
