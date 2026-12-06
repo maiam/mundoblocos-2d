@@ -84,6 +84,12 @@ function collectCrop(s: TitanSession, id: string): ActionResult {
 }
 
 /** A célula de cima do bloco apontado está livre para uma planta (ar, sem item, planta ou pilha solta)? */
+/** A comida na mão que também é semente (cenoura, batata, tomate e a noz) se planta quando o toque cai em terra de cultivo livre; senão o toque come (ADR 0144). */
+export function canPlantHeld(s: TitanSession, hit: Hit, item: number): boolean {
+  const garden = gardenSpeciesOf(item);
+  return !!garden && hit.ny === 1 && !hit.item && plantableSoil(garden, s.volume.get(hit.x, hit.y, hit.z)) && plantSpotFree(s, hit);
+}
+
 function plantSpotFree(s: TitanSession, hit: Hit): boolean {
   const x = hit.x, y = hit.y + 1, z = hit.z;
   const busy = s.items.at(x, y, z) || [...s.drops.values()].some((d) => d.x === x && d.y === y && d.z === z);

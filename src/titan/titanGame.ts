@@ -5,7 +5,7 @@ import { seedFromString } from '../world/random';
 import { COOK_TIME_S, type FurnaceSlot, prepsLeft } from './furnace';
 import { tickFurnaces } from './session';
 import { durabilityHue, durabilityRatio, maxDurability } from './wear';
-import { canPlantNut, useDoor, chestAt, chestMoveIn, chestTakeOut, useBed, furnaceAt, furnaceMoveIn, furnaceTakeOut, breakOrCollect, collectNearby, dieAndRespawn, eatFromSlot, placeFromSlot } from './actions';
+import { canPlantHeld, canPlantNut, useDoor, chestAt, chestMoveIn, chestTakeOut, useBed, furnaceAt, furnaceMoveIn, furnaceTakeOut, breakOrCollect, collectNearby, dieAndRespawn, eatFromSlot, placeFromSlot } from './actions';
 import { eyesSubmerged } from './underwater';
 import { creatureAim, farejadorPose, KINDS, stepFarejador } from './creature';
 import { ATTACK_COOLDOWN_S, ATTACK_REACH, attackCreature, attackFauna, attackGrunho, tickRespawn } from './combat';
@@ -1034,12 +1034,13 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       if (t.kind === 'block' && isOpenable(vol.get(t.x, t.y, t.z)) && benchAimed()) { openStation(); return { ok: true }; } // tocar/clicar na porta (ao alcance) abre ou fecha, com qualquer coisa na mão (ADR 0102)
       if (fingerMode() && t.kind === 'block' && benchAimed()) { openStation(); return { ok: true }; } // no toque, tocar na Mesa ou no Braseiro (ao alcance) abre a estação
       const held = session.inventory.get(session.selected); // antes de gastar a unidade: o som depende do que foi posto
-      if (client && !(held && foodOf(held.item))) { // na sala a ação vai ao servidor e só vale com a resposta dele (ADR 0104)
+      const plantsHeld = !!held && t.kind === 'block' && (canPlantHeld(session, t, held.item) || (held.item === Item.NOZ && canPlantNut(session, t))); // comida que também é semente e tem onde plantar: planta, não come
+      if (client && !(held && foodOf(held.item) && !plantsHeld)) { // na sala a ação vai ao servidor e só vale com a resposta dele (ADR 0104)
         const b0 = held ? blockOfItem(held.item) : null, bucket = !!held && isBucket(held.item), bucketEmpty = held?.item === Item.BALDE;
         void client.place(wireHit(t), session.selected).then((r) => { if (r.msg) notice(r.msg); if (!r.ok) return; if (held && (held.item === Item.VARA_PESCA || isBoatItem(held.item))) gameAudio.playWaterPour(); else if (bucket) { if (bucketEmpty) gameAudio.playWaterScoop(); else gameAudio.playWaterPour(); } else if (b0 === T.LANTERN) gameAudio.playLanternPlace(); else gameAudio.playBlockPlace(surfaceOf(b0 ?? undefined) ?? 'rock'); refresh(); });
         return { ok: true };
       }
-      if (held && foodOf(held.item) && !(held.item === Item.NOZ && t.kind === 'block' && canPlantNut(session, t))) { eatSelected(); return { ok: true }; } // comida na mão: o toque no mundo também come (a noz, só se não houver onde plantá-la)
+      if (held && foodOf(held.item) && !plantsHeld) { eatSelected(); return { ok: true }; } // comida na mão: o toque no mundo também come (a noz, só se não houver onde plantá-la)
       const r = placeFromSlot(session, t, session.selected);
       if (r.msg) notice(r.msg);
       if (r.ok) {
