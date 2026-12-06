@@ -2,7 +2,7 @@ import { chestAt } from './actions';
 import { BREED_FOOD, feedFauna, type Fauna, type FaunaKind, faunaYaw } from './fauna';
 import { chooseGoal, newMind, type Facts, type GoapAction, type Goal } from './goap';
 import { SLOTS } from './inventory';
-import { graphPath, WALK_REF, type FarmAct, type FeedSpec, type Npc } from './npc';
+import { FEED_CYCLE_S, graphPath, WALK_REF, type FarmAct, type FeedSpec, type Npc } from './npc';
 import { stepBody } from './physics';
 import type { TitanSession } from './session';
 
@@ -12,7 +12,7 @@ import type { TitanSession } from './session';
  * concluída (horizonte recuado), como o Bento; executa pelas regras do jogador (`feedFauna`) a partir de pontos de arremesso fora da cerca; o nascimento é da sala (`tickBreeding`).
  */
 export const FEED_SPECIES: readonly FaunaKind[] = ['galinha', 'porco', 'vaca', 'ovelha'];
-const REACH_WORK = 1.3, IDLE_S = 3, MAX_WALK_S = 45, TAKE = 6;
+const REACH_WORK = FEED_CYCLE_S, IDLE_S = 3, MAX_WALK_S = 45, TAKE = 6;
 const inBox = (b: readonly [number, number, number, number], x: number, z: number, pad = 0.5): boolean => x >= b[0] - pad && x <= b[2] + 1 + pad && z >= b[1] - pad && z <= b[3] + 1 + pad;
 const foodTotal = (src: { total(item: number): number }, kind: FaunaKind): number => BREED_FOOD[kind].reduce((n, item) => n + src.total(item), 0);
 
@@ -110,7 +110,7 @@ export function stepFeed(w: TitanSession, n: Npc, dt: number, touch: () => void)
   if (a.kind === 'pegar') { // ao baú pelas trilhas, pega e volta ao cercado
     if (a.phase === 'ir') {
       if (n.at !== feed.chest.node) { if (!pathTo(n, feed.chest.node)) { run.act = null; run.idle = IDLE_S; return null; } return idle(w, n, dt); }
-      a.phase = 'fazer'; a.t = 0;
+      a.phase = 'fazer'; a.t = 0; n.t = 0;
     }
     if (a.phase === 'fazer') {
       n.phase = 'work'; a.t += dt;

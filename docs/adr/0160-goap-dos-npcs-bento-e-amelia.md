@@ -41,5 +41,11 @@
 - **Wiki (ADR 0116):** galinha = sementes de trigo, beterraba, abóbora e melancia (`BREED_FOOD`); vaca/ovelha trigo; porco cenoura/batata/beterraba. A sobra das sementes da lavoura do Bento chega à galinha pelo baú.
 - **Limites:** o rebanho de partida do mapa (galinhas 3, porcos 2, vacas 2, ovelhas 2) chega a 6 só se houver comida no baú e o Bento estiver produzindo; sem retirada de sementes para o Bento (fica para a Fase 5); a comida do trigo é disputada por vaca e ovelha.
 
+## Adendo — Fase 5 (06/12/2026, v0.247.0): acabamento
+- **Bento pega do baú:** com a cultura abaixo da meta, sem item de plantio na bolsa e com ele no baú, a meta `pegar:<cultura>` (prioridade 90 + falta × 10) leva até 6 para a bolsa (`takeSeeds`) e o plantio segue; sem item no baú não há viagem.
+- **Calibragem:** cada ação dura um gesto (enxadada 1,6 s; punhado 2,2 s) e zera `n.t` ao começar, para a pose (`npcPose`) bater com o gesto.
+- **Depuração:** `?goap=1` mostra um painel (`titan-goap`); em sala, o campo opcional `WireNpc.g` leva `kind:espécie (fase)`.
+- **Pendentes:** objeto na mão (precisa de modelo/arte), aceite no navegador com a sala viva, falas que leiam o estado do GOAP.
+
 ## Consequências
 Fase 1 não muda mapa, save, protocolo nem servidor. **Pendentes:** confirmar na Wiki se o fazendeiro replanta; decidir o que fazer com o excedente além do baú (venda, compostagem); o comércio segue fora de escopo.

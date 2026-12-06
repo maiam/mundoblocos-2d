@@ -109,6 +109,8 @@ export class TitanClient {
   readonly grunhoMoving = new Map<string, boolean>();
   /** Quem anda entre os NPCs espelhados (ADR 0152). */
   readonly npcMoving = new Map<string, boolean>();
+  /** `?goap=1`: o que cada NPC por perto está fazendo pelo GOAP (ADR 0160, Fase 5); sem entrada = rota de trabalho. */
+  readonly npcGoal = new Map<string, string>();
   /** Golpe no animal de fazenda `id` com o item da mão; ou alimentá-lo com a comida da mão (ADR 0138). */
   strikeFauna(id: string): Promise<ApplyResult> { return this.act({ k: 'strikeFauna', id }); }
   /** Golpe num Grunho (ADR 0147): o servidor confere alcance e pausa, aplica o dano e solta a Clava, se sair. */
@@ -199,13 +201,13 @@ export class TitanClient {
     if (!s) return;
     const byId = new Map(s.npcs.map((n) => [n.id, n]));
     const next: Npc[] = [];
-    this.npcMoving.clear();
+    this.npcMoving.clear(); this.npcGoal.clear();
     for (const w of list) {
       let n = byId.get(w.id);
       if (!n) { if (!NPCS[w.def]) continue; n = newNpc({ id: w.id, def: w.def, x: w.x, y: w.y, z: w.z, route: [] }, s.seed); }
       n.body.x = w.x; n.body.y = w.y; n.body.z = w.z;
       n.yaw = w.yaw; n.phase = w.ph; n.t = w.t; n.clock = w.c;
-      this.npcMoving.set(n.id, !!w.m);
+      this.npcMoving.set(n.id, !!w.m); if (w.g) this.npcGoal.set(n.id, w.g);
       next.push(n);
     }
     s.npcs = next;

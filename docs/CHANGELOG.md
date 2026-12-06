@@ -1,5 +1,11 @@
 # Changelog
 
+## Orvalis v0.247.0 — GOAP dos NPCs, Fase 5: acabamento (06/12/2026)
+- **ADR 0160 (adendo).** O Bento passa a **pegar sementes e plantas no baú da Casa 2** quando a bolsa esvazia (ação `pegar`, fato `c_<cultura>`); a duração de cada ação segue o gesto desenhado (`HOE_CYCLE_S` para a lavoura, `FEED_CYCLE_S` para a criação), com o relógio do gesto zerado ao começar.
+- **`?goap=1`:** painel com o que cada NPC por perto faz (`ação:espécie (fase)`); a sala manda o campo opcional `g` em `npcs` (sem versão de protocolo nova).
+- 1 teste novo (retirada do baú) e o da sala confere o campo `g`. **Jogo e servidor sobem juntos** (a sala manda `g`).
+- **Não feito:** objeto na mão do Bento/Amélia durante a ação (precisa de modelo/arte) e aceite no navegador com a sala viva — seguem em `NEXT_STEPS`.
+
 ## Orvalis v0.246.0 — GOAP dos NPCs, Fase 4: a Amélia cuida dos cercados (Costa v107) (06/12/2026)
 - **ADR 0160 (adendo).** A Amélia quer **6 animais de cada espécie** nos cercados (galinha, porco, vaca, ovelha): põe um adulto em amor de cada vez (`feedFauna`, a regra do jogador) a partir de pontos de arremesso fora da cerca, pega comida no **baú da Casa 2** (a sobra do Bento) quando a bolsa esvazia, e a sala cuida do cruzamento (`tickBreeding`). Novo `titan/goapFeed.ts` (`senseFeed`, `FEED_ACTIONS`, `feedGoals`, `stepFeed`), ligado pelo mesmo `NpcCtx.farm`.
 - **Costa v107:** `AMELIA_FEED` (pontos ao norte dos cercados e no corredor entre eles) e nós `Cm`/`Cn`/`Co` nas trilhas; a sala abre os arquivos v102–v106.

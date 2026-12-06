@@ -178,6 +178,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   seedLine.innerHTML = `${orvalis ? 'Orvalis · Ilha das Florestas' : 'Titã · Margem Silenciosa'} · semente <b>${session.seed}</b> · gerador v${vol.gen.version}`;
   const saveLine = el('span', '', status, scene || texScene ? SCENE_NOTE : room ? `${room.name} · online` : 'salvo');
   if (texScene) el('div', 'titan-texnames', ui, texturesCaption().join('\n')); // legenda da vitrine (ordem dos blocos e tile no atlas)
+  const goapPanel = q.get('goap') === '1' ? el('div', 'titan-goap', ui) : null; // `?goap=1` (ADR 0160, Fase 5): o que cada NPC por perto faz pelo GOAP
   const posLine = el('span', '', status);
   const skyLine = el('span', '', status);
   // ---- Vida, ar e fome (ADR 0059): 10 marcas de 2 pontos (meia marca = 1) acima da hotbar; o ar só aparece com a cabeça no lago ou enchendo ----
@@ -1236,6 +1237,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       const chat = meetChatter(near);
       if (chat && chat.slot !== lastChatSlot && near.some((n) => Math.hypot(n.body.x - b.x, n.body.z - b.z) <= 12)) { lastChatSlot = chat.slot; toast(`${chat.speaker.def.name}: “${chat.line}”`, 5200); }
       npcsShown = near.length > 0;
+      if (goapPanel) goapPanel.textContent = near.map((n) => `${n.def.name}: ${client?.npcGoal.get(n.id) ?? (n.fm?.act ? `${n.fm.act.kind}:${n.fm.act.sp} (${n.fm.act.phase})` : `${n.mode}/${n.phase}`)}`).join('\n');
       const groups: Record<string, Array<{ x: number; y: number; z: number; yaw: number; pose: ReturnType<typeof npcPose> }>> = {};
       for (const n of near) (groups[n.def.id] ??= []).push({ x: n.body.x, y: n.body.y, z: n.body.z, yaw: n.yaw, pose: npcPose(n, nmoving.get(n.id) ?? false) });
       view.setNpcs(groups);
