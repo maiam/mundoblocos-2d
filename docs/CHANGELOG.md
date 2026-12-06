@@ -1,5 +1,9 @@
 # Changelog
 
+## Orvalis v0.243.0 — GOAP dos NPCs, Fase 2: a bolsa dos NPCs (06/12/2026)
+- **ADR 0160 (adendo).** Bento e Amélia ganham uma **bolsa** (a mesma `Inventory` do jogador, 9 + 27) com um kit inicial provisório; a sala a grava no arquivo (`npcBags`, campo opcional, sem versão nova) e a reabre. Só o servidor a conhece (nada na rede). Ninguém usa a bolsa ainda: é a base das Fases 3 (Bento) e 4 (Amélia).
+- 5 testes novos (`orvalis/bolsaNpc.test.ts`). **Servidor:** precisa do pacote novo para gravar `npcBags`.
+
 ## Orvalis v0.242.0 — GOAP dos NPCs, Fase 1: o motor de planejamento (06/12/2026)
 - **ADR 0160.** `titan/goap.ts`: planejador de metas puro e determinístico (fatos numéricos, ações com pré-condições, efeitos e custo, metas com prioridade, A*, `Mind`). Ainda **não** liga a nenhum NPC; é a base das fases seguintes (bolsa dos NPCs, Bento mantendo a horta com 6 de cada cultura, Amélia alimentando os cercados até 6 de cada espécie, Costa v106 com 2 de cada animal).
 - 8 testes novos (`goap.test.ts`). Sem mudança de mapa, save, protocolo ou servidor.
