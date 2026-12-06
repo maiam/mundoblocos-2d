@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.251.0 — Calibração dos kits dos NPCs (06/12/2026)
+- **ADR 0160 (adendo).** Medido por simulação da sala 102 (3 dias de jogo): o kit do Bento basta; o da Amélia acabava no 1º dia. Kit da Amélia: **12 trigos, 4 cenouras, 4 batatas, 8 sementes de trigo** (era 4/2/2/4). Só vale para NPC sem bolsa gravada. **Achado em aberto:** gasto de comida por filhote acima do mínimo e vacas/galinhas ainda lentas (a auditar em `tickBreeding`). Testes atualizados (`bolsaNpc`, `goapAmelia`); sem servidor além do pacote.
+
 ## Orvalis v0.250.3 — Cenoura, batata e tomate plantam no toque (06/12/2026)
 - **Correção (ADR 0144).** Com cenoura, batata ou tomate na mão, o toque no mundo **comia** o item mesmo sobre terra arada livre: `titanGame.ts` desviava toda comida para `eatSelected` antes de chegar a `placeFromSlot` (só a noz tinha exceção). Agora `canPlantHeld` (`actions.ts`, mesma regra do plantio: face de cima, solo de cultivo, vaga livre) decide: onde dá para plantar, planta (na sala, a ação vai ao servidor); no resto, come. Tocar de novo no espaço escolhido da barra continua comendo. 1 teste novo (`orvalis/horta.test.ts`). Sem servidor, save nem rede.
 

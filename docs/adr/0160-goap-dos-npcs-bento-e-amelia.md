@@ -24,7 +24,7 @@
 5. **Acabamento:** objeto na mão, depuração (`?goap=1`), calibragem e aceite no navegador.
 
 ## Adendo — Fase 2 (06/12/2026, v0.243.0): a bolsa dos NPCs
-- `Npc.bag` é uma `Inventory` (9 + 27 espaços, a do jogador), criada com o **`kit`** da `NpcDef` (provisório, a calibrar): o Bento nasce com 6 sementes de trigo, 6 cenouras, 6 batatas e 6 sementes de beterraba; a Amélia, com 4 trigos, 2 cenouras, 2 batatas e 4 sementes de trigo.
+- `Npc.bag` é uma `Inventory` (9 + 27 espaços, a do jogador), criada com o **`kit`** da `NpcDef` (provisório, a calibrar): o Bento nasce com 6 sementes de trigo, 6 cenouras, 6 batatas e 6 sementes de beterraba; a Amélia (kit calibrado na v0.251.0: 12 trigos, 4 cenouras, 4 batatas e 8 sementes de trigo; antes) com 4 trigos, 2 cenouras, 2 batatas e 4 sementes de trigo.
 - **Arquivo da sala:** `TitanRoomSnapshot.npcBags` (`id` do NPC → `InventoryData`), campo **opcional** (`npcBagsToData`/`npcBagsFromData` em `titan/npc.ts`); `restore` aplica depois de `resume`. Arquivo antigo, sem o campo, devolve o kit; id desconhecido é ignorado e o conteúdo passa pela validação de `Inventory.fromData`. **Sem versão nova do arquivo** (o campo opcional basta, como manda o CLAUDE.md; corrige o item 4 acima). O servidor grava o arquivo como a sala o entrega, mas **precisa do pacote novo** para gravar o campo.
 - **Rede:** nada muda (protocolo 11; a bolsa não vai nas mensagens `npcs`). Nada no jogo muda para o jogador: ninguém usa a bolsa ainda (Fases 3 e 4).
 - A partida individual não tem NPCs (só a sala 102): sem save local.
@@ -71,6 +71,13 @@
 - **Achado no aceite:** o servidor tinha o arquivo da sala 102 na Costa **v102** (conferido pela mensagem `welcome`, `generatorVersion` 102); `restore` mantém a versão do arquivo, então a sala nunca recebeu as versões 103–107: o Bento só mostrava a enxada (padrão sem `h`), a Amélia nada, e não havia semente, plantio nem ração por GOAP.
 - **Decisão (dono do produto):** migrar mantendo as edições. `TitanRoom.restore` sobe todo arquivo da Costa mais velho que `COSTA_GENERATOR_VERSION` para a versão atual (as edições são diferenças sobre o gerador e ficam; móveis, luzes, trilhas e GOAP passam a valer) e `topUpPens` completa cada cercado até 2 animais por espécie quando a fauna gravada tem menos. O próximo salvamento já grava a versão nova. **Efeito colateral aceito:** edição do jogador em cima de bloco que a versão nova também põe prevalece (a edição ganha do gerador).
 - Mudança no pacote da sala → o servidor precisa do pacote novo.
+
+## Adendo — calibração dos kits (06/12/2026, v0.251.0)
+- **Método:** simulação da sala 102 inteira (`TitanRoom`, jogador na horta, 3 dias de jogo = 1 h) medindo plantas, animais, bolsas e baú a cada 5 min. Os números dos kits seguem sendo originais do Orvalis (não vêm da Wiki).
+- **Achados:** (1) **Bento:** os kits de 6 sementes de trigo e 6 de beterraba bastam (plantadas no 1º dia); cenoura/batata de kit ficam de reserva (a horta já nasce com 30 de cada); o trigo da horta seca leva ~2 dias para dar a 1ª colheita. A cenoura e a batata do baú sobram (50+ em 3 dias). (2) **Amélia:** com o kit antigo (4 trigos, 4 sementes) ela esgotava a comida no 1º dia e vacas e galinhas travavam em 3–4 até o trigo do Bento chegar.
+- **Decisão:** kit da Amélia = **12 trigos, 4 cenouras, 4 batatas, 8 sementes de trigo** (era 4/2/2/4); o do Bento fica. Com o kit novo as vacas e galinhas passam a crescer logo, mas **16/10 não mudou nada além de 12/8** — o limite deixou de ser comida.
+- **Achado em aberto:** por nascimento a Amélia gasta bem mais comida que o mínimo (2 por filhote) e as vacas ainda ficam em 4 e as galinhas em 5 em 3 dias; a causa provável é a dinâmica de amor/descanso/ninhada em `tickBreeding` (regra de fauna, a auditar à parte com a Wiki, ADR 0116). A sobra de cenoura/batata no baú também não tem uso.
+- **Só vale para NPC sem bolsa gravada:** `npcBags` do arquivo da sala vence o `kit`; para a sala 102 já gravada, a bolsa da Amélia só muda se o arquivo for limpo.
 
 ## Consequências
 Fase 1 não muda mapa, save, protocolo nem servidor. **Decidido (06/12/2026, dono do produto):** na Wiki o aldeão fazendeiro **não replanta**; o Orvalis **inclui o plantio como regra original** (ADR 0116: desvio registrado) — o Bento mantém 6 plantas de cada cultura plantando e replantando. **Pendentes:** decidir o que fazer com o excedente além do baú (venda, compostagem); o comércio segue fora de escopo.
