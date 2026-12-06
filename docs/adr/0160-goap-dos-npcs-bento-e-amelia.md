@@ -53,5 +53,9 @@
 - **Conferido no navegador** com uma vitrine temporária (cada objeto aparece sozinho, na mão certa; removida).
 - **Pendente:** aceite com a sala viva; o Bento carrega o objeto até depois de largar? (hoje volta à enxada ao fim da ação).
 
+## Adendo — plantio como regra original (06/12/2026, v0.248.1)
+- **Wiki:** o dono do produto confirmou que o aldeão fazendeiro **não replanta**. **Orvalis:** o Bento planta e replanta (`plantGardenAt`, ADR 0160 Fase 3) para manter a meta de 6 por cultura. **Decisão do dono:** manter, como regra **original** do projeto, sem espelho na Wiki. Nada muda no código; só o registro.
+- **Consequência:** a auditoria #62 deixa de depender de "confirmar o replantio na Wiki"; o que segue em aberto são as metas e quantidades (6 de cada), que são do projeto.
+
 ## Consequências
-Fase 1 não muda mapa, save, protocolo nem servidor. **Pendentes:** confirmar na Wiki se o fazendeiro replanta; decidir o que fazer com o excedente além do baú (venda, compostagem); o comércio segue fora de escopo.
+Fase 1 não muda mapa, save, protocolo nem servidor. **Decidido (06/12/2026, dono do produto):** na Wiki o aldeão fazendeiro **não replanta**; o Orvalis **inclui o plantio como regra original** (ADR 0116: desvio registrado) — o Bento mantém 6 plantas de cada cultura plantando e replantando. **Pendentes:** decidir o que fazer com o excedente além do baú (venda, compostagem); o comércio segue fora de escopo.

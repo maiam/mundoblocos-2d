@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.248.1 — Plantio do Bento é regra original (06/12/2026)
+- **Só documentação.** O dono confirmou que, na Wiki, o fazendeiro não replanta; o Orvalis mantém o plantio e o replantio do Bento como **regra original** (ADR 0160, adendo; ADR 0116). Fecha o pendente "confirmar na Wiki se o fazendeiro replanta". Sem mudança de código, mapa, rede ou servidor.
+
 ## Orvalis v0.248.0 — Objeto na mão dos NPCs (06/12/2026)
 - **ADR 0160 (adendo).** O Bento mostra a **semente da cultura** ao plantar, a enxada ao colher, o produto ao recolher e a maior sobra ao levar ao baú; a Amélia mostra a **comida da espécie** que vai jogar. Sprites de mão extrudados do atlas de itens (`GrunhoSprite.hand`, `GrunhoPose.held`); o `GrunhoView` liga só o do item da ação (`farmHeld`/`feedHeld`). Padrão: Bento com a enxada, Amélia sem nada; dormindo, nada.
 - Modelos regerados (`make-orvalis-bento.py`: 7 objetos; `make-orvalis-amelia.py`: 8); a rede ganha o campo opcional `WireNpc.h` (sem versão de protocolo). 5 testes novos (`orvalis/maoNpc.test.ts`). **Jogo e servidor sobem juntos.**
