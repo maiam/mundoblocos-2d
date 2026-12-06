@@ -8,7 +8,7 @@ import type { VoxelWorld } from '../../titan/terrain';
  * Protocolo das salas do Titã (ADR 0104): paralelo ao do mundo principal (`net/protocol.ts`), porque o Titã tem motor próprio (`TitanVolume`).
  * Compartilhado com o servidor (`build:net`): sem DOM. Mudou uma mensagem de forma incompatível → suba `TITAN_PROTOCOL_VERSION` e o servidor junto.
  */
-export const TITAN_PROTOCOL_VERSION = 11; // 10 (ADR 0155): o roteiro do dia dos NPCs (fases `meet`, `talk` e `sleep` em `npcs`) e a Costa v103 (camas na Casa 2) — cliente e servidor juntos; 9 (ADR 0152): os NPCs da aldeia (mensagem `npcs`, o Bento Barrodoce) — cliente e servidor juntos; 8 (ADR 0149): a Costa v102 (casas e celeiro) — o cliente antigo não conhece o gerador 102; 7 (ADR 0147): o Grunho (mob inimigo da sala 102): mensagem `grunhos` (os próximos de cada jogador), ação `strikeGrunho`, `hurt` com `kind: 'grunho'`, e a Costa v101 (acampamentos) — cliente e servidor juntos; 6 (ADR 0142): a sala 102 vira a Aldeia da Costa (gerador `COSTA_GENERATOR_VERSION` 100 no `welcome`): o cliente antigo não a abre; 5 (ADR 0138 C): // 4 (ADR 0138, entrega B): fauna de fazenda do Orvalis pela sala (mensagem `fauna`, ações `strikeFauna` e `feedFauna`); 5 (entrega C): pesca (`bobber`) e botes (`boats`, `boat`, ações `mountBoat` e `dismountBoat`)
+export const TITAN_PROTOCOL_VERSION = 12; // 12 (ADR 0161): mensagem `crops` (as plantas da sala mudam ao vivo para todos) — cliente e servidor juntos; 11: o inventário online autoritativo; 10 (ADR 0155): o roteiro do dia dos NPCs (fases `meet`, `talk` e `sleep` em `npcs`) e a Costa v103 (camas na Casa 2) — cliente e servidor juntos; 9 (ADR 0152): os NPCs da aldeia (mensagem `npcs`, o Bento Barrodoce) — cliente e servidor juntos; 8 (ADR 0149): a Costa v102 (casas e celeiro) — o cliente antigo não conhece o gerador 102; 7 (ADR 0147): o Grunho (mob inimigo da sala 102): mensagem `grunhos` (os próximos de cada jogador), ação `strikeGrunho`, `hurt` com `kind: 'grunho'`, e a Costa v101 (acampamentos) — cliente e servidor juntos; 6 (ADR 0142): a sala 102 vira a Aldeia da Costa (gerador `COSTA_GENERATOR_VERSION` 100 no `welcome`): o cliente antigo não a abre; 5 (ADR 0138 C): // 4 (ADR 0138, entrega B): fauna de fazenda do Orvalis pela sala (mensagem `fauna`, ações `strikeFauna` e `feedFauna`); 5 (entrega C): pesca (`bobber`) e botes (`boats`, `boat`, ações `mountBoat` e `dismountBoat`)
 export const TITAN_MAX_PLAYERS = 10;
 export const TITAN_NAME_MIN = 2, TITAN_NAME_MAX = 16;
 /** Salas fixas do Titã (ids acima dos do mundo principal, que usam 1…). Cooperativas de sobrevivência: vida, fome, ar e morte valem. */
@@ -107,6 +107,8 @@ export type TitanServerMessage =
   /** Relógio da sala e se chove (ADR 0118; o clima só existe no Orvalis). */
   | { t: 'time'; time: number; days: number; rain: boolean }
   | { t: 'drops'; drops: Drop[] }
+  /** Todas as plantas cultivadas da sala (ADR 0161), no formato do cabeçalho; vai a todos quando algo muda (plantar, crescer, colher), não só ao entrar. */
+  | { t: 'crops'; data: Record<string, unknown> }
   | { t: 'error'; code: 'bad' | 'version' | 'room' | 'full' | 'name'; message: string };
 
 const num = (v: unknown, lim = 1e6): v is number => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= lim;

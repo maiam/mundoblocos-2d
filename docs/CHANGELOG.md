@@ -1,5 +1,9 @@
 # Changelog
 
+## Orvalis v0.244.0 — As plantas da sala mudam ao vivo (protocolo 12) (06/12/2026)
+- **ADR 0161.** Antes, em sala, as plantas só chegavam ao aparelho ao entrar: plantar, crescer e colher depois não apareciam para ninguém. Nova mensagem `crops` (protocolo **12**) leva a horta a todos quando algo muda (conferência a cada 0,5 s), com a mesma validação do arquivo. Pré-requisito da Fase 3 do GOAP (o Bento plantando e colhendo à vista do jogador).
+- 4 testes novos (`net/titan/plantasOnline.test.ts`). **Jogo e servidor sobem juntos** (o servidor precisa do pacote novo).
+
 ## Orvalis v0.243.0 — GOAP dos NPCs, Fase 2: a bolsa dos NPCs (06/12/2026)
 - **ADR 0160 (adendo).** Bento e Amélia ganham uma **bolsa** (a mesma `Inventory` do jogador, 9 + 27) com um kit inicial provisório; a sala a grava no arquivo (`npcBags`, campo opcional, sem versão nova) e a reabre. Só o servidor a conhece (nada na rede). Ninguém usa a bolsa ainda: é a base das Fases 3 (Bento) e 4 (Amélia).
 - 5 testes novos (`orvalis/bolsaNpc.test.ts`). **Servidor:** precisa do pacote novo para gravar `npcBags`.

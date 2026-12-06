@@ -8,7 +8,7 @@ import { BRAZIER_RULES, furnaceFromData, rulesOf } from '../../titan/furnace';
 import { Inventory } from '../../titan/inventory';
 import { newBody } from '../../titan/physics';
 import { orvalisGeneratorFor } from '../../titan/orvalis/generator';
-import { generatorFor, resume, type TitanSession } from '../../titan/session';
+import { cropsFromData, generatorFor, resume, type TitanSession } from '../../titan/session';
 import { vitalsFromData, vitalsToData } from '../../titan/vitals';
 import type { TitanTransport } from './loopback';
 import { TITAN_PROTOCOL_VERSION, type TitanAction, type TitanPlayerInfo, type TitanServerMessage, type WireBoat, type WireCreature, type WireFauna, type WireGrunho, type WireHit, type WireNpc } from './protocol';
@@ -256,6 +256,7 @@ export class TitanClient {
         this.events.onWorld?.();
         return;
       }
+      case 'crops': { if (this.session) { this.session.crops = cropsFromData(m.data, this.session.volume); this.events.onWorld?.(); } return; } // as plantas da sala (ADR 0161)
       case 'drops': {
         const s = this.session;
         if (!s) return;
