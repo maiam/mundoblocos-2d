@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.250.2 — Artifact fora do fluxo (06/12/2026)
+- **Só documentação.** O dono decidiu que o jogo é publicado só pelo GitHub e pela Hostinger: `CLAUDE.md` deixa de pedir a republicação do Artifact (ficou na v0.250.0, sem os `.glb`, que o Artifact não serve).
+
 ## Orvalis v0.250.1 — Migração do arquivo da sala 102 (06/12/2026)
 - **Correção (ADR 0160, adendo).** O arquivo gravado da sala 102 estava na Costa v102 e nunca subia de versão, então o Bento/Amélia não usavam o GOAP ao vivo. `TitanRoom.restore` agora **migra** arquivos antigos da Costa para a versão atual mantendo as edições, e `topUpPens` completa os cercados até 2 por espécie. Testes: `net/titan/migraCosta.test.ts`; os testes de restauração antigos esperam a versão atual. **Servidor:** pacote novo.
 

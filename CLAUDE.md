@@ -108,8 +108,7 @@ Pipeline completo de assets: `docs/OPERATIONS.md`.
 - Verificar no navegador (captura de tela) quando a mudança é visual ou de interação.
 - Atualizar (`CURRENT_STATE` é retrato do estado atual — edite a seção afetada, sem diário por versão): `docs/CURRENT_STATE.md`, `docs/NEXT_STEPS.md`, `docs/CHANGELOG.md` e, se houver impacto,
   `ARCHITECTURE`, `CONVENTIONS`, `DECISIONS` (+ ADR), `OPERATIONS`, `MAPS`, domínios e `README.md`.
-- Republicar o Artifact se o jogo mudou (`npm run build:artifact` + publicar `artifact/mundoblocos.html` com `files`
-  = `artifact/mundoblocos-files.json`).
+- **Não republique o Artifact** (decisão do dono, 06/12/2026): o jogo é publicado pelo GitHub (`main`) e pela Hostinger; o Artifact fica parado (última versão publicada: v0.250.0, sem os `.glb`) e `build:artifact` só serve para teste local.
 - Commit em pt-BR descrevendo o porquê; push na branch de trabalho.
 - **Publicação** (`docs/CONVENTIONS.md` § Commits): entrega pronta → abrir **um PR para `main`** com título de versão →
   esperar a **Verificação** (GitHub Actions) passar → **mesclar automaticamente**, sempre com método *merge* (nunca
