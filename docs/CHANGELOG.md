@@ -1,5 +1,9 @@
 # Changelog
 
+## Orvalis v0.242.0 — GOAP dos NPCs, Fase 1: o motor de planejamento (06/12/2026)
+- **ADR 0160.** `titan/goap.ts`: planejador de metas puro e determinístico (fatos numéricos, ações com pré-condições, efeitos e custo, metas com prioridade, A*, `Mind`). Ainda **não** liga a nenhum NPC; é a base das fases seguintes (bolsa dos NPCs, Bento mantendo a horta com 6 de cada cultura, Amélia alimentando os cercados até 6 de cada espécie, Costa v106 com 2 de cada animal).
+- 8 testes novos (`goap.test.ts`). Sem mudança de mapa, save, protocolo ou servidor.
+
 ## Orvalis v0.241.0 — Colheita da horta solta no chão (02/12/2026)
 - **ADR 0159.** Colher a planta madura da horta agora **tira a planta da terra** e solta o produto e as sementes no chão (opção C, aprovada pelo dono). Antes, o produto ia direto para a mochila e a planta voltava a broto. Plantio de novo exige semente. Junco e noz sem mudança.
 - **Junco e noz** seguem a mesma regra (a planta sai, o rendimento cai no chão). **Cenoura e batata: 1–4**, como a Wiki que li (o dono confirmou).
