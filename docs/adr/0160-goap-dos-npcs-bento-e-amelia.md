@@ -29,5 +29,11 @@
 - **Rede:** nada muda (protocolo 11; a bolsa não vai nas mensagens `npcs`). Nada no jogo muda para o jogador: ninguém usa a bolsa ainda (Fases 3 e 4).
 - A partida individual não tem NPCs (só a sala 102): sem save local.
 
+## Adendo — Fase 3 (06/12/2026, v0.245.0): o Bento cuida da horta
+- `titan/goapFarm.ts`: fatos por cultura (`p_` plantadas, `m_` maduras, `s_` sementes/itens de plantio na bolsa, `g_` no chão), `f` terra livre, `x` excedente; metas `recolher` (200) > `plantar` (100 + falta × 10, a menos plantada primeiro) > `colher` (50) > `guardar` (30, a partir de `FARM_SURPLUS_TRIP` = 6). Reserva de plantio na bolsa: 6 de cada semente/cenoura/batata. Executa pelas regras do jogador (`plantGardenAt`, `collectCrop`, `collectItem`, `chestPut`); sem meta devolve `null` e a rota de trabalho antiga segue.
+- **Injeção:** `NpcCtx.farm` (a sala liga `stepFarm`); `npc.ts` não importa `actions.ts` (evita ciclo). Só simula perto de jogador (48 m), como o resto.
+- **Costa v106:** `BENTO_FARM`, nó `Bau` e aresta `Din–Bau`; criação com ≥ 2 de cada espécie (base da Fase 4). Arquivos v102–v105 seguem abrindo (sem lavoura).
+- **Limites conhecidos:** sem retirada de sementes do baú se a bolsa esvaziar (cai na rota); talhões são terra seca (crescimento depende da hidratação); jogador com o baú aberto vê a lista antiga até reabrir.
+
 ## Consequências
 Fase 1 não muda mapa, save, protocolo nem servidor. **Pendentes:** confirmar na Wiki se o fazendeiro replanta; decidir o que fazer com o excedente além do baú (venda, compostagem); o comércio segue fora de escopo.
