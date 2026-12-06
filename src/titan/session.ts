@@ -196,6 +196,11 @@ function validRespawn(raw: unknown, ids: ReadonlySet<string>): Map<string, numbe
   return out;
 }
 
+/** As plantas no formato do arquivo e da rede (`x,y,z` → idade, ou `{ s, a, d? }`; ADR 0161): o mesmo do cabeçalho e da mensagem `crops`. */
+export const cropsToData = (crops: ReadonlyMap<string, Crop>): NonNullable<TitanHeader['crops']> => Object.fromEntries([...crops.values()].map((c) => [cropKey(c.x, c.y, c.z), c.species === 'junco' ? c.age : { s: c.species, a: c.age, ...(c.dir !== undefined ? { d: c.dir } : {}) }]));
+/** Lê as plantas da rede com a mesma validação do arquivo (solo, ar, idade e região conferidos no volume de quem recebe). */
+export const cropsFromData = (raw: unknown, vol: TitanVolume): Map<string, Crop> => validCrops(raw, vol, TITAN_SAVE_VERSION);
+
 /** Plantas de junco gravadas (`x,y,z` → idade): só com areia sob a célula, ar nela e idade inteira dentro do limite da espécie; o resto é descartado. */
 function validCrops(raw: unknown, vol: TitanVolume, saveVersion: number): Map<string, Crop> {
   const out = new Map<string, Crop>();
@@ -429,7 +434,7 @@ export function tickCrops(s: TitanSession, dt: number, rng: () => number, near: 
 }
 
 export function headerOf(s: TitanSession): TitanHeader {
-  return { v: TITAN_SAVE_VERSION, world: s.volume.gen.world, seed: s.seed, generatorVersion: s.volume.gen.version, savedAt: Date.now(), player: { x: s.body.x, y: s.body.y, z: s.body.z, yaw: s.yaw, pitch: s.pitch }, selected: s.selected, time: s.time, days: s.days, ...(hasWeather(s.volume.gen.world) ? { weather: weatherToData(s.weather) } : {}), ...(hasFauna(s.volume.gen) ? { fauna: faunaToData(s.fauna) } : {}), ...(s.boats.length ? { boats: boatsToData(s.boats) } : {}), inventory: { bag: s.inventory.toData(), collected: [...s.collected].sort() }, recipes: [...s.known].sort(), grants: s.grants.ember ? { ember: s.grants.ember } : undefined, drops: [...s.drops.values()].sort((a, b) => (a.id < b.id ? -1 : 1)), vitals: vitalsToData(s.vitals), ...(s.respawn.size ? { respawn: Object.fromEntries(s.respawn) } : {}), ...(s.spawn ? { spawn: s.spawn } : {}), ...(s.chests.size ? { chests: Object.fromEntries([...s.chests].filter(([, c]) => !chestIsEmpty(c)).map(([k, c]) => [k, chestToData(c)])) } : {}), ...(s.furnaces.size ? { furnaces: Object.fromEntries([...s.furnaces].map(([k, f]) => [k, furnaceToData(f)])) } : {}), ...(s.regrow.size ? { regrow: Object.fromEntries([...s.regrow].map(([id, t]) => [id, Math.round(t * 10) / 10])) } : {}), ...(s.crops.size ? { crops: Object.fromEntries([...s.crops.values()].map((c) => [cropKey(c.x, c.y, c.z), c.species === 'junco' ? c.age : { s: c.species, a: c.age, ...(c.dir !== undefined ? { d: c.dir } : {}) }])) } : {}) };
+  return { v: TITAN_SAVE_VERSION, world: s.volume.gen.world, seed: s.seed, generatorVersion: s.volume.gen.version, savedAt: Date.now(), player: { x: s.body.x, y: s.body.y, z: s.body.z, yaw: s.yaw, pitch: s.pitch }, selected: s.selected, time: s.time, days: s.days, ...(hasWeather(s.volume.gen.world) ? { weather: weatherToData(s.weather) } : {}), ...(hasFauna(s.volume.gen) ? { fauna: faunaToData(s.fauna) } : {}), ...(s.boats.length ? { boats: boatsToData(s.boats) } : {}), inventory: { bag: s.inventory.toData(), collected: [...s.collected].sort() }, recipes: [...s.known].sort(), grants: s.grants.ember ? { ember: s.grants.ember } : undefined, drops: [...s.drops.values()].sort((a, b) => (a.id < b.id ? -1 : 1)), vitals: vitalsToData(s.vitals), ...(s.respawn.size ? { respawn: Object.fromEntries(s.respawn) } : {}), ...(s.spawn ? { spawn: s.spawn } : {}), ...(s.chests.size ? { chests: Object.fromEntries([...s.chests].filter(([, c]) => !chestIsEmpty(c)).map(([k, c]) => [k, chestToData(c)])) } : {}), ...(s.furnaces.size ? { furnaces: Object.fromEntries([...s.furnaces].map(([k, f]) => [k, furnaceToData(f)])) } : {}), ...(s.regrow.size ? { regrow: Object.fromEntries([...s.regrow].map(([id, t]) => [id, Math.round(t * 10) / 10])) } : {}), ...(s.crops.size ? { crops: cropsToData(s.crops) } : {}) };
 }
 
 /**

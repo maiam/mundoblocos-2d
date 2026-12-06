@@ -19,7 +19,7 @@ import { craft, CRAFT_MESSAGES, recipeById, type Station } from '../../titan/rec
 import { Inventory, type InventoryData } from '../../titan/inventory';
 import { EYE_HEIGHT, newBody } from '../../titan/physics';
 import type { ChunkRecord, TitanHeader } from '../../titan/save';
-import { fresh, generatorFor, headerOf, isRaining, resume, tickCrops, tickFurnaces, tickRegrow, tickWeather, type TitanSession } from '../../titan/session';
+import { cropsToData, fresh, generatorFor, headerOf, isRaining, resume, tickCrops, tickFurnaces, tickRegrow, tickWeather, type TitanSession } from '../../titan/session';
 import { advanceDay, canSleep } from '../../titan/sky';
 import { isDead, newVitals, vitalsFromData, vitalsToData, type PlayerVitals, type VitalsData } from '../../titan/vitals';
 import { isBed, isOpenable } from '../../titan/voxel';
@@ -37,7 +37,7 @@ export const TITAN_ROOM_REACH = 8;
 export const TITAN_PLAYERS_EVERY = 0.1, TITAN_TIME_EVERY = 30;
 export const TITAN_SNAPSHOT_VERSION = 1;
 /** Farejadores (ADR 0074): só os a até `SIM_RADIUS` m de algum jogador (ou em ação) são simulados; os a até `SHOW_RADIUS` vão aos aparelhos (10×/s). */
-export const TITAN_SIM_RADIUS = 56, TITAN_SHOW_RADIUS = 64, TITAN_CREATURES_EVERY = 0.1, TITAN_FURNACES_EVERY = 1;
+export const TITAN_SIM_RADIUS = 56, TITAN_SHOW_RADIUS = 64, TITAN_CREATURES_EVERY = 0.1, TITAN_FURNACES_EVERY = 1, TITAN_CROPS_EVERY = 0.5;
 /** Fauna de fazenda do Orvalis (ADR 0138): simula a até 48 m de algum jogador (a mesma distância do aparelho), manda a cada jogador os 40 mais próximos a até 64 m, a cada 0,2 s; a posição vai ao disco a cada minuto. */
 /** Grunhos (ADR 0147): simulam a até 48 m de algum jogador (ou em perseguição), vão a quem está a até 64 m (os 40 mais próximos), a cada 0,15 s. */
 /** NPCs (ADR 0152): simulam a até 48 m de algum jogador e vão a quem está a até 64 m, a cada 0,15 s. */
@@ -75,6 +75,9 @@ export class TitanRoom {
   private sinceTime = 0;
   private sinceCreatures = 0;
   private sinceFurnaces = 0;
+  private sinceCrops = 0;
+  /** Assinatura das plantas na última conferência (ADR 0161): `null` até a primeira, que só a guarda (quem entrou já recebeu as plantas no `welcome`). */
+  private cropsSig: string | null = null;
   private clock = 0;
   private timeDirty = false;
   private sinceFauna = 0;
@@ -454,6 +457,13 @@ export class TitanRoom {
       this.sinceCreatures = 0;
       const shown = w.creatures.filter((f) => list.some((p) => Math.hypot(f.body.x - p.view.body.x, f.body.z - p.view.body.z) <= TITAN_SHOW_RADIUS));
       out.push({ to: 'all', msg: { t: 'creatures', list: shown.map((f) => this.wire(f)) } });
+    }
+    this.sinceCrops += dt;
+    if (this.sinceCrops >= TITAN_CROPS_EVERY && list.length) { // as plantas mudam ao vivo para todos (ADR 0161): plantar, crescer, colher (jogador ou NPC)
+      this.sinceCrops = 0;
+      const data = cropsToData(w.crops), sig = JSON.stringify(data);
+      if (this.cropsSig !== null && sig !== this.cropsSig) out.push({ to: 'all', msg: { t: 'crops', data } });
+      this.cropsSig = sig;
     }
     if (this.sinceFurnaces >= TITAN_FURNACES_EVERY && w.furnaces.size) { this.sinceFurnaces = 0; out.push(this.furnacesMsg()); }
     if (this.timeDirty) { this.timeDirty = false; out.push({ to: 'all', msg: { t: 'time', time: w.time, days: w.days, rain: isRaining(w) } }); }

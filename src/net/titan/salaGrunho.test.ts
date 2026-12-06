@@ -14,7 +14,7 @@ const at = (r: TitanRoom, id: number, x: number, y: number, z: number): void => 
 
 describe('Grunho na sala do Orvalis (ADR 0147)', () => {
   it('o protocolo é o 11 e o analisador aceita `strikeGrunho` só com id válido', () => {
-    expect(TITAN_PROTOCOL_VERSION).toBe(11);
+    expect(TITAN_PROTOCOL_VERSION).toBe(12);
     expect(parseTitanClientMessage(JSON.stringify({ t: 'act', seq: 1, a: { k: 'strikeGrunho', id: 'g:oeste:0' } }))).not.toBeNull();
     expect(parseTitanClientMessage(JSON.stringify({ t: 'act', seq: 1, a: { k: 'strikeGrunho', id: '' } }))).toBeNull();
     expect(parseTitanClientMessage(JSON.stringify({ t: 'act', seq: 1, a: { k: 'strikeGrunho' } }))).toBeNull();
