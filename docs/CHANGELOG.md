@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.252.0 — Amélia alimenta pares (06/12/2026)
+- **ADR 0160 (adendo).** Auditoria da reprodução: `fauna.ts` bate com a Wiki (amor 30 s, descanso 5 min, crescimento 20 min, 8 blocos, 1 alimento por pai); o desperdício era da Amélia (16 de 28 alimentações perdiam o amor: o parceiro não ficava ao alcance a tempo). `senseFeed` agora só considera quem forma par, `pairOrder` escolhe o par e a meta com um em amor ganha bônus: em 18 min, nascimentos 6 → 10 e amores perdidos 16 → 6. Sem mudança de regra de mundo. 2 testes novos. **Servidor:** pacote novo.
+
 ## Orvalis v0.251.0 — Calibração dos kits dos NPCs (06/12/2026)
 - **ADR 0160 (adendo).** Medido por simulação da sala 102 (3 dias de jogo): o kit do Bento basta; o da Amélia acabava no 1º dia. Kit da Amélia: **12 trigos, 4 cenouras, 4 batatas, 8 sementes de trigo** (era 4/2/2/4). Só vale para NPC sem bolsa gravada. **Achado em aberto:** gasto de comida por filhote acima do mínimo e vacas/galinhas ainda lentas (a auditar em `tickBreeding`). Testes atualizados (`bolsaNpc`, `goapAmelia`); sem servidor além do pacote.
 
