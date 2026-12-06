@@ -95,7 +95,15 @@ atlas.alpha_composite(Image.open('assets-src/orvalis-voxel/assets32/orvalis_enxa
 arm_d = next(p for p in out if p['id'] == 'braco_d')
 lo, hi = bbox(ARM('E')); hand = (-(lo[0] + hi[0]) / 2, lo[1] + 0.15, -(hi[2]) - 0.1)  # a mão: perto da base do braço, um passo à frente (frente = −Z)
 sh = (-(lo[0] + hi[0]) / 2, hi[1] - 0.0625, -(lo[2] + hi[2]) / 2)
-out.append({'id': 'enxada', 'parent': 'braco_d', 'pivotPx': [round(px(hand[i] - sh[i]), 4) for i in range(3)], 'restEulerRad': [0, 0, 0], 'pos': [], 'uv': [], 'idx': [], 'sprite': {'item': 77, 'rectPx': HOE_RECT, 'sizePx': 12}})
+out.append({'id': 'enxada', 'parent': 'braco_d', 'pivotPx': [round(px(hand[i] - sh[i]), 4) for i in range(3)], 'restEulerRad': [0, 0, 0], 'pos': [], 'uv': [], 'idx': [], 'sprite': {'item': 77, 'rectPx': HOE_RECT, 'sizePx': 12, 'hand': True}})
+
+# ---- objetos de mão (ADR 0160, Fase 5): sementes, colheita e a enxada aparecem conforme a ação do GOAP (`pose.held`); ícones de 32 px copiados do atlas de itens para a fileira de baixo ----
+ITENS, HOE = Image.open('src/assets/titan-itens-32px.webp').convert('RGBA'), out[-1]
+for k, item in enumerate([78, 79, 80, 81, 100, 101], start=1):
+    cx, cy = ((item - 1) % 4) * 32, ((item - 1) // 4) * 32
+    rect = [32 * k, H - 32, 32, 32]
+    atlas.alpha_composite(ITENS.crop((cx, cy, cx + 32, cy + 32)), (rect[0], rect[1]))
+    out.append({**{kk: HOE[kk] for kk in ('parent', 'pivotPx', 'restEulerRad')}, 'id': f'mao_{item}', 'pos': [], 'uv': [], 'idx': [], 'sprite': {'item': item, 'rectPx': rect, 'sizePx': 9, 'hand': True}})
 
 json.dump({'schema': 'orvalis-mesh-parts/1', 'unitsPerBlock': 16, 'textureSize': [W, H], 'mobs': {'bento': {'parts': out}}}, open(OUT_MODEL, 'w'), ensure_ascii=False, separators=(',', ':'))
 atlas.save(OUT_TEX, 'WEBP', lossless=True, method=6)

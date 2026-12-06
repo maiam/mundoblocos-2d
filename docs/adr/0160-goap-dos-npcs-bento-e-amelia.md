@@ -47,5 +47,11 @@
 - **Depuração:** `?goap=1` mostra um painel (`titan-goap`); em sala, o campo opcional `WireNpc.g` leva `kind:espécie (fase)`.
 - **Pendentes:** objeto na mão (precisa de modelo/arte), aceite no navegador com a sala viva, falas que leiam o estado do GOAP.
 
+## Adendo — objeto na mão (06/12/2026, v0.248.0)
+- **Modelo:** peças `mao_<item>` (sprite do ícone de 32 px extrudado, ADR 0097) na mão direita, com `sprite.hand = true`; ícones copiados de `titan-itens-32px.webp` para a fileira de baixo do atlas de cada NPC (Bento: enxada 77 + 78, 79, 80, 81, 100, 101; Amélia: 78, 79, 80, 81, 100–103). Geradores: `make-orvalis-bento.py` e `make-orvalis-amelia.py` (nunca edite o JSON ou o `.webp`).
+- **Regra:** `npcPose` põe `held` (`Npc.held` ← `WireNpc.h` na sala; `undefined` = padrão da definição: a enxada do Bento; dormindo, nada). Quem decide é puro: `farmHeld` (plantar = semente, colher = enxada, recolher = produto, guardar = maior sobra, pegar = semente na volta) e `feedHeld` (comida da espécie na bolsa). Item novo na mão = sprite no modelo + entrada no conjunto de mãos do NPC.
+- **Conferido no navegador** com uma vitrine temporária (cada objeto aparece sozinho, na mão certa; removida).
+- **Pendente:** aceite com a sala viva; o Bento carrega o objeto até depois de largar? (hoje volta à enxada ao fim da ação).
+
 ## Consequências
 Fase 1 não muda mapa, save, protocolo nem servidor. **Pendentes:** confirmar na Wiki se o fazendeiro replanta; decidir o que fazer com o excedente além do baú (venda, compostagem); o comércio segue fora de escopo.

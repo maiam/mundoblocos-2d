@@ -90,6 +90,16 @@ for jid, sd in (('e', 'E'), ('d', 'D')):  # o −X do jogo é o x positivo do GL
 
 atlas = Image.open(D + 'Amelia_Atlas_UV.png').convert('RGBA'); W, H = atlas.size
 
+# ---- objetos de mão (ADR 0160, Fase 5): a comida que ela joga aos animais aparece na mão direita conforme a ação do GOAP (`pose.held`); ícones de 32 px copiados do atlas de itens para a fileira de baixo (mão = perto da base do braço, um passo à frente; `.D` do GLB é o `braco_d`) ----
+lo, hi = bbox(ARM('D')); hand = (-(lo[0] + hi[0]) / 2, lo[1] + 0.15, -(hi[2]) - 0.1)
+sh = (-(lo[0] + hi[0]) / 2, hi[1] - 0.0625, -(lo[2] + hi[2]) / 2)
+ITENS = Image.open('src/assets/titan-itens-32px.webp').convert('RGBA')
+for k, item in enumerate([78, 79, 80, 81, 100, 101, 102, 103]):
+    cx, cy = ((item - 1) % 4) * 32, ((item - 1) // 4) * 32
+    rect = [32 * k, H - 32, 32, 32]
+    atlas.alpha_composite(ITENS.crop((cx, cy, cx + 32, cy + 32)), (rect[0], rect[1]))
+    out.append({'id': f'mao_{item}', 'parent': 'braco_d', 'pivotPx': [round(px(hand[i] - sh[i]), 4) for i in range(3)], 'restEulerRad': [0, 0, 0], 'pos': [], 'uv': [], 'idx': [], 'sprite': {'item': item, 'rectPx': rect, 'sizePx': 9, 'hand': True}})
+
 json.dump({'schema': 'orvalis-mesh-parts/1', 'unitsPerBlock': 16, 'textureSize': [W, H], 'mobs': {'amelia': {'parts': out}}}, open(OUT_MODEL, 'w'), ensure_ascii=False, separators=(',', ':'))
 atlas.save(OUT_TEX, 'WEBP', lossless=True, method=6)
 print(OUT_TEX, atlas.size, '·', OUT_MODEL, len(out), 'peças')

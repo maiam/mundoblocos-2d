@@ -9,7 +9,7 @@ import type { GrunhoPose } from '../titan/grunho';
 const PX = 1 / 16;
 /** Peça em malha do Guardião (ADR 0151): posições em 1/16 de bloco relativas ao pivô, UV do atlas de 256 × 512 como vieram do pacote. */
 /** `sprite`: peça que é o ícone de um item extrudado (a clava, ADR 0097) em vez de malha pronta; `rectPx` = onde o ícone está no atlas; `sizePx` = lado do sprite em 1/16 de bloco. */
-export interface GrunhoSprite { item: number; rectPx: [number, number, number, number]; sizePx: number }
+export interface GrunhoSprite { item: number; rectPx: [number, number, number, number]; sizePx: number; /** Objeto de mão (ADR 0160, Fase 5): só aparece quando `pose.held` é o item dele (NPCs; a clava do Grunho não leva a marca e fica sempre). */ hand?: boolean }
 export interface GrunhoPart { id: string; parent: string | null; pivotPx: [number, number, number]; restEulerRad: [number, number, number]; pos: number[]; uv: number[]; idx: number[]; sprite?: GrunhoSprite }
 export interface GrunhoModels { textureSize: [number, number]; mobs: Record<string, { parts: GrunhoPart[] }> }
 
@@ -50,13 +50,15 @@ export class GrunhoView {
   private readonly geos = new Map<string, THREE.BufferGeometry>();
   private readonly rests = new Map<string, [number, number, number]>();
   private readonly pool: Rig[] = [];
+  /** Peças de mão (id → item): ligadas e desligadas por `pose.held`. */
+  private readonly hands = new Map<string, number>();
 
   constructor(private readonly scene: THREE.Scene, private readonly models: GrunhoModels, image: HTMLImageElement, patch: (m: THREE.MeshBasicMaterial) => void, private readonly key = 'grunho') {
     const tex = new THREE.Texture(image);
     tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.flipY = true; tex.needsUpdate = true;
     this.mat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, alphaTest: 0.5, fog: true });
     patch(this.mat);
-    for (const p of models.mobs[key].parts) { this.geos.set(p.id, partGeometry(p, models.textureSize)); this.rests.set(p.id, p.restEulerRad); }
+    for (const p of models.mobs[key].parts) { this.geos.set(p.id, partGeometry(p, models.textureSize)); this.rests.set(p.id, p.restEulerRad); if (p.sprite?.hand) this.hands.set(p.id, p.sprite.item); }
   }
 
   private make(): Rig {
@@ -87,6 +89,7 @@ export class GrunhoView {
       set('perna_e', it.pose.legs[0], 0, 0); set('perna_d', it.pose.legs[1], 0, 0);
       set('braco_e', it.pose.armL, 0, 0); set('braco_d', it.pose.armR, 0, 0);
       set('cabeca', it.pose.headPitch, it.pose.headYaw, 0);
+      for (const [id, item] of this.hands) { const j = rig.joints.get(id); if (j) j.visible = it.pose.held === item; } // só o objeto da ação do momento
     });
     for (let i = list.length; i < this.pool.length; i++) this.pool[i].group.visible = false;
   }

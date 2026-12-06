@@ -55,6 +55,24 @@ export function senseFarm(w: TitanSession, n: Npc, farm: FarmSpec): FarmView {
   return { facts: f, ripe, ground, free };
 }
 
+/** Itens que o Bento sabe segurar (têm sprite de mão no modelo dele, `make-orvalis-bento.py`). */
+const BENTO_HANDS: ReadonlySet<number> = new Set([Item.ENXADA_PEDRA, Item.SEMENTE_TRIGO, Item.TRIGO, Item.CENOURA, Item.BATATA, Item.BETERRABA, Item.SEMENTE_BETERRABA]);
+/** O que o Bento tem na mão pela ação do GOAP (ADR 0160, Fase 5): planta com a semente, colhe com a enxada, recolhe o que pegou, leva o excedente ao baú e volta com a semente do baú; `undefined` = o padrão (a enxada). */
+export function farmHeld(n: Npc): number | null | undefined {
+  const a = n.fm?.act;
+  if (!a) return undefined;
+  const sp = a.sp as Sp, pick = (item: number | undefined): number | undefined => (item !== undefined && BENTO_HANDS.has(item) ? item : undefined);
+  if (a.kind === 'plantar') return pick(SEED_ITEM[sp]);
+  if (a.kind === 'recolher') return a.phase === 'fazer' ? pick(PRODUCT_ITEM[sp]) : undefined;
+  if (a.kind === 'pegar') return a.phase === 'voltar' ? pick(SEED_ITEM[sp]) : undefined;
+  if (a.kind === 'guardar') { // leva a maior sobra da bolsa
+    let best: number | undefined, most = 0;
+    for (const [item, reserve] of FARM_RESERVE) { const extra = n.bag.total(item) - reserve; if (extra > most && BENTO_HANDS.has(item)) { most = extra; best = item; } }
+    return best;
+  }
+  return undefined; // colher: a enxada
+}
+
 export const FARM_ACTIONS: readonly GoapAction[] = [
   ...FARM_SPECIES.flatMap((sp): GoapAction[] => [
     { id: `plantar:${sp}`, cost: 3, pre: [{ key: `s_${sp}`, op: '>=', value: 1 }, { key: 'f', op: '>=', value: 1 }], effects: [{ key: `s_${sp}`, op: 'add', value: -1 }, { key: `p_${sp}`, op: 'add', value: 1 }, { key: 'f', op: 'add', value: -1 }], data: { kind: 'plantar', sp } },

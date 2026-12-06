@@ -129,6 +129,8 @@ export interface Npc {
   bag: Inventory;
   /** Lavoura por GOAP (ADR 0160, Fase 3) e o que está fazendo nela; só o servidor roda. */
   farm?: FarmSpec; feed?: FeedSpec; fm?: FarmRun;
+  /** O que está na mão agora (item), pelo GOAP (ADR 0160, Fase 5); `undefined` = o padrão da definição (a enxada do Bento), `null` = nada. Na sala vem de `WireNpc.h`. */
+  held?: number | null;
 }
 
 /** Quem está por perto e o que o mundo oferece a um passo do NPC: a hora do dia, os jogadores e como abrir ou fechar uma porta. */
@@ -292,6 +294,9 @@ export const npcLine = (n: Npc, seed: number, count: number): string => n.def.li
 
 /** Pose (a mesma forma do Grunho, que o `GrunhoView` lê): andando, pernas e braços em contrafase (com a enxada ao ombro, no Bento); trabalhando, o braço da enxada sobe e desce olhando para o chão (`hoe`) ou o braço varre à frente jogando ração (`feed`). */
 export function npcPose(n: Npc, moving: boolean): GrunhoPose {
+  return { ...poseOf(n, moving), held: n.phase === 'sleep' ? null : n.held !== undefined ? n.held : n.def.work === 'hoe' ? Item.ENXADA_PEDRA : null };
+}
+function poseOf(n: Npc, moving: boolean): GrunhoPose {
   const c = n.clock, w = c * 6, s = Math.sin(w) * (moving ? 0.5 : 0);
   if (n.phase === 'sleep') return { legs: [0, 0], armL: 0.05, armR: 0.05, headYaw: 0, headPitch: 0, bob: 0, lie: true };
   if (n.phase === 'meet') return { legs: [0, 0], armL: Math.sin(c * 1.3 + n.seed) * 0.15, armR: -0.35 + Math.sin(c * 2.1 + n.seed) * 0.3, headYaw: Math.sin(c * 0.9 + n.seed) * 0.15, headPitch: Math.sin(c * 1.7 + n.seed) * 0.08, bob: 0 }; // conversa: gesticula e acena com a cabeça
