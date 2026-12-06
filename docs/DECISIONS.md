@@ -243,6 +243,7 @@
 | **Famílias das madeiras, W3 (27/11/2026):** porta de madeira no sistema da de junco (3 famílias de 32 ids) e alçapão (376–423), itens 168–173 | ADR 0141 |
 | **Aldeia da Costa (27/11/2026):** a sala 102 vira o mapa feito à mão (gerador 100, heightmap do Drive); a partida individual não muda; protocolo 6 | ADR 0142 |
 | **Arte de 32 px quando houver (28/11/2026):** 32 px quando existe, 16 px como alternativa padrão; atlas de terreno a 32 px; pacote `Assets32px` do Drive importado | ADR 0143 |
+| **GOAP dos NPCs (06/12/2026, ADR 0160):** Bento mantém 6 plantas de cada cultura e Amélia 6 animais de cada espécie, com bolsa salva na sala e baú comum da Casa 2; motor puro em `titan/goap.ts`. |
 | **Colheita da horta solta no chão (02/12/2026, ADR 0159):** a madura sai da terra e o produto e as sementes caem no chão (opção C aprovada); substitui "volta a broto" das ADRs 0129 e 0144. |
 | **Baú de Carvalho do Orvalis e tochas das casas (28/11/2026, ADR 0158):** 27 espaços, 8 tábuas, dureza 2,5, um baú por casa, 8 tochas de parede; Costa v105; `TerrainGen.lights`. |
 | **Mobília das casas da Costa (28/11/2026, ADR 0157):** camas, mesas (cerca + laje), cadeiras (degraus), Fornalha e Mesa de Carpintaria; Costa v104. |
