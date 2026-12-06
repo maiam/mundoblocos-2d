@@ -14,9 +14,9 @@ const at = (id: string, kind: 'porco' | 'vaca' | 'ovelha' | 'galinha', x: number
 const flat = (s: Awaited<ReturnType<typeof open>>) => { for (let y = 68; y <= 73; y++) for (let x = -4; x <= 30; x++) for (let z = -10; z <= 10; z++) s.volume.set(x, y, z, y < 70 ? T.STONE : T.AIR); };
 
 describe('Comida e modo de amor (Wiki)', () => {
-  it('vaca e ovelha: trigo; porco: cenoura e batata; galinha: semente de trigo', () => {
+  it('vaca e ovelha: trigo; porco: cenoura e batata; galinha: sementes', () => {
     expect(BREED_FOOD.vaca).toEqual([Item.TRIGO]); expect(BREED_FOOD.ovelha).toEqual([Item.TRIGO]);
-    expect(BREED_FOOD.porco).toEqual([Item.CENOURA, Item.BATATA, Item.BETERRABA]); expect(BREED_FOOD.galinha).toEqual([Item.SEMENTE_TRIGO]);
+    expect(BREED_FOOD.porco).toEqual([Item.CENOURA, Item.BATATA, Item.BETERRABA]); expect(BREED_FOOD.galinha).toEqual([Item.SEMENTE_TRIGO, Item.SEMENTE_BETERRABA, Item.SEMENTE_ABOBORA, Item.SEMENTE_MELANCIA]); // Wiki: sementes de trigo, beterraba, abóbora e melancia
     expect(isBreedFood('vaca', Item.CENOURA)).toBe(false); expect(isBreedFood('porco', Item.TRIGO)).toBe(false); expect(isBreedFood('galinha', Item.TRIGO)).toBe(false); expect(isBreedFood('porco', null)).toBe(false);
   });
   it('a comida certa põe o adulto em amor por 30 s; a errada não faz nada', () => {

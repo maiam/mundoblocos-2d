@@ -1,5 +1,12 @@
 # Changelog
 
+## Orvalis v0.246.0 — GOAP dos NPCs, Fase 4: a Amélia cuida dos cercados (Costa v107) (06/12/2026)
+- **ADR 0160 (adendo).** A Amélia quer **6 animais de cada espécie** nos cercados (galinha, porco, vaca, ovelha): põe um adulto em amor de cada vez (`feedFauna`, a regra do jogador) a partir de pontos de arremesso fora da cerca, pega comida no **baú da Casa 2** (a sobra do Bento) quando a bolsa esvazia, e a sala cuida do cruzamento (`tickBreeding`). Novo `titan/goapFeed.ts` (`senseFeed`, `FEED_ACTIONS`, `feedGoals`, `stepFeed`), ligado pelo mesmo `NpcCtx.farm`.
+- **Costa v107:** `AMELIA_FEED` (pontos ao norte dos cercados e no corredor entre eles) e nós `Cm`/`Cn`/`Co` nas trilhas; a sala abre os arquivos v102–v106.
+- **Regra da Wiki:** a galinha passa a aceitar também as sementes de beterraba, abóbora e melancia (`BREED_FOOD`), além da de trigo.
+- Sala 102: corrigido o restore, que não aceitava o arquivo v106 depois da v107 (agora aceita).
+- 7 testes novos (`orvalis/goapAmelia.test.ts`) e 2 antigos atualizados. **Jogo e servidor sobem juntos** (gerador 107).
+
 ## Orvalis v0.245.0 — GOAP dos NPCs, Fase 3: o Bento cuida da horta (Costa v106) (06/12/2026)
 - **ADR 0160 (adendo).** O Bento mantém **6 plantas de cada cultura** (trigo, cenoura, batata, beterraba) nos talhões, a menos plantada primeiro; colhe a madura, recolhe o que caiu e **guarda o excedente no Baú de Carvalho da Casa 2**. Novo `titan/goapFarm.ts` (`senseFarm`, `FARM_ACTIONS`, `farmGoals`, `stepFarm`), ligado por `NpcCtx.farm` (a sala injeta; `npc.ts` segue puro); `plantGardenAt` em `actions.ts` (mesmas regras do jogador).
 - **Costa v106** (mapa/gerador): `BENTO_FARM` (talhões 1 e 2, baú, nó `Bau` na trilha) e criação com **≥ 2 de cada espécie** (porco passa a 2, total 9); a sala abre os arquivos v102–v106.

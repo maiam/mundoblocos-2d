@@ -2,6 +2,7 @@ import { dismountBoat, mountBoat, breakOrCollect, chestAt, chestMoveIn, chestTak
 import { ATTACK_REACH, ATTACK_COOLDOWN_S, attackCreature, attackFauna, attackGrunho, tickRespawn } from '../../titan/combat';
 import { type Fauna, stepFauna, tickBreeding } from '../../titan/fauna';
 import { grunhoAlive, grunhoNearBed, stepGrunho, type Grunho } from '../../titan/grunho';
+import { stepFeed } from '../../titan/goapFeed';
 import { stepFarm } from '../../titan/goapFarm';
 import { npcBagsFromData, npcBagsToData, stepNpc, type Npc } from '../../titan/npc';
 import { isBrazier, isCraftingTable, isFurnace, isDoor, isDoorOpen } from '../../titan/voxel';
@@ -426,7 +427,7 @@ export class TitanRoom {
       const players = list.map((p) => ({ x: p.view.body.x, y: p.view.body.y, z: p.view.body.z }));
       for (const n of w.npcs) {
         if (!list.some((p) => Math.hypot(n.body.x - p.view.body.x, n.body.z - p.view.body.z) <= TITAN_NPC_SIM_RADIUS)) continue;
-        this.npcMoving.set(n.id, stepNpc(n, w.volume, dt, { frac: w.time, players, npcs: w.npcs, farm: (nn, d) => stepFarm(w, nn, d, () => { this.dirty = true; }), door: (x, y, z, open) => { const id = w.volume.get(x, y, z); if (isDoor(id) && isDoorOpen(id) !== open) { useDoor(w, x, y, z); this.dirty = true; } } }).moving); // roteiro do dia (ADR 0155): a hora, os jogadores e as portas
+        this.npcMoving.set(n.id, stepNpc(n, w.volume, dt, { frac: w.time, players, npcs: w.npcs, farm: (nn, d) => (nn.farm ? stepFarm : stepFeed)(w, nn, d, () => { this.dirty = true; }), door: (x, y, z, open) => { const id = w.volume.get(x, y, z); if (isDoor(id) && isDoorOpen(id) !== open) { useDoor(w, x, y, z); this.dirty = true; } } }).moving); // roteiro do dia (ADR 0155): a hora, os jogadores e as portas
       }
     }
     this.sinceNpcs += dt;
@@ -490,7 +491,7 @@ export class TitanRoom {
   restore(snap: TitanRoomSnapshot): boolean {
     if (!snap || snap.v !== TITAN_SNAPSHOT_VERSION || !snap.header || snap.header.seed !== this.seed || this.players.size) return false;
     if ((snap.header.world ?? 'titan') !== this.kind) return false; // o arquivo da sala é de outro mundo
-    if (this.kind === 'orvalis' && (snap.header.generatorVersion === COSTA_GENERATOR_VERSION || snap.header.generatorVersion === 105 || snap.header.generatorVersion === 104 || snap.header.generatorVersion === 103 || snap.header.generatorVersion === 102) !== (this.terrain === 'costa')) return false; // arquivo de outro terreno (o da Aldeia da Costa só abre na sala dela, ADR 0142)
+    if (this.kind === 'orvalis' && (snap.header.generatorVersion === COSTA_GENERATOR_VERSION || snap.header.generatorVersion === 106 || snap.header.generatorVersion === 105 || snap.header.generatorVersion === 104 || snap.header.generatorVersion === 103 || snap.header.generatorVersion === 102) !== (this.terrain === 'costa')) return false; // arquivo de outro terreno (o da Aldeia da Costa só abre na sala dela, ADR 0142)
     const gen = this.kind === 'orvalis' ? orvalisGeneratorFor(snap.header.seed, snap.header.generatorVersion) : generatorFor(snap.header.seed, snap.header.generatorVersion);
     if (!gen) return false;
     this.world = resume(gen, { header: snap.header, chunks: snap.chunks });

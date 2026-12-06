@@ -20,7 +20,8 @@ describe('Beterraba: itens, comida e porco', () => {
     expect(foodOf(Item.BETERRABA)).toEqual({ hunger: 1, saturation: 1.2 }); expect(foodOf(Item.SEMENTE_BETERRABA)).toBeNull();
   });
   it('a beterraba é comida do porco (Wiki), e só dele', () => {
-    expect(isBreedFood('porco', Item.BETERRABA)).toBe(true); expect(isBreedFood('vaca', Item.BETERRABA)).toBe(false); expect(isBreedFood('galinha', Item.SEMENTE_BETERRABA)).toBe(false);
+    expect(isBreedFood('porco', Item.BETERRABA)).toBe(true); expect(isBreedFood('vaca', Item.BETERRABA)).toBe(false); expect(isBreedFood('galinha', Item.SEMENTE_BETERRABA)).toBe(true); // a semente é comida da galinha (Wiki, ADR 0160 Fase 4); a beterraba em si não
+    expect(isBreedFood('galinha', Item.BETERRABA)).toBe(false);
   });
 });
 
