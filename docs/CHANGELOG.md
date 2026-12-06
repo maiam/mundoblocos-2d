@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.252.1 — CLAUDE.md: pontuação (06/12/2026)
+- **Só documentação.** `;` que faltava entre "alimenta pares" e "nós `Cm`/`Cn`/`Co`" no bullet do GOAP. Sem código, save, rede nem servidor (pacote não muda).
+
 ## Orvalis v0.252.0 — Amélia alimenta pares (06/12/2026)
 - **ADR 0160 (adendo).** Auditoria da reprodução: `fauna.ts` bate com a Wiki (amor 30 s, descanso 5 min, crescimento 20 min, 8 blocos, 1 alimento por pai); o desperdício era da Amélia (16 de 28 alimentações perdiam o amor: o parceiro não ficava ao alcance a tempo). `senseFeed` agora só considera quem forma par, `pairOrder` escolhe o par e a meta com um em amor ganha bônus: em 18 min, nascimentos 6 → 10 e amores perdidos 16 → 6. Sem mudança de regra de mundo. 2 testes novos. **Servidor:** pacote novo.
 
