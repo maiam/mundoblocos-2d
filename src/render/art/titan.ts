@@ -25,14 +25,12 @@ import cracks from '../../assets/titan-cracks-16px.webp';
 export const titanCracksUrl: string = cracks;
 
 import lanternAtlas from '../../assets/titan-lantern-atlas.webp';
-import lanternModel from '../../assets/titan-lantern.json';
 /**
  * Lanterna da Margem em 3D (ADR 0043; pacote de arte em `assets-src/titan/lanterna`, convertido por `scripts/extract-titan-lantern.py`): atlas 32 × 32 (WebP sem perdas)
  * e geometria em dois lotes — `structure` (Pedra, Cobre, Grade) e `core` (Âmbar, o único emissivo) — 312 triângulos ao todo.
  */
 export const titanLanternAtlasUrl: string = lanternAtlas;
 export interface LanternBatch { pos: number[]; nrm: number[]; uv: number[]; idx: number[] }
-export const titanLanternModel = lanternModel as { size: number[]; structure: LanternBatch; core: LanternBatch };
 
 import workbenchAtlas from '../../assets/titan-workbench-atlas.webp';
 import workbenchModel from '../../assets/titan-workbench.json';
@@ -41,11 +39,7 @@ import cultivoSprite from '../../assets/titan-cultivo-32px.webp';
 import lakeAtlas from '../../assets/titan-lago-16px.webp';
 import lakeAtlas8 from '../../assets/titan-lago-8px.webp';
 import marcoModel from '../../assets/titan-marco.json';
-import escadaModel from '../../assets/titan-escada.json';
-import camaModel from '../../assets/titan-cama.json';
 import camaAtlas from '../../assets/titan-cama-atlas.webp';
-import braseiroModel from '../../assets/titan-braseiro.json';
-import braseiroAcesoModel from '../../assets/titan-braseiro-aceso.json';
 import braseiroAtlas from '../../assets/titan-braseiro-atlas.webp';
 import degrauModel from '../../assets/titan-degrau.json';
 import degrauPedraModel from '../../assets/titan-degrau-pedra.json';
@@ -75,14 +69,9 @@ import juncoTile from '../../assets/titan-junco-tile.webp';
 import portaTex from '../../assets/titan-porta.webp';
 import bauModel from '../../assets/titan-bau.json';
 import bauAtlas from '../../assets/titan-bau-atlas.webp';
-import bauTampaModel from '../../assets/titan-bau-tampa.json';
 import escadaAtlas from '../../assets/titan-escada-atlas.webp';
-import painelModel from '../../assets/titan-painel.json';
 import margemAtlas from '../../assets/titan-margem-atlas.webp';
-import nozPlantaModel from '../../assets/titan-noz-planta.json';
-import nozFrutosModel from '../../assets/titan-noz-frutos.json';
 import nozAtlas from '../../assets/titan-noz-atlas.webp';
-import farejadorModel from '../../assets/titan-farejador.json';
 import farejadorRigUrl from '../../assets/titan-farejador-rig.glb?url';
 import boteCarvalhoUrl from '../../assets/orvalis-bote-carvalho.glb?url';
 import boteBetulaUrl from '../../assets/orvalis-bote-betula.glb?url';
@@ -120,22 +109,16 @@ export const titanLake8Url: string = lakeAtlas8;
  * compartilhado de 144 × 72 px (basalto e junco). Pivô no centro da base; o Painel corre ao longo de X.
  */
 export const titanMarcoModel = marcoModel as ModelData;
-export const titanPainelModel = painelModel as ModelData;
 export const titanMargemAtlasUrl: string = margemAtlas;
 /** Escada de Junco (ADR 0088): 1.398 triângulos reduzidos do GLB de jogo (`scripts/extract-titan-escada.py`) e a cor-base de 256 px. */
-export const titanEscadaModel = escadaModel as ModelData;
 export const titanEscadaAtlasUrl: string = escadaAtlas;
 /** Baú de Rocha e Junco (ADR 0089): 1.800 triângulos reduzidos do GLB de jogo (`scripts/extract-titan-bau.py`) e a cor-base de 256 px. */
 export const titanBauModel = bauModel as ModelData;
 export const titanBauAtlasUrl: string = bauAtlas;
 /** Tampa do baú (ADR 0093): 1.700 triângulos com os vértices relativos à dobradiça; `pivot` = a dobradiça no espaço do baú. O corpo (acima) são só 124 triângulos. */
-export const titanBauTampaModel = bauTampaModel as ModelData & { pivot: [number, number, number] };
 /** Cama de Junco (ADR 0090): 2.200 triângulos reduzidos do GLB de jogo (`scripts/extract-titan-cama.py`), cobrem as duas células (pé na origem, cabeceira em +z), e a cor-base de 256 px. */
-export const titanCamaModel = camaModel as ModelData;
 export const titanCamaAtlasUrl: string = camaAtlas;
 /** Braseiro de Rocha 3D (ADR 0092): apagado e aceso (1.068 e 1.194 triângulos, `scripts/extract-titan-braseiro.py`) e um atlas de 256 × 320 px (basalto + amostras lisas das brasas). */
-export const titanBraseiroModel = braseiroModel as ModelData;
-export const titanBraseiroAcesoModel = braseiroAcesoModel as ModelData;
 export const titanBraseiroAtlasUrl: string = braseiroAtlas;
 /** Degrau e Cadeira de Junco (ADR 0101): caixas com UV em metros sobre a trama de 64 px (1 m) repetida. */
 export const titanDegrauModel = degrauModel as ModelData;
@@ -164,12 +147,9 @@ export const titanJuncoTileUrl: string = juncoTile;
 /** Folha da Porta de Junco (ADR 0102): 64 × 128 px, de frente, dobradiças à esquerda. */
 export const titanPortaUrl: string = portaTex;
 /** Planta da Noz de Duna (3.008 triângulos, ADR 0060; `scripts/extract-titan-noz.py`): a planta sem frutos (2.160) e as 4 nozes (848), um atlas de 144 × 36 px. Pivô ao nível do solo. */
-export const titanNozPlantaModel = nozPlantaModel as ModelData;
-export const titanNozFrutosModel = nozFrutosModel as ModelData;
 export const titanNozAtlasUrl: string = nozAtlas;
 /** Farejador de Duna (3.538 triângulos, ADR 0061; `scripts/extract-titan-farejador.py`): 7 partes (tronco, cabeça, cauda, 4 patas), cada uma com `pivot` e geometria relativa ao pivô; atlas de 224 × 36 px. Voltado para −X. */
 export interface PartData extends ModelData { pivot: number[] }
-export const titanFarejadorModel = farejadorModel as { size: number[]; parts: Record<'tronco' | 'cabeca' | 'cauda' | 'pata_dd' | 'pata_de' | 'pata_td' | 'pata_te', PartData> };
 export const titanFarejadorAtlasUrl: string = farejadorAtlas;
 /** Farejador de Duna com rig (ADR 0064): GLB leve de uma malha skinada (carrega em segundo plano; até chegar, o jogo usa as 7 partes acima). */
 export const titanFarejadorRigUrl: string = farejadorRigUrl;
@@ -179,3 +159,22 @@ export interface ModelData { size: number[]; pos: number[]; nrm: number[]; uv: n
 /** HUD de ar, vida e fome (ADR 0059): atlas de 96 × 96 px, 3 linhas (ar, vida, fome) × 3 colunas (cheio, parcial, vazio) de 32 × 32 px. */
 export const titanHudUrl: string = hudAtlas;
 
+
+/**
+ * Modelos 3D só do Titã (ADR 0163): lanterna, escada, cama, braseiro, baú (tampa), painel, Noz de Duna e Farejador (~2 MB de JSON) saem do pacote de início e vêm de
+ * `titanModelos.ts` (import dinâmico, só no `?mundo=titan`); no Orvalis o renderer usa `EMPTY_TITA_MODELS` (malhas vazias) e nada desses blocos existe lá (ADR 0114).
+ */
+export interface TitaModels {
+  lantern: { size: number[]; structure: LanternBatch; core: LanternBatch };
+  escada: ModelData; cama: ModelData; braseiro: ModelData; braseiroAceso: ModelData; painel: ModelData; nozPlanta: ModelData; nozFrutos: ModelData;
+  bauTampa: ModelData & { pivot: [number, number, number] };
+  farejador: { size: number[]; parts: Record<'tronco' | 'cabeca' | 'cauda' | 'pata_dd' | 'pata_de' | 'pata_td' | 'pata_te', PartData> };
+}
+const NO_MODEL: ModelData = { size: [0, 0, 0], pos: [], nrm: [], uv: [], idx: [] };
+const NO_BATCH: LanternBatch = { pos: [], nrm: [], uv: [], idx: [] };
+export const EMPTY_TITA_MODELS: TitaModels = {
+  lantern: { size: [0, 0, 0], structure: NO_BATCH, core: NO_BATCH },
+  escada: NO_MODEL, cama: NO_MODEL, braseiro: NO_MODEL, braseiroAceso: NO_MODEL, painel: NO_MODEL, nozPlanta: NO_MODEL, nozFrutos: NO_MODEL,
+  bauTampa: { ...NO_MODEL, pivot: [0, 0, 0] },
+  farejador: { size: [0, 0, 0], parts: {} as TitaModels['farejador']['parts'] },
+};

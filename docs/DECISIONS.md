@@ -244,6 +244,7 @@
 | **Aldeia da Costa (27/11/2026):** a sala 102 vira o mapa feito à mão (gerador 100, heightmap do Drive); a partida individual não muda; protocolo 6 | ADR 0142 |
 | **Arte de 32 px quando houver (28/11/2026):** 32 px quando existe, 16 px como alternativa padrão; atlas de terreno a 32 px; pacote `Assets32px` do Drive importado | ADR 0143 |
 | **Plantas ao vivo na sala (06/12/2026, ADR 0161):** mensagem `crops` (protocolo 12) leva as plantas da sala a todos quando mudam; pré-requisito do Bento plantando. |
+| **Modelos só do Titã fora do início (06/12/2026, ADR 0163):** `titanModelos.ts` por import dinâmico só no Titã; início do Orvalis ~1,9 MB. |
 | **Bolsa, baú e estações em tela cheia (06/12/2026, ADR 0162):** Inventário 6 × 6 à esquerda, bloco em uso à direita, livro de receitas como segunda tela; espaço medido por `layoutPanel` e ícone em escala inteira; sem mudança de regra. |
 | **GOAP dos NPCs (06/12/2026, ADR 0160):** Bento mantém 6 plantas de cada cultura e Amélia 6 animais de cada espécie, com bolsa salva na sala e baú comum da Casa 2; motor puro em `titan/goap.ts`. |
 | **Colheita da horta solta no chão (02/12/2026, ADR 0159):** a madura sai da terra e o produto e as sementes caem no chão (opção C aprovada); substitui "volta a broto" das ADRs 0129 e 0144. |

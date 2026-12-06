@@ -5,7 +5,7 @@ import { FOV_DEG, SPRINT_FOV_DEG } from '../titan/aim';
 import { DIP_SINGLE, EquipAnim, HandAnim, type HandKind } from './heldPose';
 import { extrudeMask, itemMask } from '../titan/extrude';
 import { heldBlockTiles, heldCategory } from '../titan/heldKinds';
-import { orvalisBoatUrls, titanFarejadorRigUrl, titanFarejadorModel, titanNozFrutosModel, titanNozPlantaModel, titanLanternModel, titanMarcoModel, titanEscadaModel, titanBauModel, titanBauTampaModel, titanCamaModel, titanBraseiroModel, titanDegrauPedraModel, titanDegrauMadeiraModels, titanPortaMadeiraModels, titanBraseiroAcesoModel, orvalisFazendaModelos, orvalisGrunhoModelos, orvalisBentoModelos, orvalisAmeliaModelos, titanDegrauModel, titanCadeiraModel, titanPainelModel, titanWorkbenchModel, type LanternBatch, type ModelData } from './art/titan';
+import { orvalisBoatUrls, titanFarejadorRigUrl, EMPTY_TITA_MODELS, type TitaModels, titanMarcoModel, titanBauModel, titanDegrauPedraModel, titanDegrauMadeiraModels, titanPortaMadeiraModels, orvalisFazendaModelos, orvalisGrunhoModelos, orvalisBentoModelos, orvalisAmeliaModelos, titanDegrauModel, titanCadeiraModel, titanWorkbenchModel, type LanternBatch, type ModelData } from './art/titan';
 import type { Box } from '../titan/lantern';
 import { meshSection, tileUV, type MeshData } from '../titan/mesher';
 import { EYE_HEIGHT } from '../titan/physics';
@@ -152,6 +152,7 @@ export class TitanRenderer {
   private handMove = { speed: 0, grounded: true, acting: false };
   private lastRenderMs = 0;
   private farejadorGeos = {} as Record<string, THREE.BufferGeometry>;
+  private readonly tm: TitaModels; // modelos só do Titã (ADR 0163): vazios no Orvalis
   private farejadorMat!: THREE.MeshBasicMaterial;
   private readonly timeU = { value: 0 };
   private lanternStructure: THREE.InstancedMesh;
@@ -178,7 +179,8 @@ export class TitanRenderer {
   private avatar: THREE.Group | null = null;
   private readonly itemMats: Record<number, THREE.SpriteMaterial> = {};
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly volume: TitanVolume, atlas: HTMLImageElement, hotbarAtlas: HTMLImageElement, cracksAtlas: HTMLImageElement, lanternAtlas: HTMLImageElement, extra: { workbenchAtlas: HTMLImageElement; escadaAtlas: HTMLImageElement; bauAtlas: HTMLImageElement; camaAtlas: HTMLImageElement; braseiroAtlas: HTMLImageElement; juncoTile: HTMLImageElement; degrauPedra: HTMLImageElement; degrauMadeira: HTMLImageElement; cercaMadeira: HTMLImageElement; portaMadeira: HTMLImageElement; muretaPedra: HTMLImageElement; horta: HTMLImageElement; porta: HTMLImageElement; reed: HTMLImageElement; cultivo: HTMLImageElement; lake: HTMLImageElement; margemAtlas: HTMLImageElement; nozAtlas: HTMLImageElement; farejadorAtlas: HTMLImageElement; /** Fauna de fazenda do Orvalis (ADR 0124): um atlas UV de 64 × 64 por animal. */ fazenda?: Record<FaunaKind, HTMLImageElement>; grunho?: HTMLImageElement; bento?: HTMLImageElement; amelia?: HTMLImageElement; camas?: HTMLImageElement; bauO?: HTMLImageElement; /** Texturas de 8 px da vista isométrica (atlas de terreno e água; ADR 0106). */ iso?: { atlas: HTMLImageElement; lake: HTMLImageElement } }, private readonly perf: TitanPerf | null = null) {
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly volume: TitanVolume, atlas: HTMLImageElement, hotbarAtlas: HTMLImageElement, cracksAtlas: HTMLImageElement, lanternAtlas: HTMLImageElement, extra: { workbenchAtlas: HTMLImageElement; escadaAtlas: HTMLImageElement; bauAtlas: HTMLImageElement; camaAtlas: HTMLImageElement; braseiroAtlas: HTMLImageElement; juncoTile: HTMLImageElement; degrauPedra: HTMLImageElement; degrauMadeira: HTMLImageElement; cercaMadeira: HTMLImageElement; portaMadeira: HTMLImageElement; muretaPedra: HTMLImageElement; horta: HTMLImageElement; porta: HTMLImageElement; reed: HTMLImageElement; cultivo: HTMLImageElement; lake: HTMLImageElement; margemAtlas: HTMLImageElement; nozAtlas: HTMLImageElement; farejadorAtlas: HTMLImageElement; /** Fauna de fazenda do Orvalis (ADR 0124): um atlas UV de 64 × 64 por animal. */ fazenda?: Record<FaunaKind, HTMLImageElement>; grunho?: HTMLImageElement; bento?: HTMLImageElement; amelia?: HTMLImageElement; camas?: HTMLImageElement; bauO?: HTMLImageElement; /** Texturas de 8 px da vista isométrica (atlas de terreno e água; ADR 0106). */ iso?: { atlas: HTMLImageElement; lake: HTMLImageElement }; /** Modelos só do Titã (ADR 0163); ausentes no Orvalis. */ models?: TitaModels }, private readonly perf: TitanPerf | null = null) {
+    this.tm = extra.models ?? EMPTY_TITA_MODELS;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.scene.background = new THREE.Color(0xd2a066);
@@ -256,8 +258,8 @@ export class TitanRenderer {
     ltex.needsUpdate = true;
     const lmat = new THREE.MeshBasicMaterial({ map: ltex, vertexColors: true, fog: true });
     patchDayLight(lmat, this.ambient);
-    this.lanternStructure = new THREE.InstancedMesh(lanternGeometry(titanLanternModel.structure, false), lmat, 16);
-    this.lanternCore = new THREE.InstancedMesh(lanternGeometry(titanLanternModel.core, true), lmat, 16);
+    this.lanternStructure = new THREE.InstancedMesh(lanternGeometry(this.tm.lantern.structure, false), lmat, 16);
+    this.lanternCore = new THREE.InstancedMesh(lanternGeometry(this.tm.lantern.core, true), lmat, 16);
     for (const m of [this.lanternStructure, this.lanternCore]) { m.count = 0; m.frustumCulled = false; this.scene.add(m); }
 
     // Mesa de Trabalho (ADR 0045): o mesmo modelo para todas as instâncias; `iGlow` por instância leva a luz de lanterna das células vizinhas (o terreno recebe a dele nos vértices)
@@ -409,7 +411,7 @@ export class TitanRenderer {
     const bauomat = new THREE.MeshBasicMaterial({ map: bauotex, vertexColors: true, fog: true, alphaTest: 0.5 });
     patchDayLight(bauomat, this.ambient, { instGlow: true, instSky: true });
     const bauO = bauOrvalisModels();
-    const batches: Array<[ModelKind, ModelData, THREE.Material]> = [...flora, ['tocha', tocha.standing, tmat], ['tochaParede', tocha.wall, tmat], ['fogueira', fogueiraModel(ITEM_ROWS), tmat], ['porta', doorModelData(), pmat], ['workbench', titanWorkbenchModel, wmat], ['marco', titanMarcoModel, mmat], ['painel', titanPainelModel, mmat], ['escada', titanEscadaModel, emat], ['bau', titanBauModel, bmat], ['bauTampa', titanBauTampaModel, bmat], ['bauO', bauO.body, bauomat], ['bauOTampa', bauO.lid, bauomat], ['cama', titanCamaModel, camat], ...ORVALIS_BED_KINDS.map((k, c): [ModelKind, ModelData, THREE.Material] => [k, camaOrvalisModel(c), camasmat]), ['braseiro', titanBraseiroModel, brmat], ['braseiroAceso', titanBraseiroAcesoModel, brmat], ['degrau', titanDegrauModel, jmat], ['degrauPedra', titanDegrauPedraModel, dmat], ...WOOD_STAIR_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, titanDegrauMadeiraModels[(['carvalho', 'cerejeira', 'betula'] as const)[i]], wdmat]), ...FENCE_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, fenceModelData(i >> 4, i & 15), cemat]), ...GATE_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, gateModelData(i >> 1, (i & 1) === 1), cemat]), ...WOOD_DOOR_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, titanPortaMadeiraModels.portas[(['carvalho', 'cerejeira', 'betula'] as const)[i]], pwmat]), ...TRAPDOOR_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, titanPortaMadeiraModels.alcapoes[(['carvalho', 'cerejeira', 'betula'] as const)[(i / 3) | 0]][(['baixo', 'cima', 'aberto'] as const)[i % 3]], pwmat]), ...MURETA_KINDS.map((k, m): [ModelKind, ModelData, THREE.Material] => [k, wallModelData(m), mumat]), ['cadeira', titanCadeiraModel, jmat]];
+    const batches: Array<[ModelKind, ModelData, THREE.Material]> = [...flora, ['tocha', tocha.standing, tmat], ['tochaParede', tocha.wall, tmat], ['fogueira', fogueiraModel(ITEM_ROWS), tmat], ['porta', doorModelData(), pmat], ['workbench', titanWorkbenchModel, wmat], ['marco', titanMarcoModel, mmat], ['painel', this.tm.painel, mmat], ['escada', this.tm.escada, emat], ['bau', titanBauModel, bmat], ['bauTampa', this.tm.bauTampa, bmat], ['bauO', bauO.body, bauomat], ['bauOTampa', bauO.lid, bauomat], ['cama', this.tm.cama, camat], ...ORVALIS_BED_KINDS.map((k, c): [ModelKind, ModelData, THREE.Material] => [k, camaOrvalisModel(c), camasmat]), ['braseiro', this.tm.braseiro, brmat], ['braseiroAceso', this.tm.braseiroAceso, brmat], ['degrau', titanDegrauModel, jmat], ['degrauPedra', titanDegrauPedraModel, dmat], ...WOOD_STAIR_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, titanDegrauMadeiraModels[(['carvalho', 'cerejeira', 'betula'] as const)[i]], wdmat]), ...FENCE_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, fenceModelData(i >> 4, i & 15), cemat]), ...GATE_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, gateModelData(i >> 1, (i & 1) === 1), cemat]), ...WOOD_DOOR_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, titanPortaMadeiraModels.portas[(['carvalho', 'cerejeira', 'betula'] as const)[i]], pwmat]), ...TRAPDOOR_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, titanPortaMadeiraModels.alcapoes[(['carvalho', 'cerejeira', 'betula'] as const)[(i / 3) | 0]][(['baixo', 'cima', 'aberto'] as const)[i % 3]], pwmat]), ...MURETA_KINDS.map((k, m): [ModelKind, ModelData, THREE.Material] => [k, wallModelData(m), mumat]), ['cadeira', titanCadeiraModel, jmat]];
     for (const [kind, model, material] of batches) {
       const mesh = new THREE.InstancedMesh(modelGeometry(model), material, 8);
       mesh.count = 0;
@@ -428,7 +430,7 @@ export class TitanRenderer {
     ntex.needsUpdate = true;
     const nmat = new THREE.MeshBasicMaterial({ map: ntex, vertexColors: true, fog: true, side: THREE.DoubleSide });
     patchDayLight(nmat, this.ambient, { instSky: true });
-    for (const [model, key] of [[titanNozPlantaModel, 'nutPlantMesh'], [titanNozFrutosModel, 'nutFruitMesh']] as const) {
+    for (const [model, key] of [[this.tm.nozPlanta, 'nutPlantMesh'], [this.tm.nozFrutos, 'nutFruitMesh']] as const) {
       const mesh = new THREE.InstancedMesh(modelGeometry(model), nmat, 8);
       mesh.count = 0;
       mesh.frustumCulled = false;
@@ -447,7 +449,7 @@ export class TitanRenderer {
     const fmat = new THREE.MeshBasicMaterial({ map: ftex, vertexColors: true, fog: true });
     patchDayLight(fmat, this.ambient, { instSky: true });
     this.farejadorMat = fmat;
-    for (const [name, part] of Object.entries(titanFarejadorModel.parts)) this.farejadorGeos[name] = modelGeometry(part);
+    for (const [name, part] of Object.entries(this.tm.farejador.parts)) this.farejadorGeos[name] = modelGeometry(part);
     if (extra.fazenda) this.fazenda = new FazendaView(this.scene, orvalisFazendaModelos as unknown as FazendaModels, extra.fazenda, (m) => patchDayLight(m, this.ambient));
     if (extra.bento) this.npcs.bento = new GrunhoView(this.scene, orvalisBentoModelos as unknown as GrunhoModels, extra.bento, (m) => patchDayLight(m, this.ambient), 'bento');
     if (extra.amelia) this.npcs.amelia = new GrunhoView(this.scene, orvalisAmeliaModelos as unknown as GrunhoModels, extra.amelia, (m) => patchDayLight(m, this.ambient), 'amelia');
@@ -642,7 +644,7 @@ export class TitanRenderer {
   private lidTime = 0;
   /** Matriz da tampa: a posição do baú, o giro, a dobradiça e a abertura (a frente sobe; a dobradiça fica atrás, em −z). */
   private setLidMatrix(mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: number, turn: number, angle: number, o = false): void {
-    const [px, py, pz] = o ? bauOrvalisPivot : titanBauTampaModel.pivot, t = new THREE.Matrix4();
+    const [px, py, pz] = o ? bauOrvalisPivot : this.tm.bauTampa.pivot, t = new THREE.Matrix4();
     const m = new THREE.Matrix4().makeTranslation(x + 0.5, y, z + 0.5);
     m.multiply(t.makeRotationY(turn * Math.PI / 2)).multiply(t.makeTranslation(px, py, pz)).multiply(t.makeRotationX(-angle));
     mesh.setMatrixAt(i, m);
@@ -844,7 +846,7 @@ export class TitanRenderer {
     while (this.farejadores.length < list.length) {
       const group = new THREE.Group(), parts: Record<string, THREE.Mesh> = {};
       group.rotation.order = 'YXZ'; // gira em Y (rumo) e depois rola em X (eixo do comprimento: o modelo olha para −X)
-      for (const [name, part] of Object.entries(titanFarejadorModel.parts)) {
+      for (const [name, part] of Object.entries(this.tm.farejador.parts)) {
         const mesh = new THREE.Mesh(this.farejadorGeos[name], this.farejadorMat);
         mesh.position.set(part.pivot[0], part.pivot[1], part.pivot[2]);
         mesh.frustumCulled = false;
