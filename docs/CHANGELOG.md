@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.249.1 — Fecho da série GOAP (06/12/2026)
+- **Só documentação.** `CLAUDE.md`: o bullet da Amélia deixa de dizer "sem objeto na mão" (ela segura comida, v0.248.0) e o do GOAP cita os arquivos reais `goapFarm.ts`/`goapFeed.ts`. Sem código; `CURRENT_STATE`/`NEXT_STEPS` já descrevem o estado.
+
 ## Orvalis v0.249.0 — Falas que leem o GOAP (06/12/2026)
 - **ADR 0160 (adendo).** Ao tocar no Bento ou na Amélia, a fala pode **ler o que eles estão fazendo e como vai a meta**: o Bento comenta plantar/colher/recolher/guardar/pegar com os números ("Trigo: 3 de 6") e, sem ação, a cultura mais atrasada ou "6 de cada"; a Amélia comenta a ração (plural certo), o baú e a espécie que falta. Novo `titan/npcSpeech.ts` (`senseSpeech`, `goapLine`, `npcTalkLine`): só leitura, pelos mesmos sensores do GOAP (`senseFarm`/`senseFeed`); conversas pares ou no meio de uma ação usam a fala do GOAP, as demais a de sempre (`npcLine`).
 - Na sala, o aparelho recebe a ação por `WireNpc.g` e a guarda em `Npc.goal` (sem mudança de rede). 5 testes novos (`orvalis/falasGoap.test.ts`). Sem mudança de servidor, protocolo ou mapa.
