@@ -80,14 +80,21 @@ export interface FarmSpec {
   chest: { x: number; y: number; z: number; node: string };
 }
 /** O que o NPC está fazendo agora na lavoura (estado só de execução): a ação, o alvo (centro de célula) e o tempo de trabalho. */
-export interface FarmAct { kind: 'plantar' | 'colher' | 'recolher' | 'guardar'; sp: string; tx: number; tz: number; t: number; phase: 'ir' | 'fazer' | 'voltar' }
+export interface FarmAct { kind: 'plantar' | 'colher' | 'recolher' | 'guardar' | 'alimentar' | 'pegar'; sp: string; /** Nó das trilhas por onde chegar (alimentar). */ via?: string; /** Índice do animal (alimentar). */ fi?: number; tx: number; tz: number; t: number; phase: 'ir' | 'fazer' | 'voltar' }
 export interface FarmRun { mind: Mind | null; act: FarmAct | null; /** Segundos até pensar de novo quando não há o que fazer. */ idle: number }
+/** Criação por GOAP (ADR 0160, Fase 4): cercados (caixas), pontos de arremesso fora da cerca (cada um com o nó das trilhas por onde chegar), alcance, meta por espécie e o baú de onde pega comida. */
+export interface FeedSpec {
+  pens: ReadonlyArray<readonly [number, number, number, number]>;
+  stands: ReadonlyArray<{ x: number; z: number; via: string }>;
+  reach: number; target: number;
+  chest: { x: number; y: number; z: number; node: string };
+}
 export interface NpcSpec {
   id: string; def: string; x: number; y: number; z: number; route: readonly NpcStop[];
   /** Roteiro do dia (ADR 0155): sem isto o NPC só trabalha na rota, dia e noite. */
   workVia?: string; graph?: NpcGraph; meet?: NpcMeet; home?: NpcHome;
   /** Lavoura por GOAP (ADR 0160): sem isto o NPC só trabalha na rota. */
-  farm?: FarmSpec;
+  farm?: FarmSpec; feed?: FeedSpec;
 }
 
 export type NpcPhase = 'walk' | 'work' | 'meet' | 'talk' | 'sleep';
@@ -121,7 +128,7 @@ export interface Npc {
   /** A bolsa, a mesma `Inventory` do jogador (9 + 27 espaços; ADR 0160, Fase 2). Só o servidor a conhece; vai no arquivo da sala (`npcBagsToData`). */
   bag: Inventory;
   /** Lavoura por GOAP (ADR 0160, Fase 3) e o que está fazendo nela; só o servidor roda. */
-  farm?: FarmSpec; fm?: FarmRun;
+  farm?: FarmSpec; feed?: FeedSpec; fm?: FarmRun;
 }
 
 /** Quem está por perto e o que o mundo oferece a um passo do NPC: a hora do dia, os jogadores e como abrir ou fechar uma porta. */
@@ -155,7 +162,7 @@ export function newNpc(sp: NpcSpec, seed: number, frac?: number): Npc {
   const def = NPCS[sp.def];
   if (!def) throw new Error(`NPC desconhecido: ${sp.def}`);
   const first = sp.route[0];
-  const n: Npc = { id: sp.id, def, body: newBody(sp.x, sp.y, sp.z), yaw: first ? faunaYaw(first.faceX - sp.x, first.faceZ - sp.z) : 0, phase: 'walk', t: 0, route: sp.route, stop: 0, stuck: 0, clock: 0, seed: Math.floor(hash2(seed, sp.id.length * 131 + sp.id.charCodeAt(0), 61) * 4294967296), mode: 'work', at: sp.workVia ?? '', path: [], workVia: sp.workVia, graph: sp.graph, meet: sp.meet, home: sp.home, prevPhase: 'walk', doorOpen: false, bag: kitBag(def), farm: sp.farm };
+  const n: Npc = { id: sp.id, def, body: newBody(sp.x, sp.y, sp.z), yaw: first ? faunaYaw(first.faceX - sp.x, first.faceZ - sp.z) : 0, phase: 'walk', t: 0, route: sp.route, stop: 0, stuck: 0, clock: 0, seed: Math.floor(hash2(seed, sp.id.length * 131 + sp.id.charCodeAt(0), 61) * 4294967296), mode: 'work', at: sp.workVia ?? '', path: [], workVia: sp.workVia, graph: sp.graph, meet: sp.meet, home: sp.home, prevPhase: 'walk', doorOpen: false, bag: kitBag(def), farm: sp.farm, feed: sp.feed };
   if (frac !== undefined && sp.home && npcBlock(frac) === 'sleep') lieDown(n); // a partida abre de madrugada: já dormindo
   return n;
 }
@@ -245,7 +252,7 @@ export function stepNpc(n: Npc, vol: TitanVolume, dt: number, ctx: NpcCtx = {}):
     if (d < ARRIVE || n.stuck > STUCK_S) { n.path.shift(); n.stuck = 0; if (p.node) n.at = p.node; if (!n.path.length) { if (n.mode === 'sleep' && n.home) { lieDown(n); return { moving: false }; } if (n.mode === 'meet') { n.phase = 'meet'; n.t = 0; } } }
   } else if (n.mode === 'meet' && n.meet) { n.phase = n.phase === 'talk' ? 'talk' : 'meet'; turnToward(n, faunaYaw(n.meet.faceX - b.x, n.meet.faceZ - b.z), dt); }
   else {
-    if (n.mode === 'work' && n.farm && ctx.farm) { const r = ctx.farm(n, dt); if (r) return r; } // a lavoura por GOAP (ADR 0160); sem o que fazer, cai na rota de trabalho
+    if (n.mode === 'work' && (n.farm || n.feed) && ctx.farm) { const r = ctx.farm(n, dt); if (r) return r; } // a lavoura por GOAP (ADR 0160); sem o que fazer, cai na rota de trabalho
     const st = n.route[n.stop];
     if (!st) { stepBody(vol, b, { dirX: 0, dirZ: 0, jump: false }, dt); return { moving: false }; }
     if (n.phase === 'work') {

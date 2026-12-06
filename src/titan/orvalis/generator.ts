@@ -1,5 +1,5 @@
 import type { GrunhoCamp } from '../grunho';
-import type { FarmSpec, NpcGraph, NpcHome, NpcMeet, NpcSpec, NpcStop } from '../npc';
+import type { FarmSpec, FeedSpec, NpcGraph, NpcHome, NpcMeet, NpcSpec, NpcStop } from '../npc';
 import { Noise } from '../../world/noise';
 import { hash2 } from '../../world/random';
 import type { Arrival, Column } from '../generator';
@@ -319,7 +319,7 @@ export class OrvalisGenerator implements TerrainGen {
  * com o relevo por ruído (`ORVALIS_GENERATOR_VERSION`). Herda do `OrvalisGenerator` o que continua valendo — flora marinha, recifes e veios de carvão (regras v6) — e a fauna espalhada de `faunaSpecs`; soma os animais dos
  * cercados (`farmFauna`). Muda o mapa, o muro ou a regra → versão nova.
  */
-export const COSTA_GENERATOR_VERSION = 106; // 106 (ADR 0160): o Bento mantém a lavoura por GOAP (`NpcSpec.farm`, nó `Bau` das trilhas) e o rebanho inicial tem pelo menos 2 de cada espécie; a sala ainda abre arquivo da v105; 105 (ADR 0158): um Baú de Carvalho em cada casa e 2 tochas de parede em cada casa e no Celeiro; a sala ainda abre arquivo da v104, v103 e v102; 104 (ADR 0156): mobília das casas (camas, mesas com cadeiras, Mesa de Carpintaria e Fornalha); a sala ainda abre arquivo da v102 e da v103; 103 (ADR 0155): duas camas na Casa 2 (dos NPCs); a sala ainda abre arquivo da v102 (sem camas, os NPCs só trabalham); 102 (ADR 0149): Casa 1, 2, 3 e Celeiro (paredes de carvalho, telhado de degraus, alçapões nas janelas, portas na entrada); um arquivo salvo da v101 é recusado (a sala recomeça; o antigo fica na cópia `.bak` do servidor); 101 (ADR 0147): 4 acampamentos de goblins fora do muro; 100 era a aldeia sem eles (um arquivo salvo da sala 100 é recusado: a sala começa de novo, o antigo fica numa cópia `.bak` do servidor)
+export const COSTA_GENERATOR_VERSION = 107; // 107 (ADR 0160, Fase 4): a Amélia alimenta os cercados por GOAP (`NpcSpec.feed`; nós `Cm`/`Cn`/`Co` do corredor entre os cercados nas trilhas); a sala ainda abre arquivo da v106;  // 106 (ADR 0160): o Bento mantém a lavoura por GOAP (`NpcSpec.farm`, nó `Bau` das trilhas) e o rebanho inicial tem pelo menos 2 de cada espécie; a sala ainda abre arquivo da v105; 105 (ADR 0158): um Baú de Carvalho em cada casa e 2 tochas de parede em cada casa e no Celeiro; a sala ainda abre arquivo da v104, v103 e v102; 104 (ADR 0156): mobília das casas (camas, mesas com cadeiras, Mesa de Carpintaria e Fornalha); a sala ainda abre arquivo da v102 e da v103; 103 (ADR 0155): duas camas na Casa 2 (dos NPCs); a sala ainda abre arquivo da v102 (sem camas, os NPCs só trabalham); 102 (ADR 0149): Casa 1, 2, 3 e Celeiro (paredes de carvalho, telhado de degraus, alçapões nas janelas, portas na entrada); um arquivo salvo da v101 é recusado (a sala recomeça; o antigo fica na cópia `.bak` do servidor); 101 (ADR 0147): 4 acampamentos de goblins fora do muro; 100 era a aldeia sem eles (um arquivo salvo da sala 100 é recusado: a sala começa de novo, o antigo fica numa cópia `.bak` do servidor)
 export const COSTA_LEGACY_VERSION = 100;
 /** As construções da aldeia (ADR 0149), na ordem das bases do pacote; só a partir da v102. */
 const COSTA_BUILDS: readonly Building[] = COSTA_PLAN.bases.map((b, i) => ({ ...COSTA_BUILDINGS[i], caixa: b.caixa }));
@@ -357,6 +357,12 @@ const COSTA_NPC_GRAPH: NpcGraph = {
   edges: [['R', 'H'], ['H', 'C'], ['R', 'E'], ['E', 'P2'], ['R', 'S'], ['S', 'Dout'], ['Dout', 'Din'], ['Din', 'Bau']], // `Bau` (ADR 0160, v106): onde o Bento alcança o baú da Casa 2
   doors: [{ a: 'Dout', b: 'Din', x: 3, y: 71, z: 26 }],
 };
+/** v107: o corredor entre os cercados (x 19,5): `Cm` (saída da trilha leste), `Cn` (norte do cercado B) e `Co` (norte do cercado A); cada aresta é uma reta livre. */
+const COSTA_NPC_GRAPH_107: NpcGraph = {
+  nodes: { ...COSTA_NPC_GRAPH.nodes, Cm: { x: 19.5, z: 16.5 }, Cn: { x: 19.5, z: 19.5 }, Co: { x: 19.5, z: 24.5 } },
+  edges: [...COSTA_NPC_GRAPH.edges, ['E', 'Cm'], ['Cm', 'Cn'], ['Cn', 'Co'], ['P2', 'Co']],
+  doors: COSTA_NPC_GRAPH.doors,
+};
 /** O encontro do meio-dia no cruzamento (ADR 0155): um de cada lado, de frente. */
 const BENTO_MEET: NpcMeet = { via: 'R', x: 6.5, z: 16.5, faceX: 8.5, faceZ: 16.5 };
 const AMELIA_MEET: NpcMeet = { via: 'R', x: 8.5, z: 16.5, faceX: 6.5, faceZ: 16.5 };
@@ -364,6 +370,15 @@ const AMELIA_MEET: NpcMeet = { via: 'R', x: 8.5, z: 16.5, faceX: 6.5, faceZ: 16.
 const BENTO_HOME: NpcHome = { via: 'Din', bed: { x: 0.5, y: 71.4527, z: 29.75, yaw: Math.PI, floorY: 71, approach: { x: 1.5, z: 28.5 } } };
 const AMELIA_HOME: NpcHome = { via: 'Din', bed: { x: 0.5, y: 71.4527, z: 23.25, yaw: 0, floorY: 71, approach: { x: 1.5, z: 23.5 } } };
 /** A lavoura do Bento (ADR 0160, v106): os talhões 1 e 2, plantas no nível 71, 6 de cada cultura, junto do nó `C` das trilhas; o estoque é o Baú de Carvalho da Casa 2 (célula 2, 71, 29), alcançado pelo nó `Bau`. */
+/** A criação da Amélia (ADR 0160, Fase 4): pontos de arremesso fora da cerca — ao norte de cada cercado e no corredor (x 19–20) entre os dois — e a meta de 6 por espécie; pega comida no baú da Casa 2. */
+const AMELIA_FEED: FeedSpec = {
+  pens: [COSTA_PLAN.cercados[0].caixa, COSTA_PLAN.cercados[1].caixa], reach: 4.5, target: 6, chest: { x: 2, y: 71, z: 29, node: 'Bau' },
+  stands: [
+    { x: 13.5, z: 24.5, via: 'P2' }, { x: 15.5, z: 24.5, via: 'P2' }, { x: 17.5, z: 24.5, via: 'P2' },
+    { x: 22.5, z: 19.5, via: 'Cn' }, { x: 24.5, z: 19.5, via: 'Cn' }, { x: 26.5, z: 19.5, via: 'Cn' },
+    ...[22.5, 25.5, 28.5, 31.5].map((z) => ({ x: 19.5, z, via: 'Co' })),
+  ],
+};
 const BENTO_FARM: FarmSpec = { plots: [COSTA_PLAN.talhoes[0].caixa, COSTA_PLAN.talhoes[1].caixa], y: 71, target: 6, via: 'C', chest: { x: 2, y: 71, z: 29, node: 'Bau' } };
 /** Os talhões 1 e 2 da horta inicial (caixas do `implantacao.json`). */
 const COSTA_PLANTIO = [COSTA_PLAN.talhoes[0].caixa, COSTA_PLAN.talhoes[1].caixa] as const;
@@ -419,7 +434,9 @@ export class CostaGenerator extends OrvalisGenerator {
     const at = (id: string, def: string, route: readonly NpcStop[], via: string, meet: NpcMeet, home: NpcHome): NpcSpec => ({ id, def, x: route[0].x, y: this.column(Math.floor(route[0].x), Math.floor(route[0].z)).top + 1, z: route[0].z, route: route.map((s) => ({ ...s })), ...(full ? { workVia: via, graph: COSTA_NPC_GRAPH, meet, home } : {}) });
     const bento = at('npc:bento', 'bento', BENTO_ROUTE, 'C', BENTO_MEET, BENTO_HOME);
     if (this.version >= 106) bento.farm = BENTO_FARM; // a lavoura por GOAP (ADR 0160, Fase 3)
-    return [bento, at('npc:amelia', 'amelia', AMELIA_ROUTE, 'P2', AMELIA_MEET, AMELIA_HOME)];
+    const amelia = at('npc:amelia', 'amelia', AMELIA_ROUTE, 'P2', AMELIA_MEET, AMELIA_HOME);
+    if (this.version >= 107) { amelia.feed = AMELIA_FEED; amelia.graph = COSTA_NPC_GRAPH_107; bento.graph = COSTA_NPC_GRAPH_107; } // a criação por GOAP (ADR 0160, Fase 4)
+    return [bento, amelia];
   }
 
   /** Chegada no portão da praia (vão do muro em Z = 35, X 5–9), de frente para a aldeia (norte). */
@@ -506,4 +523,4 @@ export class CostaGenerator extends OrvalisGenerator {
 }
 
 export const orvalisGeneratorFor = (seed: number, version: number): OrvalisGenerator | null =>
-  version === COSTA_GENERATOR_VERSION || version === COSTA_LEGACY_VERSION || version === 101 || version === 102 || version === 103 || version === 104 || version === 105 ? new CostaGenerator(seed, version) : Number.isInteger(version) && version >= 1 && version <= ORVALIS_GENERATOR_VERSION ? new OrvalisGenerator(seed, version) : null;
+  version === COSTA_GENERATOR_VERSION || version === COSTA_LEGACY_VERSION || version === 101 || version === 102 || version === 103 || version === 104 || version === 105 || version === 106 ? new CostaGenerator(seed, version) : Number.isInteger(version) && version >= 1 && version <= ORVALIS_GENERATOR_VERSION ? new OrvalisGenerator(seed, version) : null;

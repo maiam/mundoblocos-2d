@@ -35,5 +35,11 @@
 - **Costa v106:** `BENTO_FARM`, nó `Bau` e aresta `Din–Bau`; criação com ≥ 2 de cada espécie (base da Fase 4). Arquivos v102–v105 seguem abrindo (sem lavoura).
 - **Limites conhecidos:** sem retirada de sementes do baú se a bolsa esvaziar (cai na rota); talhões são terra seca (crescimento depende da hidratação); jogador com o baú aberto vê a lista antiga até reabrir.
 
+## Adendo — Fase 4 (06/12/2026, v0.246.0): a Amélia cuida dos cercados
+- `titan/goapFeed.ts`: fatos por espécie (`n_` nos cercados, `e_` adultos livres ao alcance de algum ponto de arremesso, `l_` em amor, `b_` comida na bolsa, `c_` no baú); ações `alimentar` (gasta 1 comida, +1 em amor) e `pegar` (até 6 do baú); meta por espécie abaixo de 6 (a menos numerosa primeiro), só com 2+ animais e menos de 2 já em amor — o nascimento é da sala. Sem plano (sem comida, nenhum animal ao alcance) devolve `null` e a rota segue.
+- **Pontos de arremesso** (`FeedSpec.stands`, alcance 4,5 m): ao norte de cada cercado e no corredor x 19,5 entre os dois, cada um com o nó das trilhas por onde chegar; **nós novos `Cm`/`Cn`/`Co`** (Costa v107). Os animais mais ao fundo esperam chegar perto da cerca.
+- **Wiki (ADR 0116):** galinha = sementes de trigo, beterraba, abóbora e melancia (`BREED_FOOD`); vaca/ovelha trigo; porco cenoura/batata/beterraba. A sobra das sementes da lavoura do Bento chega à galinha pelo baú.
+- **Limites:** o rebanho de partida do mapa (galinhas 3, porcos 2, vacas 2, ovelhas 2) chega a 6 só se houver comida no baú e o Bento estiver produzindo; sem retirada de sementes para o Bento (fica para a Fase 5); a comida do trigo é disputada por vaca e ovelha.
+
 ## Consequências
 Fase 1 não muda mapa, save, protocolo nem servidor. **Pendentes:** confirmar na Wiki se o fazendeiro replanta; decidir o que fazer com o excedente além do baú (venda, compostagem); o comércio segue fora de escopo.
