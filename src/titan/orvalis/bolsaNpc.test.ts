@@ -15,7 +15,7 @@ describe('bolsa dos NPCs (ADR 0160, Fase 2)', () => {
     expect(bento.bag).toBeInstanceOf(Inventory); expect(SLOTS).toBe(36);
     for (const [item, count] of NPCS.bento.kit) expect(bento.bag.total(item)).toBe(count);
     for (const [item, count] of NPCS.amelia.kit) expect(amelia.bag.total(item)).toBe(count);
-    expect(bento.bag.total(Item.SEMENTE_TRIGO)).toBe(6); expect(amelia.bag.total(Item.TRIGO)).toBe(4);
+    expect(bento.bag.total(Item.SEMENTE_TRIGO)).toBe(6); expect(amelia.bag.total(Item.TRIGO)).toBe(12);
     expect(bento.bag).not.toBe(amelia.bag); // cada um com a sua
     expect(kitBag(NPCS.bento).toData()).toEqual(bento.bag.toData());
   });

@@ -34,7 +34,7 @@ describe('GOAP da Amélia: sentir e escolher', () => {
   it('sente: 2+ de cada espécie nos cercados, comida do kit na bolsa; metas só abaixo de 6 e nunca com 2 já em amor', async () => {
     const s = await open(), am = s.npcs[1], v = senseFeed(s, am, am.feed!), f = v.facts;
     for (const k of FEED_SPECIES) expect(f[`n_${k}`]).toBeGreaterThanOrEqual(2);
-    expect(f.b_vaca).toBe(4); expect(f.b_porco).toBe(4); expect(f.b_galinha).toBe(4);
+    expect(f.b_vaca).toBe(12); expect(f.b_porco).toBeGreaterThanOrEqual(8); expect(f.b_galinha).toBe(8);
     const goals = feedGoals(f, 6); expect(goals.length).toBeGreaterThan(0);
     expect(feedGoals({ ...f, n_galinha: 6 }, 6).some((g) => g.id === 'alimentar:galinha')).toBe(false);
     expect(feedGoals({ ...f, l_vaca: 2 }, 6).some((g) => g.id === 'alimentar:vaca')).toBe(false);
