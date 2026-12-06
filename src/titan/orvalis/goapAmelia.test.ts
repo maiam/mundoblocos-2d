@@ -72,4 +72,29 @@ describe('GOAP da Amélia: uma tarde nos cercados', () => {
     for (let i = 0; i < 36; i++) while (am.bag.get(i)) am.bag.take(i);
     expect(stepFeed(s, am, 0.1, () => {})).toBeNull();
   });
+
+  it('só alimenta quem forma par em 30 s: sem parceiro pronto por perto não há alvo, e com um em amor o alvo é o que está junto dele', async () => {
+    const s = await open(), am = s.npcs[1], feed = am.feed!;
+    const base = (k: string) => s.fauna.filter((a) => a.kind === k && senseFeed(s, am, feed).ready[k as 'vaca'].includes(a));
+    const vacas = s.fauna.filter((a) => a.kind === 'vaca' && a.hp > 0 && !a.baby), [a, b] = vacas;
+    b.body.x = a.body.x + 7.5; // parceiro longe demais para casar em 30 s
+    expect(senseFeed(s, am, feed).ready.vaca.length).toBe(0); expect(senseFeed(s, am, feed).facts.e_vaca).toBe(0);
+    b.body.x = a.body.x + 2; // junto: os dois valem
+    expect(senseFeed(s, am, feed).facts.e_vaca).toBe(base('vaca').length);
+    a.love = 20; b.body.x = a.body.x + 7.5; // um em amor e o outro fora do alcance dele: não se gasta comida
+    expect(senseFeed(s, am, feed).ready.vaca).not.toContain(b);
+  });
+
+  it('medido (ADR 0160): em 18 min a Amélia perde bem menos amor que antes (16 de 28 alimentações) e nascem mais filhotes', async () => {
+    const s = await open(), am = s.npcs[1]; let before = s.fauna.length;
+    const expired = { n: 0 }, prev = new Map<string, number>();
+    for (let i = 0; i < 10800; i++) {
+      for (const n of s.npcs) stepNpc(n, s.volume, 0.1, { frac: 0.25, players: [], npcs: s.npcs, door: door(s), farm: (nn, d) => stepFeed(s, nn, d, () => { /* dirty */ }) });
+      for (const f of s.fauna) stepFauna(f, s.volume, 0.1); tickBreeding(s.fauna, counter);
+      for (const f of s.fauna) { if ((prev.get(f.id) ?? 0) > 0 && f.love <= 0 && f.rest <= 0 && !f.baby) expired.n++; prev.set(f.id, f.love); }
+    }
+    expect(s.fauna.length - before).toBeGreaterThanOrEqual(8); // eram 6 nascimentos
+    expect(expired.n).toBeLessThanOrEqual(10); // eram 16
+    void am;
+  }, 240000);
 });

@@ -1,5 +1,5 @@
 import { chestAt } from './actions';
-import { BREED_FOOD, feedFauna, type Fauna, type FaunaKind, faunaYaw } from './fauna';
+import { BREED_FOOD, feedFauna, MATE_RANGE, type Fauna, type FaunaKind, faunaYaw } from './fauna';
 import { chooseGoal, newMind, type Facts, type GoapAction, type Goal } from './goap';
 import { SLOTS } from './inventory';
 import { FEED_CYCLE_S, graphPath, WALK_REF, type FarmAct, type FeedSpec, type Npc } from './npc';
@@ -12,7 +12,7 @@ import type { TitanSession } from './session';
  * concluída (horizonte recuado), como o Bento; executa pelas regras do jogador (`feedFauna`) a partir de pontos de arremesso fora da cerca; o nascimento é da sala (`tickBreeding`).
  */
 export const FEED_SPECIES: readonly FaunaKind[] = ['galinha', 'porco', 'vaca', 'ovelha'];
-const REACH_WORK = FEED_CYCLE_S, IDLE_S = 3, MAX_WALK_S = 45, TAKE = 6;
+const PAIR_BONUS = 500, REACH_WORK = FEED_CYCLE_S, IDLE_S = 3, MAX_WALK_S = 45, TAKE = 6;
 const inBox = (b: readonly [number, number, number, number], x: number, z: number, pad = 0.5): boolean => x >= b[0] - pad && x <= b[2] + 1 + pad && z >= b[1] - pad && z <= b[3] + 1 + pad;
 const foodTotal = (src: { total(item: number): number }, kind: FaunaKind): number => BREED_FOOD[kind].reduce((n, item) => n + src.total(item), 0);
 
@@ -38,6 +38,12 @@ export function senseFeed(w: TitanSession, n: Npc, feed: FeedSpec): FeedView {
     if (a.love > 0) f[`l_${a.kind}`]++;
     else if (a.rest <= 0 && a.phase !== 'panic' && reachableFrom(feed, a)) { f[`e_${a.kind}`]++; ready[a.kind].push(a); }
   }
+  for (const k of FEED_SPECIES) { // só vale alimentar quem pode formar par em 30 s: com um já em amor, o que está a até `MATE_RANGE − 1` dele; sem nenhum, o que tem parceiro pronto por perto
+    const d = (a: Fauna, b: Fauna): number => Math.hypot(a.body.x - b.body.x, a.body.z - b.body.z), near = MATE_RANGE - 1;
+    const lover = w.fauna.find((a) => a.kind === k && !a.baby && a.love > 0 && a.hp > 0 && feed.pens.some((p) => inBox(p, a.body.x, a.body.z)));
+    ready[k] = lover ? ready[k].filter((a) => d(a, lover) <= near) : ready[k].filter((a) => ready[k].some((b) => b !== a && d(a, b) <= near));
+    f[`e_${k}`] = ready[k].length;
+  }
   return { facts: f, ready };
 }
 
@@ -61,7 +67,7 @@ export function feedGoals(f: Facts, target: number): Goal[] {
   const goals: Goal[] = [];
   for (const k of FEED_SPECIES) {
     const n = f[`n_${k}`] ?? 0, l = f[`l_${k}`] ?? 0;
-    if (n < target && n >= 2 && l < 2) goals.push({ id: `alimentar:${k}`, priority: 100 + (target - n) * 10, want: [{ key: `l_${k}`, op: '>=', value: l + 1 }] });
+    if (n < target && n >= 2 && l < 2) goals.push({ id: `alimentar:${k}`, priority: 100 + (target - n) * 10 + (l === 1 ? PAIR_BONUS : 0), want: [{ key: `l_${k}`, op: '>=', value: l + 1 }] }); // um já em amor: completar o par antes que os 30 s da Wiki acabem (senão a comida se perde)
   }
   return goals;
 }
@@ -97,6 +103,26 @@ const spend = (n: Npc, kind: FaunaKind): number | null => { // a comida da espé
   return null;
 };
 
+/**
+ * Ordem dos candidatos à comida: o amor dura só 30 s (Wiki) e os dois pais precisam ser alimentados nesse tempo, então a Amélia **escolhe o par**: com um animal já em amor, o próximo é o mais perto dele
+ * (a menos de `MATE_RANGE`, e do mesmo ponto de arremesso se der); sem nenhum, o primeiro é o que tem um parceiro pronto junto (mesma posição de arremesso, perto um do outro) e só depois o mais perto dela.
+ * Sem isso ela alimentava um animal e levava 35 s para chegar ao outro: 16 de 28 alimentações viravam amor perdido (medido, ADR 0160).
+ */
+function pairOrder(w: TitanSession, n: Npc, ready: Fauna[], sp: FaunaKind, feed: FeedSpec): Array<{ a: Fauna; s: { x: number; z: number; via: string } }> {
+  const items = ready.map((a) => ({ a, s: reachableFrom(feed, a)! }));
+  const toMe = (p: { s: { x: number; z: number } }): number => Math.hypot(p.s.x - n.body.x, p.s.z - n.body.z);
+  const gap = (a: Fauna, b: Fauna): number => Math.hypot(a.body.x - b.body.x, a.body.z - b.body.z);
+  const lover = w.fauna.find((f) => f.kind === sp && !f.baby && f.love > 0 && f.hp > 0);
+  const byId = (p: { a: Fauna }, q: { a: Fauna }): number => (p.a.id < q.a.id ? -1 : 1);
+  if (lover) return items.sort((p, q) => Math.floor(gap(p.a, lover) / 4) - Math.floor(gap(q.a, lover) / 4) || toMe(p) - toMe(q) || byId(p, q)); // o mais perto do que já está em amor
+  const mate = (p: { a: Fauna; s: { x: number; z: number; via: string } }): number => { // custo de alimentar p e logo o melhor parceiro dele
+    let best = Infinity;
+    for (const q of items) if (q !== p && gap(p.a, q.a) <= MATE_RANGE - 1) best = Math.min(best, Math.hypot(q.s.x - p.s.x, q.s.z - p.s.z));
+    return best;
+  };
+  return items.sort((p, q) => Math.floor(mate(p) / 3) - Math.floor(mate(q) / 3) || toMe(p) - toMe(q) || byId(p, q));
+}
+
 /** Um passo da criação (mesma forma de `stepFarm`): `null` se não há o que fazer (a rota de trabalho segue). */
 export function stepFeed(w: TitanSession, n: Npc, dt: number, touch: () => void): { moving: boolean } | null {
   const feed = n.feed;
@@ -111,7 +137,7 @@ export function stepFeed(w: TitanSession, n: Npc, dt: number, touch: () => void)
     const kind = choice.plan[0].data!.kind as FarmAct['kind'], sp = String(choice.plan[0].data!.sp) as FaunaKind;
     if (kind === 'pegar') run.act = { kind, sp, tx: feed.chest.x + 0.5, tz: feed.chest.z + 0.5, t: 0, phase: 'ir' };
     else {
-      const list = view.ready[sp].map((a) => ({ a, s: reachableFrom(feed, a)! })).sort((p, q) => Math.hypot(p.s.x - n.body.x, p.s.z - n.body.z) - Math.hypot(q.s.x - n.body.x, q.s.z - n.body.z) || (p.a.id < q.a.id ? -1 : 1));
+      const list = pairOrder(w, n, view.ready[sp], sp, feed);
       if (!list.length) { run.idle = IDLE_S; return null; }
       run.act = { kind, sp, tx: list[0].s.x, tz: list[0].s.z, t: 0, phase: 'ir', via: list[0].s.via, fi: w.fauna.indexOf(list[0].a) };
     }
