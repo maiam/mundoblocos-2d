@@ -1,6 +1,6 @@
 import { dismountBoat, mountBoat, breakOrCollect, chestAt, chestMoveIn, chestTakeOut, collectNearby, dieAndRespawn, eatFromSlot, furnaceMoveIn, furnaceTakeOut, placeFromSlot, useBed, useDoor, type ActionResult } from '../../titan/actions';
 import { ATTACK_REACH, ATTACK_COOLDOWN_S, attackCreature, attackFauna, attackGrunho, tickRespawn } from '../../titan/combat';
-import { type Fauna, stepFauna, tickBreeding } from '../../titan/fauna';
+import { type Fauna, newFauna, stepFauna, tickBreeding } from '../../titan/fauna';
 import { grunhoAlive, grunhoNearBed, stepGrunho, type Grunho } from '../../titan/grunho';
 import { feedHeld, stepFeed } from '../../titan/goapFeed';
 import { farmHeld, stepFarm } from '../../titan/goapFarm';
@@ -493,9 +493,14 @@ export class TitanRoom {
     if (!snap || snap.v !== TITAN_SNAPSHOT_VERSION || !snap.header || snap.header.seed !== this.seed || this.players.size) return false;
     if ((snap.header.world ?? 'titan') !== this.kind) return false; // o arquivo da sala é de outro mundo
     if (this.kind === 'orvalis' && (snap.header.generatorVersion === COSTA_GENERATOR_VERSION || snap.header.generatorVersion === 106 || snap.header.generatorVersion === 105 || snap.header.generatorVersion === 104 || snap.header.generatorVersion === 103 || snap.header.generatorVersion === 102) !== (this.terrain === 'costa')) return false; // arquivo de outro terreno (o da Aldeia da Costa só abre na sala dela, ADR 0142)
-    const gen = this.kind === 'orvalis' ? orvalisGeneratorFor(snap.header.seed, snap.header.generatorVersion) : generatorFor(snap.header.seed, snap.header.generatorVersion);
+    const gen0 = this.kind === 'orvalis' ? orvalisGeneratorFor(snap.header.seed, snap.header.generatorVersion) : generatorFor(snap.header.seed, snap.header.generatorVersion);
+    if (!gen0) return false;
+    const migrate = this.kind === 'orvalis' && this.terrain === 'costa' && snap.header.generatorVersion < COSTA_GENERATOR_VERSION; // arquivo de Costa antigo sobe para a versão atual (ADR 0160): as edições ficam, os NPCs ganham o GOAP e a criação o mínimo de 2 por espécie
+    const header = migrate ? { ...snap.header, generatorVersion: COSTA_GENERATOR_VERSION } : snap.header;
+    const gen = migrate ? orvalisGeneratorFor(snap.header.seed, COSTA_GENERATOR_VERSION) : gen0;
     if (!gen) return false;
-    this.world = resume(gen, { header: snap.header, chunks: snap.chunks });
+    this.world = resume(gen, { header, chunks: snap.chunks });
+    if (migrate && snap.fauna) topUpPens(this.world.fauna, (gen as { farmFauna?: Parameters<typeof topUpPens>[1] }).farmFauna ?? [], gen.seed);
     if (this.kind === 'orvalis' && !snap.fauna) this.world.fauna = fresh(gen).fauna; // arquivo da entrega A (sem fauna da sala): a fauna volta à da seed
     npcBagsFromData(this.world.npcs, snap.npcBags); // as bolsas dos NPCs (ADR 0160, Fase 2)
     this.saved.clear();
@@ -504,5 +509,16 @@ export class TitanRoom {
     this.hook();
     this.dirty = false;
     return true;
+  }
+}
+
+/** Migração de uma Costa antiga (ADR 0160): completa os cercados até o mínimo de 2 por espécie (`farmFauna` da versão atual), contando os animais que já estão no cercado (ids de nascimento e mortes não importam). */
+export function topUpPens(fauna: Fauna[], specs: ReadonlyArray<{ id: string; kind: string; x: number; y: number; z: number }>, seed: number): void {
+  const groups = new Map<string, typeof specs[number][]>();
+  for (const sp of specs) { const key = sp.id.replace(/_\d+$/, ''); groups.set(key, [...(groups.get(key) ?? []), sp]); }
+  for (const g of groups.values()) {
+    const x0 = Math.min(...g.map((p) => p.x)) - 4, x1 = Math.max(...g.map((p) => p.x)) + 5, z0 = Math.min(...g.map((p) => p.z)) - 4, z1 = Math.max(...g.map((p) => p.z)) + 5;
+    let have = fauna.filter((f) => f.hp > 0 && f.kind === g[0].kind && f.body.x >= x0 && f.body.x <= x1 && f.body.z >= z0 && f.body.z <= z1).length;
+    for (const sp of g) if (have < 2 && !fauna.some((f) => f.id === sp.id)) { fauna.push(newFauna(sp as Parameters<typeof newFauna>[0], seed)); have++; }
   }
 }

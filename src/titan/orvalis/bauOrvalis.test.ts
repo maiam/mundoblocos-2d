@@ -123,7 +123,7 @@ describe('casas da aldeia: baús e tochas (ADR 0158, Costa v105)', () => {
 
   it('a sala 102 abre o arquivo da v104 (e v103, v102) e recusa a v101', () => {
     const r = new TitanRoom(102, 'Orvalis 1', 128064, () => 0.5, 'orvalis', 'costa'), snap = r.snapshot();
-    for (const v of [104, 103, 102]) { const r2 = new TitanRoom(102, 'Orvalis 1', 128064, () => 0.5, 'orvalis', 'costa'); expect(r2.restore({ ...snap, header: { ...snap.header, generatorVersion: v } })).toBe(true); expect(r2.world.volume.gen.version).toBe(v); }
+    for (const v of [104, 103, 102]) { const r2 = new TitanRoom(102, 'Orvalis 1', 128064, () => 0.5, 'orvalis', 'costa'); expect(r2.restore({ ...snap, header: { ...snap.header, generatorVersion: v } })).toBe(true); expect(r2.world.volume.gen.version).toBe(COSTA_GENERATOR_VERSION); }
     expect(new TitanRoom(102, 'Orvalis 1', 128064, () => 0.5, 'orvalis', 'costa').restore({ ...snap, header: { ...snap.header, generatorVersion: 101 } })).toBe(false);
     expect(COSTA_PLAN.bases).toHaveLength(4);
   }, 30000);

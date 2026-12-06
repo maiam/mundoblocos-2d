@@ -67,5 +67,10 @@
 - **Conversa do meio-dia** (`npcChatLine` sobre `meetChatter`): nas rodadas pares vale a fala escrita (`chatter`); nas ímpares o falante **relata ao outro** as contagens de cada espécie e a meta (`meetReport`, chamando-o pelo primeiro nome); sem o outro no encontro, volta à escrita.
 - Só leitura e só no aparelho (mesmos sensores `senseFarm`/`senseFeed`): sem estado novo, rede, save, mapa ou servidor. Os textos são meus e seguem sujeitos à revisão de tom do dono.
 
+## Adendo — migração do arquivo da sala 102 (06/12/2026, v0.250.1)
+- **Achado no aceite:** o servidor tinha o arquivo da sala 102 na Costa **v102** (conferido pela mensagem `welcome`, `generatorVersion` 102); `restore` mantém a versão do arquivo, então a sala nunca recebeu as versões 103–107: o Bento só mostrava a enxada (padrão sem `h`), a Amélia nada, e não havia semente, plantio nem ração por GOAP.
+- **Decisão (dono do produto):** migrar mantendo as edições. `TitanRoom.restore` sobe todo arquivo da Costa mais velho que `COSTA_GENERATOR_VERSION` para a versão atual (as edições são diferenças sobre o gerador e ficam; móveis, luzes, trilhas e GOAP passam a valer) e `topUpPens` completa cada cercado até 2 animais por espécie quando a fauna gravada tem menos. O próximo salvamento já grava a versão nova. **Efeito colateral aceito:** edição do jogador em cima de bloco que a versão nova também põe prevalece (a edição ganha do gerador).
+- Mudança no pacote da sala → o servidor precisa do pacote novo.
+
 ## Consequências
 Fase 1 não muda mapa, save, protocolo nem servidor. **Decidido (06/12/2026, dono do produto):** na Wiki o aldeão fazendeiro **não replanta**; o Orvalis **inclui o plantio como regra original** (ADR 0116: desvio registrado) — o Bento mantém 6 plantas de cada cultura plantando e replantando. **Pendentes:** decidir o que fazer com o excedente além do baú (venda, compostagem); o comércio segue fora de escopo.

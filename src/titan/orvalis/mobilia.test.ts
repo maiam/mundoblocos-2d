@@ -31,7 +31,7 @@ describe('mobília das casas da aldeia (ADR 0156)', () => {
 
   it('a sala 102 abre o arquivo da v103 (e da v102) e recusa o da v101', () => {
     const r = new TitanRoom(102, 'Orvalis 1', 128064, () => 0.5, 'orvalis', 'costa'), snap = r.snapshot();
-    for (const v of [103, 102]) { const r2 = new TitanRoom(102, 'Orvalis 1', 128064, () => 0.5, 'orvalis', 'costa'); expect(r2.restore({ ...snap, header: { ...snap.header, generatorVersion: v } })).toBe(true); expect(r2.world.volume.gen.version).toBe(v); }
+    for (const v of [103, 102]) { const r2 = new TitanRoom(102, 'Orvalis 1', 128064, () => 0.5, 'orvalis', 'costa'); expect(r2.restore({ ...snap, header: { ...snap.header, generatorVersion: v } })).toBe(true); expect(r2.world.volume.gen.version).toBe(COSTA_GENERATOR_VERSION); }
     expect(new TitanRoom(102, 'Orvalis 1', 128064, () => 0.5, 'orvalis', 'costa').restore({ ...snap, header: { ...snap.header, generatorVersion: 101 } })).toBe(false);
   }, 30000); // a sala em memória simula centenas de passos: sob a carga da Verificação passava de 5 s
 });

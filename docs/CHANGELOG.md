@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.250.1 — Migração do arquivo da sala 102 (06/12/2026)
+- **Correção (ADR 0160, adendo).** O arquivo gravado da sala 102 estava na Costa v102 e nunca subia de versão, então o Bento/Amélia não usavam o GOAP ao vivo. `TitanRoom.restore` agora **migra** arquivos antigos da Costa para a versão atual mantendo as edições, e `topUpPens` completa os cercados até 2 por espécie. Testes: `net/titan/migraCosta.test.ts`; os testes de restauração antigos esperam a versão atual. **Servidor:** pacote novo.
+
 ## Orvalis v0.250.0 — Saudação e conversa do meio-dia leem o GOAP (06/12/2026)
 - **ADR 0160 (adendo).** Ao chegar perto, o Bento e a Amélia cumprimentam e já dizem o que fazem ou o que falta; na conversa do meio-dia, nas rodadas ímpares, cada um **relata ao outro** as contagens por espécie (`npcGreetLine`, `npcChatLine`, `meetReport` em `titan/npcSpeech.ts`). Só aparelho: sem rede, save, mapa nem servidor. 4 testes novos (`orvalis/falasEncontro.test.ts`).
 
