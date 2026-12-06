@@ -52,14 +52,14 @@ describe('Amélia Barrodoce (ADR 0154)', () => {
     n.phase = 'walk'; n.clock = 0.2; const w = npcPose(n, true); expect(w.legs[0]).toBe(-w.legs[1]); expect(w.legs[0]).not.toBe(0);
   });
 
-  it('mira, falas da lista e modelo com as juntas da pose e sem objeto na mão', async () => {
+  it('mira, falas da lista e modelo com as juntas da pose e só objetos de mão marcados (ADR 0160, Fase 5)', async () => {
     const s = await costa(), n = s.npcs.find((e) => e.def.id === 'amelia')!, b = npcBox(n);
     expect(b.x1 - b.x0).toBeCloseTo(0.8); expect(b.y1 - b.y0).toBeCloseTo(1.6);
     expect(npcAim([n], n.body.x, n.body.y + 0.8, n.body.z - 4, 0, 0, 1, 6)?.index).toBe(0);
     const lines = new Set(Array.from({ length: 30 }, (_, i) => npcLine(n, s.seed, i))); expect(lines.size).toBeGreaterThan(2); for (const l of lines) expect(NPCS.amelia.lines).toContain(l);
     const A = ameliaModelos as unknown as GrunhoModels, ids = new Set(A.mobs.amelia.parts.map((p) => p.id));
     expect(A.textureSize).toEqual([512, 512]); for (const id of ['corpo', 'cabeca', 'perna_e', 'perna_d', 'braco_e', 'braco_d']) expect(ids.has(id)).toBe(true);
-    expect(A.mobs.amelia.parts.some((p) => p.sprite)).toBe(false);
+    expect(A.mobs.amelia.parts.filter((p) => p.sprite).every((p) => p.sprite!.hand && p.parent === 'braco_d')).toBe(true); // nada fixo na mão: os objetos aparecem pela ação do GOAP (`pose.held`)
     for (const p of A.mobs.amelia.parts) for (const v of p.uv) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(1); }
   });
 

@@ -41,6 +41,16 @@ export function senseFeed(w: TitanSession, n: Npc, feed: FeedSpec): FeedView {
   return { facts: f, ready };
 }
 
+/** Itens que a Amélia sabe segurar (têm sprite de mão no modelo dela, `make-orvalis-amelia.py`). */
+const AMELIA_HANDS: ReadonlySet<number> = new Set([78, 79, 80, 81, 100, 101, 102, 103]);
+/** O que a Amélia tem na mão: a comida da espécie que ela vai jogar (ou que trouxe do baú); `undefined` = nada. */
+export function feedHeld(n: Npc): number | null | undefined {
+  const a = n.fm?.act;
+  if (!a || (a.kind === 'pegar' && a.phase !== 'voltar')) return undefined;
+  const slot = spend(n, a.sp as FaunaKind), item = slot === null ? undefined : n.bag.get(slot)?.item;
+  return item !== undefined && AMELIA_HANDS.has(item) ? item : undefined;
+}
+
 export const FEED_ACTIONS: readonly GoapAction[] = FEED_SPECIES.flatMap((k): GoapAction[] => [
   { id: `alimentar:${k}`, cost: 3, pre: [{ key: `b_${k}`, op: '>=', value: 1 }, { key: `e_${k}`, op: '>=', value: 1 }], effects: [{ key: `b_${k}`, op: 'add', value: -1 }, { key: `e_${k}`, op: 'add', value: -1 }, { key: `l_${k}`, op: 'add', value: 1 }], data: { kind: 'alimentar', sp: k } },
   { id: `pegar:${k}`, cost: 6, pre: [{ key: `c_${k}`, op: '>=', value: 1 }], effects: [{ key: `b_${k}`, op: 'add', value: TAKE }, { key: `c_${k}`, op: 'add', value: -TAKE }], data: { kind: 'pegar', sp: k } },

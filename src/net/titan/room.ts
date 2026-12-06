@@ -2,8 +2,8 @@ import { dismountBoat, mountBoat, breakOrCollect, chestAt, chestMoveIn, chestTak
 import { ATTACK_REACH, ATTACK_COOLDOWN_S, attackCreature, attackFauna, attackGrunho, tickRespawn } from '../../titan/combat';
 import { type Fauna, stepFauna, tickBreeding } from '../../titan/fauna';
 import { grunhoAlive, grunhoNearBed, stepGrunho, type Grunho } from '../../titan/grunho';
-import { stepFeed } from '../../titan/goapFeed';
-import { stepFarm } from '../../titan/goapFarm';
+import { feedHeld, stepFeed } from '../../titan/goapFeed';
+import { farmHeld, stepFarm } from '../../titan/goapFarm';
 import { npcBagsFromData, npcBagsToData, stepNpc, type Npc } from '../../titan/npc';
 import { isBrazier, isCraftingTable, isFurnace, isDoor, isDoorOpen } from '../../titan/voxel';
 import { feedFaunaFromSlot } from '../../titan/faunaFeed';
@@ -299,8 +299,9 @@ export class TitanRoom {
   }
 
   private wireNpc(n: Npc): WireNpc {
+    const heldOf = (m: Npc): number | null | undefined => (m.farm ? farmHeld(m) : m.feed ? feedHeld(m) : undefined); // objeto na mão pelo GOAP (ADR 0160, Fase 5)
     const r2 = (v: number): number => Math.round(v * 100) / 100;
-    return { id: n.id, def: n.def.id, x: r2(n.body.x), y: r2(n.body.y), z: r2(n.body.z), yaw: r2(n.yaw), ph: n.phase, t: r2(n.t), m: this.npcMoving.get(n.id) ? 1 : 0, c: r2(n.clock), ...(n.fm?.act ? { g: `${n.fm.act.kind}:${n.fm.act.sp} (${n.fm.act.phase})` } : {}) };
+    return { id: n.id, def: n.def.id, x: r2(n.body.x), y: r2(n.body.y), z: r2(n.body.z), yaw: r2(n.yaw), ph: n.phase, t: r2(n.t), m: this.npcMoving.get(n.id) ? 1 : 0, c: r2(n.clock), ...(heldOf(n) !== undefined ? { h: heldOf(n) ?? 0 } : {}), ...(n.fm?.act ? { g: `${n.fm.act.kind}:${n.fm.act.sp} (${n.fm.act.phase})` } : {}) };
   }
 
   private wireGrunho(g: Grunho): WireGrunho {

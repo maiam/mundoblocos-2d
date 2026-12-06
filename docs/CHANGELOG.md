@@ -1,5 +1,9 @@
 # Changelog
 
+## Orvalis v0.248.0 — Objeto na mão dos NPCs (06/12/2026)
+- **ADR 0160 (adendo).** O Bento mostra a **semente da cultura** ao plantar, a enxada ao colher, o produto ao recolher e a maior sobra ao levar ao baú; a Amélia mostra a **comida da espécie** que vai jogar. Sprites de mão extrudados do atlas de itens (`GrunhoSprite.hand`, `GrunhoPose.held`); o `GrunhoView` liga só o do item da ação (`farmHeld`/`feedHeld`). Padrão: Bento com a enxada, Amélia sem nada; dormindo, nada.
+- Modelos regerados (`make-orvalis-bento.py`: 7 objetos; `make-orvalis-amelia.py`: 8); a rede ganha o campo opcional `WireNpc.h` (sem versão de protocolo). 5 testes novos (`orvalis/maoNpc.test.ts`). **Jogo e servidor sobem juntos.**
+
 ## Orvalis v0.247.0 — GOAP dos NPCs, Fase 5: acabamento (06/12/2026)
 - **ADR 0160 (adendo).** O Bento passa a **pegar sementes e plantas no baú da Casa 2** quando a bolsa esvazia (ação `pegar`, fato `c_<cultura>`); a duração de cada ação segue o gesto desenhado (`HOE_CYCLE_S` para a lavoura, `FEED_CYCLE_S` para a criação), com o relógio do gesto zerado ao começar.
 - **`?goap=1`:** painel com o que cada NPC por perto faz (`ação:espécie (fase)`); a sala manda o campo opcional `g` em `npcs` (sem versão de protocolo nova).
