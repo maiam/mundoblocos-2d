@@ -1,6 +1,6 @@
 import { sweep } from '../dropTestUtil';
 import { describe, expect, it } from 'vitest';
-import { breakOrCollect, collectItem, placeFromSlot } from '../actions';
+import { breakOrCollect, canPlantHeld, collectItem, placeFromSlot } from '../actions';
 import { cropId, cropKey, gardenFrame, gardenSpeciesOf, harvestOf, isFarmland, maxAgeOf, plantableSoil, seedOf, soilKindFor, wildSeedAt, GARDEN_SPECIES } from '../crops';
 import { foodOf, isItem, Item, ITEM_NAMES } from '../items';
 import { craft, recipeById } from '../recipes';
@@ -107,5 +107,18 @@ describe('horta do Orvalis (ADR 0113)', () => {
     h.crops = { ...(h.crops ?? {}), [cropKey(f.x + 9, Y + 1, f.z)]: { s: 'trigo', a: 1 }, [cropKey(f.x, Y + 1, f.z)]: { s: 'batata', a: 9 } };
     const r2 = await openSession(st, null, () => 1, orvalisGeneratorFor, ORVALIS_GENERATOR_VERSION, (sd, v) => new OrvalisGenerator(sd, v));
     expect(r2.crops.size).toBe(0); // uma sem terra arada, outra com idade acima do limite
+  });
+
+  it('cenoura e batata na mão: o toque no mundo planta onde há terra arada livre e só come no resto (a decisão é `canPlantHeld`)', async () => {
+    const { s } = await open();
+    for (const [k, item] of [Item.CENOURA, Item.BATATA, Item.TOMATE].entries()) {
+      const f = field(s, T.FARMLAND_WET, k * 2); // uma faixa de terra arada por item
+      expect(canPlantHeld(s, f.hit, item)).toBe(true);
+      expect(canPlantHeld(s, { ...f.hit, ny: 0, nx: 1 }, item)).toBe(false); // de lado: não planta
+      expect(canPlantHeld(s, { x: f.x, y: Y + 5, z: f.z, nx: 0, ny: 1, nz: 0 }, item)).toBe(false); // sem terra arada embaixo
+      hold(s, item); expect(placeFromSlot(s, f.hit, 0).ok).toBe(true); expect(s.crops.has(cropKey(f.x, Y + 1, f.z))).toBe(true);
+      expect(canPlantHeld(s, f.hit, item)).toBe(false); // ocupado: aí o toque come
+    }
+    expect(canPlantHeld(s, field(s).hit, Item.TRIGO)).toBe(false);
   });
 });

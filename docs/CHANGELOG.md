@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.250.3 — Cenoura, batata e tomate plantam no toque (06/12/2026)
+- **Correção (ADR 0144).** Com cenoura, batata ou tomate na mão, o toque no mundo **comia** o item mesmo sobre terra arada livre: `titanGame.ts` desviava toda comida para `eatSelected` antes de chegar a `placeFromSlot` (só a noz tinha exceção). Agora `canPlantHeld` (`actions.ts`, mesma regra do plantio: face de cima, solo de cultivo, vaga livre) decide: onde dá para plantar, planta (na sala, a ação vai ao servidor); no resto, come. Tocar de novo no espaço escolhido da barra continua comendo. 1 teste novo (`orvalis/horta.test.ts`). Sem servidor, save nem rede.
+
 ## Orvalis v0.250.2 — Artifact fora do fluxo (06/12/2026)
 - **Só documentação.** O dono decidiu que o jogo é publicado só pelo GitHub e pela Hostinger: `CLAUDE.md` deixa de pedir a republicação do Artifact (ficou na v0.250.0, sem os `.glb`, que o Artifact não serve).
 
