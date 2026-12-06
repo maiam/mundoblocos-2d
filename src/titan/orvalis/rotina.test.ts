@@ -87,7 +87,7 @@ describe('roteiro do dia dos NPCs (ADR 0155)', () => {
     expect(first.every((w) => w.ph === 'sleep')).toBe(true);
     const snap = r.snapshot(), r2 = new TitanRoom(102, 'Orvalis 1', 128064, () => 0.5, 'orvalis', 'costa');
     expect(r2.restore({ ...snap, header: { ...snap.header, generatorVersion: 102 } })).toBe(true);
-    expect(r2.world.volume.gen.version).toBe(102); expect(r2.world.npcs.every((n) => !n.home && !n.graph)).toBe(true);
+    expect(r2.world.volume.gen.version).toBe(COSTA_GENERATOR_VERSION); expect(r2.world.npcs.every((n) => n.home && n.graph)).toBe(true); // a sala sobe o arquivo antigo para a versão atual (ADR 0160)
     const r3 = new TitanRoom(102, 'Orvalis 1', 128064, () => 0.5, 'orvalis', 'costa');
     expect(r3.restore({ ...snap, header: { ...snap.header, generatorVersion: 101 } })).toBe(false);
     expect(newNpc(new CostaGenerator(128064, 102).npcs![0], 1, 0.1).phase).toBe('walk'); // sem casa, não dorme de madrugada
