@@ -207,7 +207,7 @@ export class TitanClient {
       if (!n) { if (!NPCS[w.def]) continue; n = newNpc({ id: w.id, def: w.def, x: w.x, y: w.y, z: w.z, route: [] }, s.seed); }
       n.body.x = w.x; n.body.y = w.y; n.body.z = w.z;
       n.yaw = w.yaw; n.phase = w.ph; n.t = w.t; n.clock = w.c;
-      this.npcMoving.set(n.id, !!w.m); if (w.g) this.npcGoal.set(n.id, w.g); n.held = w.h === undefined ? undefined : w.h || null;
+      this.npcMoving.set(n.id, !!w.m); if (w.g) this.npcGoal.set(n.id, w.g); const gm = w.g?.match(/^(\w+):(\w*) /); n.goal = gm ? { kind: gm[1], sp: gm[2] } : undefined; n.held = w.h === undefined ? undefined : w.h || null;
       next.push(n);
     }
     s.npcs = next;

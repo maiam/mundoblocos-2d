@@ -10,7 +10,8 @@ import { eyesSubmerged } from './underwater';
 import { creatureAim, farejadorPose, KINDS, stepFarejador } from './creature';
 import { ATTACK_COOLDOWN_S, ATTACK_REACH, attackCreature, attackFauna, attackGrunho, tickRespawn } from './combat';
 import { GRUNHO, grunhoAim, grunhoAlive, grunhoPose, stepGrunho } from './grunho';
-import { meetChatter, npcAim, npcGreeting, npcLine, npcPose, stepNpc } from './npc';
+import { meetChatter, npcAim, npcGreeting, npcPose, stepNpc } from './npc';
+import { npcTalkLine } from './npcSpeech';
 import { BABY_SCALE, FAUNA_KINDS, faunaAim, faunaPose, isBreedFood, maxHp, stepFauna, tickBreeding, type FaunaKind } from './fauna';
 import { feedFaunaFromSlot } from './faunaFeed';
 import { addExhaustion, canSprint, EXHAUSTION, fallDamage, HUNGER_ENABLED, hurt as hurtVitals, isDead, updatePlayerVitals } from './vitals';
@@ -917,7 +918,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     const n = session.npcs[index];
     if (!n) return false;
     const now = performance.now();
-    if (now - npcTalkAt >= 2500) { npcTalkAt = now; toast(`${n.def.name}: “${npcLine(n, session.seed, npcTalks++)}”`, 5200); }
+    if (now - npcTalkAt >= 2500) { npcTalkAt = now; toast(`${n.def.name}: “${npcTalkLine(session, n, npcTalks++)}”`, 5200); }
     return true;
   }
   let nextAttackAt = 0;

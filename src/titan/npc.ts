@@ -131,6 +131,8 @@ export interface Npc {
   farm?: FarmSpec; feed?: FeedSpec; fm?: FarmRun;
   /** O que está na mão agora (item), pelo GOAP (ADR 0160, Fase 5); `undefined` = o padrão da definição (a enxada do Bento), `null` = nada. Na sala vem de `WireNpc.h`. */
   held?: number | null;
+  /** Na sala, o aparelho só espelha: a ação do GOAP vem de `WireNpc.g` (ADR 0160, falas). No servidor vale `fm.act`. */
+  goal?: { kind: string; sp: string };
 }
 
 /** Quem está por perto e o que o mundo oferece a um passo do NPC: a hora do dia, os jogadores e como abrir ou fechar uma porta. */
