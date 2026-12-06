@@ -1,7 +1,7 @@
 import { FARM_SPECIES, senseFarm } from './goapFarm';
 import { FEED_SPECIES, senseFeed } from './goapFeed';
 import { hash2 } from '../world/random';
-import { npcLine, type Npc } from './npc';
+import { npcGreeting, npcLine, type Npc } from './npc';
 import type { TitanSession } from './session';
 
 /**
@@ -55,4 +55,53 @@ export function goapLine(n: Npc, c: SpeechCtx, seed: number, k: number): string 
 export function npcTalkLine(s: TitanSession, n: Npc, k: number): string {
   const c = senseSpeech(s, n), g = c ? goapLine(n, c, s.seed, k) : null;
   return g && (c!.act || k % 2 === 0) ? g : npcLine(n, s.seed, k);
+}
+
+/** Resumo curto do que o NPC está fazendo (ou de como vai a meta quando não faz nada), para o cumprimento. `null` se não há o que dizer. */
+export function goapBrief(n: Npc, c: SpeechCtx): string | null {
+  const t = c.target, a = c.act, sp = a?.sp ?? '';
+  if (n.def.id === 'bento') {
+    if (a?.kind === 'plantar' && CROP[sp]) return `Estou plantando ${CROP[sp]}: ${c.plants[sp] ?? 0} de ${t}.`;
+    if (a?.kind === 'colher' && CROP[sp]) return `Vou colher o ${CROP[sp]}.`;
+    if (a?.kind === 'recolher') return 'Recolhendo a colheita do chão.';
+    if (a?.kind === 'guardar') return 'Levando a sobra ao baú.';
+    if (a?.kind === 'pegar') return 'Indo buscar semente no baú.';
+    const low = FARM_SPECIES.map((x) => [x, c.plants[x] ?? 0] as const).sort((p, q) => p[1] - q[1])[0];
+    return !low ? null : low[1] >= t ? `A horta está completa: ${t} de cada.` : `Falta ${CROP[low[0]]}: ${low[1]} de ${t}.`;
+  }
+  if (n.def.id === 'amelia') {
+    if (a?.kind === 'alimentar' && ANIMAL[sp]) return `Dando ração às ${animal(sp, 2)}: ${c.animals[sp] ?? 0} de ${t}.`;
+    if (a?.kind === 'pegar') return 'Indo buscar ração no baú.';
+    const low = FEED_SPECIES.map((x) => [x, c.animals[x] ?? 0] as const).sort((p, q) => p[1] - q[1])[0];
+    return !low ? null : low[1] >= t ? `O cercado está completo: ${t} de cada.` : `Faltam ${animal(low[0], 2)}: ${low[1]} de ${t}.`;
+  }
+  return null;
+}
+
+/** O cumprimento ao chegar perto: o de sempre pela hora do dia, mais o resumo do GOAP quando há. */
+export function npcGreetLine(s: TitanSession, n: Npc): string {
+  const c = senseSpeech(s, n), b = c ? goapBrief(n, c) : null, g = npcGreeting(s.time);
+  return b ? `${g} ${b}` : g;
+}
+
+/** Relatório da conversa do meio-dia: o NPC conta ao outro como vão as contagens de cada espécie. `null` sem GOAP. */
+export function meetReport(n: Npc, c: SpeechCtx, other: string): string | null {
+  const t = c.target, list = (names: readonly string[], get: (k: string) => number, label: (k: string) => string): string => names.map((k) => `${label(k)} ${get(k)}`).join(', ');
+  if (n.def.id === 'bento') {
+    const done = FARM_SPECIES.every((x) => (c.plants[x] ?? 0) >= t);
+    return `${other}, na horta: ${list(FARM_SPECIES, (k) => c.plants[k] ?? 0, (k) => CROP[k] ?? k)} (meta ${t}). ${done ? 'Está tudo completo!' : 'Ainda falta, mas a coroa não desiste.'}`;
+  }
+  if (n.def.id === 'amelia') {
+    const done = FEED_SPECIES.every((x) => (c.animals[x] ?? 0) >= t);
+    return `${other}, no cercado: ${list(FEED_SPECIES, (k) => c.animals[k] ?? 0, (k) => animal(k, 2))} (meta ${t}). ${done ? 'Cercado completo!' : 'Mais ração e logo nascem os filhotes.'}`;
+  }
+  return null;
+}
+
+/** A fala da conversa do meio-dia (`meetChatter`): nas rodadas ímpares o falante relata as contagens do GOAP ao outro; nas pares, a fala escrita. */
+export function npcChatLine(s: TitanSession, chat: { slot: number; speaker: Npc; line: string }): string {
+  if (Math.floor(chat.slot / 2) % 2 === 0) return chat.line;
+  const other = s.npcs.find((x) => x.id !== chat.speaker.id && (x.phase === 'meet' || (x.phase === 'talk' && x.prevPhase === 'meet')));
+  const c = senseSpeech(s, chat.speaker), r = c && other ? meetReport(chat.speaker, c, other.def.name.split(" ")[0]) : null;
+  return r ?? chat.line;
 }
