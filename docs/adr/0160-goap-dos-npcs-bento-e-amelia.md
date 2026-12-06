@@ -60,7 +60,12 @@
 ## Adendo — falas que leem o GOAP (06/12/2026, v0.249.0)
 - `titan/npcSpeech.ts` (puro): `senseSpeech` lê a ação (`fm.act` no servidor, `Npc.goal` espelhado de `WireNpc.g` no aparelho) e as contagens por espécie via `senseFarm` e `senseFeed` (plantas e animais que o aparelho já espelha); `goapLine` escolhe a fala por NPC (Bento: plantar/colher/recolher/guardar/pegar, depois a cultura mais atrasada ou "6 de cada"; Amélia: alimentar com plural, pegar, depois a espécie que falta ou "6 de cada"); determinística por `hash2(seed, npc, k)`.
 - **Regra do toque** (`npcTalkLine`): fala do GOAP nas conversas pares ou no meio de uma ação; as demais seguem o `npcLine` de sempre — as falas escritas continuam existindo.
-- **Limites:** os números só são exatos para o que o aparelho espelha perto (plantas e animais da vizinhança); falas de encontro do meio-dia (`chatter`) e saudação não leem o GOAP; tom e texto das falas são do projeto, a revisar com o dono.
+- **Limites:** os números só são exatos para o que o aparelho espelha perto (plantas e animais da vizinhança); (superado na v0.250.0: saudação e conversa do meio-dia agora leem o GOAP); tom e texto das falas são do projeto, a revisar com o dono.
+
+## Adendo — saudação e conversa do meio-dia leem o GOAP (06/12/2026, v0.250.0)
+- **Saudação** (`npcGreetLine`): o "Bom dia/Boa tarde/Boa noite" de sempre (`npcGreeting`) + `goapBrief` (a ação do momento ou, parado, a espécie mais atrasada / "completa").
+- **Conversa do meio-dia** (`npcChatLine` sobre `meetChatter`): nas rodadas pares vale a fala escrita (`chatter`); nas ímpares o falante **relata ao outro** as contagens de cada espécie e a meta (`meetReport`, chamando-o pelo primeiro nome); sem o outro no encontro, volta à escrita.
+- Só leitura e só no aparelho (mesmos sensores `senseFarm`/`senseFeed`): sem estado novo, rede, save, mapa ou servidor. Os textos são meus e seguem sujeitos à revisão de tom do dono.
 
 ## Consequências
 Fase 1 não muda mapa, save, protocolo nem servidor. **Decidido (06/12/2026, dono do produto):** na Wiki o aldeão fazendeiro **não replanta**; o Orvalis **inclui o plantio como regra original** (ADR 0116: desvio registrado) — o Bento mantém 6 plantas de cada cultura plantando e replantando. **Pendentes:** decidir o que fazer com o excedente além do baú (venda, compostagem); o comércio segue fora de escopo.

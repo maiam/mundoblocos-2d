@@ -10,8 +10,8 @@ import { eyesSubmerged } from './underwater';
 import { creatureAim, farejadorPose, KINDS, stepFarejador } from './creature';
 import { ATTACK_COOLDOWN_S, ATTACK_REACH, attackCreature, attackFauna, attackGrunho, tickRespawn } from './combat';
 import { GRUNHO, grunhoAim, grunhoAlive, grunhoPose, stepGrunho } from './grunho';
-import { meetChatter, npcAim, npcGreeting, npcPose, stepNpc } from './npc';
-import { npcTalkLine } from './npcSpeech';
+import { meetChatter, npcAim, npcPose, stepNpc } from './npc';
+import { npcChatLine, npcGreetLine, npcTalkLine } from './npcSpeech';
 import { BABY_SCALE, FAUNA_KINDS, faunaAim, faunaPose, isBreedFood, maxHp, stepFauna, tickBreeding, type FaunaKind } from './fauna';
 import { feedFaunaFromSlot } from './faunaFeed';
 import { addExhaustion, canSprint, EXHAUSTION, fallDamage, HUNGER_ENABLED, hurt as hurtVitals, isDead, updatePlayerVitals } from './vitals';
@@ -1233,10 +1233,10 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       for (const n of near) { // cumprimento ao chegar perto (uma vez por chegada, com pausa de 90 s) e a conversa do meio-dia
         const d = Math.hypot(n.body.x - b.x, n.body.z - b.z), was = npcNear.get(n.id) ?? false, now = d <= 4 && n.phase !== 'sleep';
         npcNear.set(n.id, now);
-        if (now && !was && performance.now() - (npcGreetAt.get(n.id) ?? -1e9) > 90000) { npcGreetAt.set(n.id, performance.now()); toast(`${n.def.name}: “${npcGreeting(session.time)}”`, 2600); }
+        if (now && !was && performance.now() - (npcGreetAt.get(n.id) ?? -1e9) > 90000) { npcGreetAt.set(n.id, performance.now()); toast(`${n.def.name}: “${npcGreetLine(session, n)}”`, 4200); }
       }
       const chat = meetChatter(near);
-      if (chat && chat.slot !== lastChatSlot && near.some((n) => Math.hypot(n.body.x - b.x, n.body.z - b.z) <= 12)) { lastChatSlot = chat.slot; toast(`${chat.speaker.def.name}: “${chat.line}”`, 5200); }
+      if (chat && chat.slot !== lastChatSlot && near.some((n) => Math.hypot(n.body.x - b.x, n.body.z - b.z) <= 12)) { lastChatSlot = chat.slot; toast(`${chat.speaker.def.name}: “${npcChatLine(session, chat)}”`, 6200); }
       npcsShown = near.length > 0;
       if (goapPanel) goapPanel.textContent = near.map((n) => `${n.def.name}: ${client?.npcGoal.get(n.id) ?? (n.fm?.act ? `${n.fm.act.kind}:${n.fm.act.sp} (${n.fm.act.phase})` : `${n.mode}/${n.phase}`)}`).join('\n');
       const groups: Record<string, Array<{ x: number; y: number; z: number; yaw: number; pose: ReturnType<typeof npcPose> }>> = {};

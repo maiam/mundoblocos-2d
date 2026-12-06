@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.250.0 — Saudação e conversa do meio-dia leem o GOAP (06/12/2026)
+- **ADR 0160 (adendo).** Ao chegar perto, o Bento e a Amélia cumprimentam e já dizem o que fazem ou o que falta; na conversa do meio-dia, nas rodadas ímpares, cada um **relata ao outro** as contagens por espécie (`npcGreetLine`, `npcChatLine`, `meetReport` em `titan/npcSpeech.ts`). Só aparelho: sem rede, save, mapa nem servidor. 4 testes novos (`orvalis/falasEncontro.test.ts`).
+
 ## Orvalis v0.249.1 — Fecho da série GOAP (06/12/2026)
 - **Só documentação.** `CLAUDE.md`: o bullet da Amélia deixa de dizer "sem objeto na mão" (ela segura comida, v0.248.0) e o do GOAP cita os arquivos reais `goapFarm.ts`/`goapFeed.ts`. Sem código; `CURRENT_STATE`/`NEXT_STEPS` já descrevem o estado.
 
