@@ -91,6 +91,20 @@ describe('GOAP do Bento: um dia de lavoura', () => {
   }, 60000);
 });
 
+describe('GOAP do Bento: retirada do baú (Fase 5)', () => {
+  it('sem sementes na bolsa, pega no baú da Casa 2 e planta; sem nada no baú, não pega', async () => {
+    const s = await open(), bento = s.npcs[0];
+    for (let i = 0; i < 36; i++) while (bento.bag.get(i)) bento.bag.take(i);
+    const chest = chestAt(s, 2, 71, 29)!; chest[0] = { item: Item.SEMENTE_TRIGO, count: 9 };
+    expect(senseFarm(s, bento, bento.farm!).facts.c_trigo).toBe(9);
+    run(s, 600);
+    expect(chest[0] === null || chest[0].count < 9).toBe(true); // tirou do baú
+    expect(count(s, 'trigo')).toBeGreaterThanOrEqual(1); // e plantou
+    const goals = farmGoals({ f: 5, x: 0, p_trigo: 0, p_cenoura: 6, p_batata: 6, p_beterraba: 6, s_trigo: 0, c_trigo: 0, m_trigo: 0, g_trigo: 0 }, 6, true);
+    expect(goals.some((g) => g.id.startsWith('pegar:'))).toBe(false); // baú sem a semente: não há viagem à toa
+  }, 120000);
+});
+
 describe('GOAP do Bento na sala', () => {
   it('a sala roda o GOAP: o Bento planta perto de um jogador e as plantas novas chegam por `crops`', () => {
     const r = new TitanRoom(102, 'Orvalis 1', 128064, () => 0.25, 'orvalis', 'costa'), w = r.world, bento = w.npcs[0];
@@ -98,8 +112,10 @@ describe('GOAP do Bento na sala', () => {
     bento.mode = 'work'; bento.phase = 'walk'; bento.path = []; bento.at = 'C'; bento.body.x = -5.5; bento.body.y = 71; bento.body.z = 13.5; // já nos talhões
     const id = [...r['players'].keys()][0]; r.handle(id, { t: 'state', s: { x: -3, y: 71, z: 16, yaw: 0, pitch: 0, sel: 0 } });
     const antes = [...w.crops.values()].filter((c) => c.species === 'trigo' || c.species === 'beterraba').length;
-    let crops = 0; for (let i = 0; i < 600; i++) crops += (r.tick(0.1) as Array<{ msg: TitanServerMessage }>).filter((o) => o.msg.t === 'crops').length;
+    const goals: string[] = []; let crops = 0; for (let i = 0; i < 600; i++) { const g = r['wireNpc'](bento).g; if (g) goals.push(g); crops += (r.tick(0.1) as Array<{ msg: TitanServerMessage }>).filter((o) => o.msg.t === 'crops').length; }
     const depois = [...w.crops.values()].filter((c) => c.species === 'trigo' || c.species === 'beterraba').length;
-    expect(depois).toBeGreaterThan(antes); expect(crops).toBeGreaterThan(0); expect(w.crops.has(cropKey(0, 0, 0))).toBe(false);
+    expect(depois).toBeGreaterThan(antes); expect(crops).toBeGreaterThan(0); expect(goals.length).toBeGreaterThan(0); // `?goap=1`: a rede leva o que o GOAP faz
+    expect(goals.every((g) => /^(plantar|colher|recolher|guardar|pegar):/.test(g))).toBe(true);
+    expect(w.crops.has(cropKey(0, 0, 0))).toBe(false);
   }, 120000);
 });
