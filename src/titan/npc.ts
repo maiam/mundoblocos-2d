@@ -3,6 +3,7 @@ import { faunaYaw, rayAabb, type AabbBox } from './fauna';
 import { newBody, stepBody, type Body } from './physics';
 import type { GrunhoPose } from './grunho';
 import type { TitanVolume } from './volume';
+import type { Mind } from './goap';
 import { Inventory, type InventoryData } from './inventory';
 import { Item } from './items';
 
@@ -72,10 +73,21 @@ export interface NpcGraph {
 export interface NpcMeet { via: string; x: number; z: number; faceX: number; faceZ: number }
 /** A casa: o nó dentro da porta, a cama (posição dos pés deitado, altura do colchão, giro e a célula ao lado dela onde levanta). */
 export interface NpcHome { via: string; bed: { x: number; y: number; z: number; yaw: number; floorY: number; approach: { x: number; z: number } } }
+/** A lavoura que o GOAP do NPC mantém (ADR 0160, Fase 3): os talhões (`[x0, z0, x1, z1]` inclusivos), o nível das plantas, a meta por cultura, o nó das trilhas junto dos talhões e o baú de estoque (com o nó de onde se alcança). */
+export interface FarmSpec {
+  plots: ReadonlyArray<readonly [number, number, number, number]>;
+  y: number; target: number; via: string;
+  chest: { x: number; y: number; z: number; node: string };
+}
+/** O que o NPC está fazendo agora na lavoura (estado só de execução): a ação, o alvo (centro de célula) e o tempo de trabalho. */
+export interface FarmAct { kind: 'plantar' | 'colher' | 'recolher' | 'guardar'; sp: string; tx: number; tz: number; t: number; phase: 'ir' | 'fazer' | 'voltar' }
+export interface FarmRun { mind: Mind | null; act: FarmAct | null; /** Segundos até pensar de novo quando não há o que fazer. */ idle: number }
 export interface NpcSpec {
   id: string; def: string; x: number; y: number; z: number; route: readonly NpcStop[];
   /** Roteiro do dia (ADR 0155): sem isto o NPC só trabalha na rota, dia e noite. */
   workVia?: string; graph?: NpcGraph; meet?: NpcMeet; home?: NpcHome;
+  /** Lavoura por GOAP (ADR 0160): sem isto o NPC só trabalha na rota. */
+  farm?: FarmSpec;
 }
 
 export type NpcPhase = 'walk' | 'work' | 'meet' | 'talk' | 'sleep';
@@ -108,6 +120,8 @@ export interface Npc {
   doorOpen: boolean;
   /** A bolsa, a mesma `Inventory` do jogador (9 + 27 espaços; ADR 0160, Fase 2). Só o servidor a conhece; vai no arquivo da sala (`npcBagsToData`). */
   bag: Inventory;
+  /** Lavoura por GOAP (ADR 0160, Fase 3) e o que está fazendo nela; só o servidor roda. */
+  farm?: FarmSpec; fm?: FarmRun;
 }
 
 /** Quem está por perto e o que o mundo oferece a um passo do NPC: a hora do dia, os jogadores e como abrir ou fechar uma porta. */
@@ -117,9 +131,11 @@ export interface NpcCtx {
   door?: (x: number, y: number, z: number, open: boolean) => void;
   /** Todos os NPCs da sala (a porta só fecha se nenhum outro estiver no vão). */
   npcs?: readonly Npc[];
+  /** O GOAP da lavoura (ADR 0160, Fase 3), dado pela sala: anda, trabalha e devolve se está andando; `null` = nada a fazer (volta à rota de trabalho). */
+  farm?: (n: Npc, dt: number) => { moving: boolean } | null;
 }
 
-const WALK_REF = 4.3; // a caminhada do jogador (physics.ts): o `stepBody` lê a entrada como fração dela
+export const WALK_REF = 4.3; // a caminhada do jogador (physics.ts): o `stepBody` lê a entrada como fração dela
 const STUCK_S = 6, ARRIVE = 0.25;
 /** Duração do ciclo de uma enxadada (s). */
 export const HOE_CYCLE_S = 1.6;
@@ -139,7 +155,7 @@ export function newNpc(sp: NpcSpec, seed: number, frac?: number): Npc {
   const def = NPCS[sp.def];
   if (!def) throw new Error(`NPC desconhecido: ${sp.def}`);
   const first = sp.route[0];
-  const n: Npc = { id: sp.id, def, body: newBody(sp.x, sp.y, sp.z), yaw: first ? faunaYaw(first.faceX - sp.x, first.faceZ - sp.z) : 0, phase: 'walk', t: 0, route: sp.route, stop: 0, stuck: 0, clock: 0, seed: Math.floor(hash2(seed, sp.id.length * 131 + sp.id.charCodeAt(0), 61) * 4294967296), mode: 'work', at: sp.workVia ?? '', path: [], workVia: sp.workVia, graph: sp.graph, meet: sp.meet, home: sp.home, prevPhase: 'walk', doorOpen: false, bag: kitBag(def) };
+  const n: Npc = { id: sp.id, def, body: newBody(sp.x, sp.y, sp.z), yaw: first ? faunaYaw(first.faceX - sp.x, first.faceZ - sp.z) : 0, phase: 'walk', t: 0, route: sp.route, stop: 0, stuck: 0, clock: 0, seed: Math.floor(hash2(seed, sp.id.length * 131 + sp.id.charCodeAt(0), 61) * 4294967296), mode: 'work', at: sp.workVia ?? '', path: [], workVia: sp.workVia, graph: sp.graph, meet: sp.meet, home: sp.home, prevPhase: 'walk', doorOpen: false, bag: kitBag(def), farm: sp.farm };
   if (frac !== undefined && sp.home && npcBlock(frac) === 'sleep') lieDown(n); // a partida abre de madrugada: já dormindo
   return n;
 }
@@ -184,7 +200,7 @@ function lieDown(n: Npc): void {
 /** Muda o que ele faz agora: acorda (se dormia) e traça o caminho pelas trilhas até o alvo do modo. */
 function startMode(n: Npc, want: NpcMode): void {
   if (n.phase === 'sleep' && n.home) { const ap = n.home.bed.approach; n.body.x = ap.x; n.body.z = ap.z; n.body.y = n.home.bed.floorY; n.body.vx = n.body.vz = n.body.vy = 0; }
-  n.mode = want; n.stuck = 0; n.t = 0; n.stop = 0; n.phase = 'walk'; n.path = [];
+  n.mode = want; n.stuck = 0; n.t = 0; n.stop = 0; n.phase = 'walk'; n.path = []; n.fm = undefined; // muda o que faz: a lavoura recomeça do zero
   if (!n.graph) return;
   const via = want === 'work' ? n.workVia : want === 'meet' ? n.meet?.via : n.home?.via;
   if (!via) return;
@@ -229,6 +245,7 @@ export function stepNpc(n: Npc, vol: TitanVolume, dt: number, ctx: NpcCtx = {}):
     if (d < ARRIVE || n.stuck > STUCK_S) { n.path.shift(); n.stuck = 0; if (p.node) n.at = p.node; if (!n.path.length) { if (n.mode === 'sleep' && n.home) { lieDown(n); return { moving: false }; } if (n.mode === 'meet') { n.phase = 'meet'; n.t = 0; } } }
   } else if (n.mode === 'meet' && n.meet) { n.phase = n.phase === 'talk' ? 'talk' : 'meet'; turnToward(n, faunaYaw(n.meet.faceX - b.x, n.meet.faceZ - b.z), dt); }
   else {
+    if (n.mode === 'work' && n.farm && ctx.farm) { const r = ctx.farm(n, dt); if (r) return r; } // a lavoura por GOAP (ADR 0160); sem o que fazer, cai na rota de trabalho
     const st = n.route[n.stop];
     if (!st) { stepBody(vol, b, { dirX: 0, dirZ: 0, jump: false }, dt); return { moving: false }; }
     if (n.phase === 'work') {

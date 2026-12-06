@@ -16,7 +16,7 @@ import { BODY_HALF, BODY_HEIGHT, canPlaceAt, newBody, type Hit } from './physics
 import type { TitanSession } from './session';
 import { eat, revive } from './vitals';
 import { wearCost, type WearAction } from './wear';
-import { SLOTS } from './inventory';
+import { type Inventory, SLOTS } from './inventory';
 import { applyDisplace, planDisplace, settleDrops, stepDrops } from './drops';
 import { type ChestState, chestPut, chestRoom, chestSlotsOf, newChest } from './chest';
 import { isGarden, isStem, STEM_MAX_AGE, type Species, cropKey, gardenSpeciesOf, harvestOf, isRipe, parseCropId, plantableSoil, seedOf, soilKindFor, wildSeedAt } from './crops';
@@ -102,6 +102,19 @@ function plantCrop(s: TitanSession, hit: Hit, slot: number, species: Species): A
   s.inventory.consume(slot);
   s.metaRev++;
   return { ok: true };
+}
+
+/**
+ * Planta uma cultura da horta na célula `(x, y, z)` (o solo é `y − 1`) com a semente da `inv` (a do jogador ou a bolsa de um NPC; ADR 0160, Fase 3). Mesmas regras do plantio do jogador:
+ * terra arada, célula de cima livre (sem planta nem item solto). Gasta 1 semente; `false` e nada muda se algo falta.
+ */
+export function plantGardenAt(s: TitanSession, inv: Inventory, x: number, y: number, z: number, species: Species): boolean {
+  if (!isGarden(species) || !plantableSoil(species, s.volume.get(x, y - 1, z)) || !plantSpotFree(s, { x, y: y - 1, z, nx: 0, ny: 1, nz: 0 })) return false;
+  const seed = seedOf(species), slot = [...Array(SLOTS).keys()].find((i) => inv.get(i)?.item === seed);
+  if (slot === undefined || !inv.consume(slot)) return false;
+  s.crops.set(cropKey(x, y, z), { x, y, z, age: 0, species });
+  s.metaRev++;
+  return true;
 }
 
 /** A célula tem piso firme para uma esteira? O bloco de baixo precisa ocupar a célula até o topo (cubo inteiro, laje superior ou dupla). */

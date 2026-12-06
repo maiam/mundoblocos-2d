@@ -19,7 +19,7 @@ describe('aldeia da costa (ADR 0142)', () => {
     expect(orvalisGeneratorFor(1, COSTA_GENERATOR_VERSION)).toBeInstanceOf(CostaGenerator); expect(orvalisGeneratorFor(1, COSTA_LEGACY_VERSION)).toBeInstanceOf(CostaGenerator);
     expect(orvalisGeneratorFor(1, ORVALIS_GENERATOR_VERSION)).not.toBeInstanceOf(CostaGenerator);
     expect(orvalisGeneratorFor(1, ORVALIS_GENERATOR_VERSION)).toBeInstanceOf(OrvalisGenerator);
-    expect(orvalisGeneratorFor(1, 7)).toBeNull(); expect(orvalisGeneratorFor(1, 99)).toBeNull(); expect(orvalisGeneratorFor(1, 106)).toBeNull();
+    expect(orvalisGeneratorFor(1, 7)).toBeNull(); expect(orvalisGeneratorFor(1, 99)).toBeNull(); expect(orvalisGeneratorFor(1, 107)).toBeNull();
     expect(new OrvalisGenerator(1).version).toBe(ORVALIS_GENERATOR_VERSION);
     expect(gen.version).toBe(COSTA_GENERATOR_VERSION); expect(gen.world).toBe('orvalis');
   });
@@ -76,12 +76,12 @@ describe('aldeia da costa (ADR 0142)', () => {
     expect(collides(sess.volume, a.x, a.y, a.z)).toBe(false); expect(collides(sess.volume, a.x, a.y - 0.5, a.z)).toBe(true);
   });
 
-  it('fauna: a criação dos cercados (3 galinhas + 1 porco; 2 vacas + 2 ovelhas) e os grupos espalhados pelo pasto', () => {
+  it('fauna: a criação dos cercados (3 galinhas + 2 porcos; 2 vacas + 2 ovelhas, v106) e os grupos espalhados pelo pasto', () => {
     const specs = faunaSpecs(gen), farm = specs.filter((s) => s.id.startsWith('fc'));
-    expect(farm.length).toBe(8);
+    expect(farm.length).toBe(9); expect(farm.filter((s) => s.kind === 'porco').length).toBe(2); // v106 (ADR 0160): pelo menos 2 de cada espécie
     expect(farm.filter((s) => s.kind === 'galinha').length).toBe(3); expect(farm.filter((s) => s.kind === 'vaca').length).toBe(2);
     for (const f of farm) { const pen = f.id.startsWith('fc0') ? COSTA_PLAN.cercados[0].caixa : COSTA_PLAN.cercados[1].caixa; expect(f.x > pen[0] && f.x < pen[2] && f.z > pen[1] && f.z < pen[3]).toBe(true); expect(gen.blockAt(f.x, f.y - 1, f.z)).toBe(T.GRASS); }
-    expect(specs.length).toBeGreaterThan(8); // além dos da criação, os grupos espalhados pela regra atual
+    expect(specs.length).toBeGreaterThan(9); // além dos da criação, os grupos espalhados pela regra atual
   });
 
   it('sala 102: Aldeia da Costa (seed 128064, protocolo 7); só abre o próprio arquivo; a partida individual não muda', async () => {

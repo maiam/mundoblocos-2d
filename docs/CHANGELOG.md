@@ -1,5 +1,10 @@
 # Changelog
 
+## Orvalis v0.245.0 — GOAP dos NPCs, Fase 3: o Bento cuida da horta (Costa v106) (06/12/2026)
+- **ADR 0160 (adendo).** O Bento mantém **6 plantas de cada cultura** (trigo, cenoura, batata, beterraba) nos talhões, a menos plantada primeiro; colhe a madura, recolhe o que caiu e **guarda o excedente no Baú de Carvalho da Casa 2**. Novo `titan/goapFarm.ts` (`senseFarm`, `FARM_ACTIONS`, `farmGoals`, `stepFarm`), ligado por `NpcCtx.farm` (a sala injeta; `npc.ts` segue puro); `plantGardenAt` em `actions.ts` (mesmas regras do jogador).
+- **Costa v106** (mapa/gerador): `BENTO_FARM` (talhões 1 e 2, baú, nó `Bau` na trilha) e criação com **≥ 2 de cada espécie** (porco passa a 2, total 9); a sala abre os arquivos v102–v106.
+- 8 testes novos (`orvalis/goapBento.test.ts`). **Jogo e servidor sobem juntos** (gerador novo; protocolo segue 12).
+
 ## Orvalis v0.244.0 — As plantas da sala mudam ao vivo (protocolo 12) (06/12/2026)
 - **ADR 0161.** Antes, em sala, as plantas só chegavam ao aparelho ao entrar: plantar, crescer e colher depois não apareciam para ninguém. Nova mensagem `crops` (protocolo **12**) leva a horta a todos quando algo muda (conferência a cada 0,5 s), com a mesma validação do arquivo. Pré-requisito da Fase 3 do GOAP (o Bento plantando e colhendo à vista do jogador).
 - 4 testes novos (`net/titan/plantasOnline.test.ts`). **Jogo e servidor sobem juntos** (o servidor precisa do pacote novo).

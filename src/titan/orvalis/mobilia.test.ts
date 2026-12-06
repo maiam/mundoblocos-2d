@@ -8,7 +8,7 @@ describe('mobília das casas da aldeia (ADR 0156)', () => {
   const gen = new CostaGenerator(128064), v103 = new CostaGenerator(128064, 103), v102 = new CostaGenerator(128064, 102);
 
   it('v104: Casa 1 com 2 camas, fornalha, mesa com 3 cadeiras; Casa 3 com cama, Mesa de Carpintaria e mesa; Casa 2 com mesa entre as camas', () => {
-    expect(COSTA_GENERATOR_VERSION).toBe(105);
+    expect(COSTA_GENERATOR_VERSION).toBe(106);
     expect(isFurnace(gen.blockAt(-11, 71, 23))).toBe(true); expect(gen.blockAt(-11, 71, 23)).toBe(furnaceId(0, false));
     expect(gen.blockAt(-11, 71, 28)).toBe(bedFootId(0, 0)); expect(gen.blockAt(-11, 71, 29)).toBe(bedHeadId(0, 0)); expect(gen.blockAt(-9, 71, 28)).toBe(bedFootId(0, 1)); expect(gen.blockAt(-9, 71, 29)).toBe(bedHeadId(0, 1));
     for (const [x, z] of [[-6, 26], [0, 26], [16, 8]]) { expect(gen.blockAt(x, 71, z)).toBe(fenceId(0, 0)); expect(isFence(gen.blockAt(x, 71, z))).toBe(true); expect(isSlabBottom(gen.blockAt(x, 72, z))).toBe(true); expect(gen.blockAt(x, 72, z)).toBe(T.SLAB_OAK); }
