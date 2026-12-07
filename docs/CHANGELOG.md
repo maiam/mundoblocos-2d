@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.259.0 — Topo e fundo da Tora de carvalho (07/12/2026)
+- **Arte do dono (16 × 16) só para o topo e o fundo** (os dois usam o tile `orvalis/tora-carvalho-topo`); as laterais seguem com a arte da v0.258.0. Pacote Krita: `orvalis_tora_carvalho_topo_v2_16x16.png` apontada em `krita-pixelart-16px/tiles.json`. Atlas e ícone do item 46 regenerados (só a célula 46 mudou; máscaras dos outros itens mantidas). Sem mudança de regra, save, rede ou protocolo.
+
 ## Orvalis v0.258.0 — Nova textura da Tora de carvalho (07/12/2026)
 - **Arte do dono (16 × 16) para a Tora de carvalho** (topo e lateral iguais, como a Pedra) e o ícone do item 46. Entra no pacote Krita de 16 px, que tem precedência no atlas (`assets-src/orvalis-voxel/krita-pixelart-16px/orvalis_tora_carvalho_v2_16x16.png`, apontada em `tiles.json` do pacote); os arquivos `orvalis_tora_carvalho_*` anteriores ficam. Atlas de terreno (32/16/8 px) e de itens regenerados; só a célula 46 mudou de fato e as máscaras dos outros itens foram mantidas. Sem mudança de regra, save, rede ou protocolo.
 
