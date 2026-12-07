@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.263.0 — Auditoria da Wiki: água, escada e formas (07/12/2026)
+- **ADR 0169 (#14, #19).** Nadar a 2,2 m/s (era 2,58) e correr nadando a 0,9 da caminhada (3,9 m/s); escada sobe a 2,35 m/s e desce a 3 m/s (era 1,2). Porta, cerca, portão, alçapão e cama conferidos. Sem mudança de save, rede ou protocolo. Dívida: fluxo de água e fonte infinita.
+
 ## Orvalis v0.262.0 — Auditoria da Wiki: random ticks e cultivo (07/12/2026)
 - **ADR 0168 (#11, #22).** O sorteio de crescimento das plantas passa de 30 s para o random tick da Wiki (**68,3 s** em média). Cultivo conferido: chance, pontos, luz, hidratação e idades já eram os da Wiki (tabela em teste). Dívida: terra seca sem planta voltar a terra e pisoteio. Sem mudança de save, rede ou protocolo.
 

@@ -16,10 +16,12 @@ const WALK_SPEED = 4.317;
 /** Fator da corrida sobre a caminhada (ADR 0076). */
 export const SPRINT_FACTOR = 1.3;
 /** Correr nadando (ADR 0132): na água, com `sprint` e o olhar (`pitch`), o corpo segue a direção do olhar a esta fração da caminhada (adaptação: a Wiki não traz o valor confirmado). */
-export const SWIM_SPRINT_FACTOR = 1;
+export const SWIM_SPRINT_FACTOR = 0.9;
+/** Nadar e andar na água: 2,2 m/s da Wiki ÷ 4,317 (ADR 0169; antes 0,6). Correr nadando: 3,918 m/s = 0,9 da caminhada. */
+export const SWIM_FACTOR = 2.2 / 4.317;
 const TERMINAL = 20;
-/** Escada (ADR 0088): sobe a 2,3 m/s pulando ou empurrando para a parede; sem comando, escorrega a 1,2 m/s (soltar é descer); de lado o corpo anda a 60 %. */
-export const CLIMB_UP = 2.3, CLIMB_SLIDE = 1.2, LADDER_WALK = 0.6;
+/** Escada (ADR 0088; velocidades da Wiki, ADR 0169): sobe a 2,35 m/s pulando ou empurrando para a parede; sem comando, desce a 3 m/s (soltar é descer); de lado o corpo anda a 60 %. */
+export const CLIMB_UP = 2.35, CLIMB_SLIDE = 3, LADDER_WALK = 0.6;
 const EPS = 1e-4;
 
 export interface Body { x: number; y: number; z: number; vx: number; vy: number; vz: number; onGround: boolean; inLiquid: boolean; /** Está numa escada (ADR 0088): sem gravidade e sem dano de queda. */ onLadder?: boolean; /** Pulo para sair da água (ADR 0099): direção do degrau (`dx`, `dz`), topo dele (`ledge`) e tempo restante do empurrão (`t`). */ hop?: { dx: number; dz: number; ledge: number; t: number }; /** Suavização visual da câmera depois de subir um degrau (ADR 0103): deslocamento em y (≤ 0) que decai até 0; só o render o lê, a física não. */ stepSmooth?: number }
@@ -163,7 +165,7 @@ function stepOnce(v: TitanVolume, b: Body, input: MoveInput, dt: number): void {
   b.inLiquid = isLiquidCell(feetCell); // água com ou sem planta aquática (ADR 0135)
   const ladder = b.inLiquid ? null : ladderUnder(v, b);
   b.onLadder = !!ladder;
-  const speed = WALK_SPEED * (b.inLiquid ? 0.6 : ladder ? LADDER_WALK : input.sprint ? SPRINT_FACTOR : 1);
+  const speed = WALK_SPEED * (b.inLiquid ? SWIM_FACTOR : ladder ? LADDER_WALK : input.sprint ? SPRINT_FACTOR : 1);
   b.vx = input.dirX * speed;
   b.vz = input.dirZ * speed;
   if (b.hop) { // empurrão para o degrau enquanto dura o pulo de saída (se o jogador não está empurrando já)
