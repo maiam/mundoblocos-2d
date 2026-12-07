@@ -15,7 +15,7 @@ Estados: **pendente** (nunca auditada) · **proposta enviada** (aguardando respo
 | 5 | Geração | Chegada e renascimento (clareira, `arrival`) | `titan/orvalis/generator.ts`, `titan/session.ts` | **auditada** (ADR 0171: conforme/adaptação mantida) |
 | 6 | Geração | Veios e minérios do Titã (`ORE_RULES`) e fontes garantidas | `titan/ores.ts`, `titan/generator.ts` | **auditada** (ADR 0171: conforme/adaptação mantida) |
 | 7 | Geração | Região finita (128 × 128, parede invisível) e versão do gerador | `titan/generator.ts` (`regionFor`), `titan/terrain.ts` | **auditada** (ADR 0171: conforme/adaptação mantida) |
-| 8 | Chunks e custo | Chunks 16 × 16, seções 16³, distância de desenho (`RANGE` 64) e de simulação (56 m) | `titan/volume.ts`, `titan/sections.ts`, `render/titanRenderer.ts` | pendente |
+| 8 | Chunks e custo | Chunks 16 × 16, seções 16³, distância de desenho (`RANGE` 64) e de simulação (56 m) | `titan/volume.ts`, `titan/sections.ts`, `render/titanRenderer.ts` | **auditada** (ADR 0172: adaptação mantida) |
 | 9 | Luz | Luz de bloco (lanterna 15, braseiro 13), propagação e bloqueio | `titan/light.ts`, `titan/voxel.ts` | implementada (ADR 0119, v0.186.0) |
 | 10 | Tempo | Ciclo de dia e noite (20 min), céu e relógio de jogo | `titan/sky.ts` | implementada (ADR 0118, v0.185.0) |
 | 11 | Tempo | Random ticks e passo de simulação (cultivo, braseiro, respawn) | `titan/crops.ts`, `titan/session.ts` | **implementada** (ADR 0168: random tick 68,3 s) |
@@ -35,9 +35,9 @@ Estados: **pendente** (nunca auditada) · **proposta enviada** (aguardando respo
 | 25 | Combate e fauna | Dano, alcance, intervalo, espólio e volta dos animais (Farejador) | `titan/combat.ts`, `titan/creature.ts` | **implementada** (ADR 0170: pausa e dano por ferramenta; sem carga/crítico) |
 | 26 | Combate e fauna | Onde nascem os animais e quantos (`creatureSpecs`) | `titan/generator.ts`, `titan/biomes.ts` | **auditada** (ADR 0170: Farejador sem equivalente; fauna já auditada) |
 | 27 | Itens | Pilhas (64), hotbar 9 + bolsa 27, mover e dividir | `titan/inventory.ts`, `titan/items.ts` | **auditada** (ADR 0166: conforme, exceto bote e cama do Orvalis que empilham 64 — dívida, exige migração) |
-| 28 | Interface de jogo | Gesto (toque curto coloca, segurar quebra), mira, alcance, vista isométrica | `titan/gesture.ts`, `titan/aim.ts`, `titan/iso.ts` | pendente |
-| 29 | Multiplayer | Salas cooperativas: autoridade do servidor, limites, ação confirmada (`applied`) | `net/titan/` | pendente |
-| 30 | Salvamento | Persistência do mundo editado, do inventário e do estado (chunks, `header`) | `titan/save.ts`, `titan/session.ts` | pendente |
+| 28 | Interface de jogo | Gesto (toque curto coloca, segurar quebra), mira, alcance, vista isométrica | `titan/gesture.ts`, `titan/aim.ts`, `titan/iso.ts` | **auditada** (ADR 0172: adaptação para toque; alcance já alinhado) |
+| 29 | Multiplayer | Salas cooperativas: autoridade do servidor, limites, ação confirmada (`applied`) | `net/titan/` | **auditada** (ADR 0172: conforme) |
+| 30 | Salvamento | Persistência do mundo editado, do inventário e do estado (chunks, `header`) | `titan/save.ts`, `titan/session.ts` | **auditada** (ADR 0172: adaptação mantida) |
 | 31 | Tempo | Clima: chuva e tempestade (hoje inexistente) | — `titan/weather.ts`, `titan/sky.ts`, `net/titan/room.ts` | implementada (ADR 0118, v0.185.0) |
 | 32 | Luz | Luz do céu (sky light) e escuridão em cavernas e interiores (hoje inexistente: a luz do dia é um uniform global) | `titan/skylight.ts`, `titan/mesher.ts`, `titan/volume.ts` | implementada em 3 fases (ADR 0123, v0.192.0; dívidas: itens soltos, animais, mão) |
 | 33 | Luz | Tocha do Orvalis (fonte de luz 14: receita, colocação em topo e laterais, quebra instantânea) | `titan/voxel.ts`, `titan/actions.ts`, `render/tochaModel.ts` | implementada (ADR 0121, v0.188.0) |
@@ -97,3 +97,4 @@ _(cada auditoria entra aqui com a data, a decisão e a ADR ou item do CHANGELOG 
 - **Auditoria da Wiki: água, escada e formas** — 07/12/2026: Wiki ("Water", "Swimming", "Ladder", portas, cercas, alçapões) → nado 2,2 m/s, correr nadando 0,9, escada 2,35/3; formas conferidas → v0.263.0 ([ADR 0169](adr/0169-auditoria-agua-escada-formas.md)).
 - **Auditoria da Wiki: combate, morte e animais** — 07/12/2026: Wiki ("Damage", "Melee attack", "Zombie", "Death", "Bed") → pausa e dano por ferramenta; morte, cama e sono conferidos → v0.264.0 ([ADR 0170](adr/0170-auditoria-combate-morte-animais.md)).
 - **Auditoria da Wiki: geração do mundo** — 07/12/2026: Wiki ("World generation", "Ore (feature)", "Tree", "World border", "World seed") → geração conferida e mantida → v0.265.0 ([ADR 0171](adr/0171-auditoria-geracao-mundo.md)).
+- **Auditoria da Wiki: chunks, interface, multiplayer e salvamento** — 07/12/2026: Wiki ("Chunk", "Options", "Controls", "Level format") → chunks, interface, multiplayer e save conferidos e mantidos → v0.266.0 ([ADR 0172](adr/0172-auditoria-chunks-interface-rede-save.md)).

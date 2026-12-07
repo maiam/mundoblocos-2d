@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.266.0 — Auditoria da Wiki: chunks, interface, multiplayer e salvamento (07/12/2026)
+- **ADR 0172 (#8, #28, #29, #30).** Auditoria de chunks, interface, multiplayer e salvamento contra a Wiki: conferidos e mantidos como adaptações (toque, mundo pequeno, gerador como fonte); nada muda em código, save ou protocolo.
+
 ## Orvalis v0.265.0 — Auditoria da Wiki: geração do mundo (07/12/2026)
 - **ADR 0171 (#1–#7).** Auditoria da geração (seed, relevo/mar/rios, biomas, árvores, chegada, veios, região) contra a Wiki: tudo conferido e mantido como adaptação; nada muda no gerador, no mapa, no save ou na rede. Dívidas a confirmar registradas.
 
