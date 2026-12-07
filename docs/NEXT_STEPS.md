@@ -29,6 +29,8 @@ Os 94 PNGs estão em `assets-src/orvalis-voxel/catalogo/` (mapa em `catalogo/LEI
 **Calibrar:** relevo (`rawTop`: amplitudes, montanhas, rios), proporção Campos × Sakura (`sakura()`, hoje 8–25 % da grama) e densidade de árvores; nível do mar fixo em Y = 64 (constante do motor).
 **Inconsistências anotadas:** `docs/CURRENT_STATE.md` tinha a versão do jogo em 0.97.0 (corrigida para 0.169.0); `package-lock.json` segue em 0.93.94 (não tocado); textos "Titã" ainda aparecem em mensagens internas do `titanGame.ts` (comentários e erros de salvamento no console).
 
+**Auditoria da Wiki (ADR 0166, v0.260.0):** feitas #12, #15, #20 (e #13, #17, #27 auditadas). **Pendências:** (1) pilha de **1 para bote e cama do Orvalis** (Wiki), exige migrar saves que têm pilhas maiores (`fromData`/`chestFromData`/furnace rejeitam acima do limite e `room()` ficaria negativo); (2) velocidade terminal 78 m/s da Wiki (hoje 20; revisar colisão por passo); (3) confirmar os números na Wiki oficial (nenhuma página foi aberta nesta sessão); (4) jogar com o alcance de 4,5 no celular e dizer se incomoda (a isométrica fica com 6); (5) auditorias seguintes: #11, #14, #19, #22, #24, #25.
+
 **Tela cheia da bolsa e das estações (ADR 0162, v0.253.0):** feita; **aceite em aparelho real pendente** (celular em paisagem a ~360 px de altura com safe-area, iPad, mouse; teclado virtual na busca do livro). Ideias não pedidas: textura própria dos espaços (moldura em relevo como a referência), arrastar pilha em vez de dois toques, dividir pilha.
 
 ## Titã (ADR 0039–0047, v0.102.0) — "Uma luz para voltar" feito; nova bolsa e livro de receitas aguardam o aceite em aparelho real
