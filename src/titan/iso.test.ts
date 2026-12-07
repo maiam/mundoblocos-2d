@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { angleDelta, ISO_DISTANCE, ISO_PX_PER_BLOCK, ISO_RAY_MAX, ISO_REACH, isoCamera, isoQuarterOf, isoRay, isoYawOf, stepIsoYaw, type Vec3 } from './iso';
+import { angleDelta, ISO_DISTANCE, ISO_PX_PER_BLOCK, ISO_RAY_MAX, ISO_REACH, ISO_ZOOMS, isoCamera, isoQuarterOf, isoRay, isoYawOf, stepIsoYaw, type Vec3 } from './iso';
 import { raycast } from './physics';
 import { TexturesGen } from './texturas';
 import { TitanVolume } from './volume';
@@ -68,5 +68,18 @@ describe('vista isométrica 2:1 (ADR 0106)', () => {
       expect(hit!.y).toBe(65);
     }
     expect(ISO_REACH).toBe(6);
+  });
+
+  it('zoom (ADR 0164): só passos inteiros; o volume visível encolhe por 1/zoom e o raio do centro não muda', () => {
+    expect(ISO_ZOOMS.every((z) => Number.isInteger(z))).toBe(true);
+    const base = isoCamera([10.5, 65.9, 10.5], isoYawOf(1), 800, 400, false);
+    for (const z of ISO_ZOOMS) {
+      const cam = isoCamera([10.5, 65.9, 10.5], isoYawOf(1), 800, 400, false, z);
+      expect(cam.halfW).toBeCloseTo(base.halfW / z, 9); expect(cam.halfH).toBeCloseTo(base.halfH / z, 9);
+      expect(isoRay(cam, 0, 0).origin).toEqual(isoRay(base, 0, 0).origin); // o centro da tela segue no mesmo ponto
+      const snapped = isoCamera([3.37, 64.2, -8.81], isoYawOf(0), 800, 400, true, z), k = ISO_PX_PER_BLOCK * z;
+      const a = snapped.pos[0] * snapped.right[0] + snapped.pos[1] * snapped.right[1] + snapped.pos[2] * snapped.right[2];
+      expect(Math.abs(a * k - Math.round(a * k))).toBeLessThan(1e-6); // preso à grade de pixels do zoom
+    }
   });
 });

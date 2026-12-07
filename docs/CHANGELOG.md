@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.255.0 — Zoom na vista isométrica (07/12/2026)
+- **ADR 0164.** Botões **−** / **+** (e teclas + / −) aproximam a isométrica em passos inteiros (1×, 2×, 3×, 4×), mantendo a textura nítida; a mira usa o mesmo zoom; o passo fica salvo no aparelho. `isoCamera` ganhou o parâmetro `zoom`. Sem mudança de regra, save, rede nem servidor.
+
 ## Orvalis v0.254.0 — Tamanho de início: modelos do Titã fora do Orvalis (06/12/2026)
 - **ADR 0163.** ~2 MB de JSON de modelos 3D que só o Titã usa (Farejador, Noz, Cama, tampa do baú, Braseiro, Escada, Painel, lanterna) saíram do pacote principal: `render/art/titanModelos.ts` é import dinâmico só com `?mundo=titan`; o renderer usa `EMPTY_TITA_MODELS` no Orvalis. Orvalis: JS 3,25 → 1,29 MB (gzip 667 → 356 kB), início ~4,5 → ~1,9 MB (meta 3 MB cumprida). Sem mudança de regra, save, rede ou servidor.
 

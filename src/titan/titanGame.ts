@@ -20,7 +20,7 @@ import { breakTotalMs, DRAG_TOLERANCE_PX, toolAdvantage } from './breaking';
 import { gameAudio, HIT_INTERVAL_MS } from './gameAudio';
 import { FootstepClock, surfaceOf } from './sounds';
 import { rayThrough } from './aim';
-import { isoCamera, isoQuarterOf, isoRay, isoYawOf, ISO_RAY_MAX, ISO_REACH, stepIsoYaw } from './iso';
+import { isoCamera, isoQuarterOf, isoRay, isoYawOf, ISO_RAY_MAX, ISO_REACH, ISO_ZOOMS, stepIsoYaw } from './iso';
 import { type GestureTarget, InteractionGesture } from './gesture';
 import { BENCH_OUT, BENCH_SLOTS, BENCH_START, HOTBAR, SLOTS } from './inventory';
 import { CHEST_SLOTS, ORVALIS_CHEST_SLOTS } from './chest';
@@ -671,7 +671,23 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   const rotL = el('button', 'titan-btn titan-rot', menu, '⟲'), rotR = el('button', 'titan-btn titan-rot', menu, '⟳');
   rotL.type = rotR.type = 'button'; rotL.title = 'Girar a câmera (Z)'; rotR.title = 'Girar a câmera (X)';
   menu.insertBefore(rotL, viewBtn.nextSibling); menu.insertBefore(rotR, rotL.nextSibling);
-  const paintView = (): void => { viewBtn.textContent = `Visão: ${iso ? 'isométrica' : '1ª pessoa'}`; rotL.hidden = rotR.hidden = !iso; document.body.classList.toggle('titan-iso', iso); };
+  let isoZoom = 1; // ADR 0164: passos inteiros de ISO_ZOOMS, lembrado no aparelho
+  try { const z = Number(window.localStorage.getItem('orvalis-titan-zoom')); if ((ISO_ZOOMS as readonly number[]).includes(z)) isoZoom = z; } catch { /* sem armazenamento */ }
+  const zoomOut = el('button', 'titan-btn titan-rot', menu, '−'), zoomIn = el('button', 'titan-btn titan-rot', menu, '+');
+  zoomOut.type = zoomIn.type = 'button'; zoomOut.title = 'Afastar (−)'; zoomIn.title = 'Aproximar (+)';
+  menu.insertBefore(zoomOut, rotR.nextSibling); menu.insertBefore(zoomIn, zoomOut.nextSibling);
+  const paintZoom = (): void => { const i = (ISO_ZOOMS as readonly number[]).indexOf(isoZoom); zoomOut.disabled = i <= 0; zoomIn.disabled = i >= ISO_ZOOMS.length - 1; zoomIn.title = `Aproximar (+) · ${isoZoom}×`; };
+  /** Muda o zoom um passo (+1 aproxima, −1 afasta); só na isométrica. */
+  const stepIsoZoom = (d: 1 | -1): void => {
+    const i = (ISO_ZOOMS as readonly number[]).indexOf(isoZoom) + d;
+    if (!iso || i < 0 || i >= ISO_ZOOMS.length) return;
+    isoZoom = ISO_ZOOMS[i]; view.setIsoZoom(isoZoom); paintZoom();
+    try { window.localStorage.setItem('orvalis-titan-zoom', String(isoZoom)); } catch { /* sem armazenamento */ }
+    computeAim();
+  };
+  zoomOut.addEventListener('click', () => stepIsoZoom(-1)); zoomIn.addEventListener('click', () => stepIsoZoom(1));
+  view.setIsoZoom(isoZoom); paintZoom();
+  const paintView = (): void => { viewBtn.textContent = `Visão: ${iso ? 'isométrica' : '1ª pessoa'}`; rotL.hidden = rotR.hidden = zoomOut.hidden = zoomIn.hidden = !iso; document.body.classList.toggle('titan-iso', iso); };
   paintView();
   if (iso) view.setViewMode('iso');
   /** Gira a câmera isométrica um quarto de volta (+1 anti-horário visto de cima, −1 horário); a transição é suave e só nas vistas de 90° o losango é 2:1 exato. */
@@ -780,7 +796,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     if (e.code === 'KeyE' && playing) toggleFromMenu();
     if (e.code === 'KeyF' && playing && !bagOpen) openStation();
     if (e.code === 'KeyQ' && playing && !bagOpen) eatSelected();
-    if (iso && playing && !bagOpen) { if (e.code === 'KeyZ') rotateIso(1); else if (e.code === 'KeyX') rotateIso(-1); } // girar a câmera isométrica
+    if (iso && playing && !bagOpen) { if (e.code === 'KeyZ') rotateIso(1); else if (e.code === 'KeyX') rotateIso(-1); else if (e.code === 'Equal' || e.code === 'NumpadAdd') stepIsoZoom(1); else if (e.code === 'Minus' || e.code === 'NumpadSubtract') stepIsoZoom(-1); } // girar a câmera isométrica
     if (e.code === 'KeyV' && playing && !bagOpen) setIso(!iso); // alternar a vista sem soltar o mouse (V)
     if (e.code === 'Escape' && bagOpen) toggleBag(false);
   });
@@ -903,7 +919,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     let ray: [number, number, number] | null;
     if (!act) ray = null;
     else if (iso) {
-      if (fingerNdc) { const r = isoRay(isoCamera([b.x, b.y + 0.9, b.z], session.yaw, canvas.clientWidth || 2, canvas.clientHeight || 1), fingerNdc.x, fingerNdc.y); o = { x: r.origin[0], y: r.origin[1], z: r.origin[2] }; ray = [r.dir[0], r.dir[1], r.dir[2]]; reach = creatureReach = ISO_RAY_MAX; } else ray = null;
+      if (fingerNdc) { const r = isoRay(isoCamera([b.x, b.y + 0.9, b.z], session.yaw, canvas.clientWidth || 2, canvas.clientHeight || 1, true, isoZoom), fingerNdc.x, fingerNdc.y); o = { x: r.origin[0], y: r.origin[1], z: r.origin[2] }; ray = [r.dir[0], r.dir[1], r.dir[2]]; reach = creatureReach = ISO_RAY_MAX; } else ray = null;
     } else ray = fingerMode() ? (fingerNdc ? rayThrough(session.yaw, session.pitch, fingerNdc.x, fingerNdc.y, (canvas.clientWidth || 2) / (canvas.clientHeight || 1), view.fov) : null) : lookVector(session.yaw, session.pitch);
     if (!ray) { target = null; aimCreature = null; aimFauna = null; aimGrunho = null; aimNpc = null; } else {
       const [dx, dy, dz] = ray;

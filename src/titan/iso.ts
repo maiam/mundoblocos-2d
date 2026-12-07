@@ -12,6 +12,8 @@ export const ISO_DISTANCE = 220;
 /** Quanto do raio, a partir da câmera, fica **antes** do jogador: o raio do mouse começa um pouco à frente do plano dele (não da câmera, a 220 blocos). */
 export const ISO_RAY_LEAD = 40;
 export const ISO_BASE_YAW = Math.PI / 4;
+/** Zoom da vista (ADR 0164): só múltiplos inteiros da escala base, para cada texel da textura de 8 px seguir ocupando um número inteiro de pixels (nunca fração). */
+export const ISO_ZOOMS = [1, 2, 3, 4] as const;
 
 /** Giro (rad) da vista `quarter` (0, 1, 2, 3, … — qualquer inteiro): 45°, 135°, 225°, 315°. */
 export const isoYawOf = (quarter: number): number => ISO_BASE_YAW + quarter * (Math.PI / 2);
@@ -44,8 +46,8 @@ export interface IsoCamera {
 }
 const dot = (a: Vec3, b: Vec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-/** A câmera olhando para `target` (centro do jogador) com o giro `yaw`, para uma tela de `bufW × bufH` px (1 px de tela = 1 px do buffer). */
-export function isoCamera(target: Vec3, yaw: number, bufW: number, bufH: number, snap = true): IsoCamera {
+/** A câmera olhando para `target` (centro do jogador) com o giro `yaw`, para uma tela de `bufW × bufH` px (1 px de tela = 1 px do buffer; `zoom` = 1, 2, 3 ou 4 px de tela por pixel da escala base). */
+export function isoCamera(target: Vec3, yaw: number, bufW: number, bufH: number, snap = true, zoom = 1): IsoCamera {
   const s = Math.sin(yaw), c = Math.cos(yaw), cp = Math.cos(ISO_PITCH), sp = Math.sin(ISO_PITCH);
   const f: Vec3 = [-s, 0, -c]; // frente horizontal (yaw 0 = −Z, como no resto do Titã)
   const dir: Vec3 = [f[0] * cp, -sp, f[2] * cp];
@@ -53,11 +55,11 @@ export function isoCamera(target: Vec3, yaw: number, bufW: number, bufH: number,
   const up: Vec3 = [f[0] * sp, cp, f[2] * sp];
   let tx = target[0], ty = target[1], tz = target[2];
   if (snap) { // prende o ponto de visada à grade de pixels da tela (1 px = 1 / ISO_PX_PER_BLOCK bloco, sobre os eixos direita e cima)
-    const a = dot(target, right), b = dot(target, up), k = ISO_PX_PER_BLOCK;
+    const a = dot(target, right), b = dot(target, up), k = ISO_PX_PER_BLOCK * zoom;
     const da = Math.round(a * k) / k - a, db = Math.round(b * k) / k - b;
     tx += right[0] * da + up[0] * db; ty += right[1] * da + up[1] * db; tz += right[2] * da + up[2] * db;
   }
-  return { pos: [tx - dir[0] * ISO_DISTANCE, ty - dir[1] * ISO_DISTANCE, tz - dir[2] * ISO_DISTANCE], dir, right, up, halfW: bufW / 2 / ISO_PX_PER_BLOCK, halfH: bufH / 2 / ISO_PX_PER_BLOCK };
+  return { pos: [tx - dir[0] * ISO_DISTANCE, ty - dir[1] * ISO_DISTANCE, tz - dir[2] * ISO_DISTANCE], dir, right, up, halfW: bufW / 2 / (ISO_PX_PER_BLOCK * zoom), halfH: bufH / 2 / (ISO_PX_PER_BLOCK * zoom) };
 }
 
 /** Raio do ponto da tela `(ndcX, ndcY)` (−1…1; +Y para cima): origem a `ISO_RAY_LEAD` blocos do plano do jogador e a direção do olhar (ortográfica: todos os raios são paralelos). */
