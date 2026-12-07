@@ -20,6 +20,7 @@ import { breakTotalMs, DRAG_TOLERANCE_PX, toolAdvantage } from './breaking';
 import { gameAudio, HIT_INTERVAL_MS } from './gameAudio';
 import { FootstepClock, surfaceOf } from './sounds';
 import { BLOCK_REACH, rayThrough } from './aim';
+import { tickLeaves } from './leaves';
 import { isoCamera, isoQuarterOf, isoRay, isoYawOf, ISO_RAY_MAX, ISO_REACH, ISO_ZOOMS, stepIsoYaw } from './iso';
 import { type GestureTarget, InteractionGesture } from './gesture';
 import { BENCH_OUT, BENCH_SLOTS, BENCH_START, HOTBAR, SLOTS } from './inventory';
@@ -1300,6 +1301,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       const drawn = near.filter(grunhoAlive).slice(0, 40); grunhosShown = drawn.length > 0;
       view.setGrunhos(drawn.map((g) => ({ x: g.body.x, y: g.body.y, z: g.body.z, yaw: g.yaw, pose: grunhoPose(g, gmoving.get(g.id) ?? Math.hypot(g.body.vx, g.body.vz) > 0.05) })));
     }
+    if (!client && active && tickLeaves(session.volume, dt, Math.random)) onEdited(); // folha gerada sem tora ao alcance some por sorteio (ADR 0167)
     if (active && session.coralWatch.size && stepCoral(session, dt)) onEdited(); // bloco de coral vivo sem água morre (ADR 0136)
     if (active && !client) { const fe = stepFishing(session, dt); if (fe === 'bite') { notice('Fisgou! Toque para recolher'); gameAudio.playWaterPour(); } else if (fe === 'lost') { notice('A linha se soltou'); view.setItems(visibleItems(session)); } } // pescaria (ADR 0133)
     if (session.fauna.length || fauna.shown) { // fauna de fazenda (ADR 0124): passeia perto do viajante e foge ao ser ferida; na sala o servidor simula (ADR 0138) e o aparelho só anima

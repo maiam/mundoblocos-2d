@@ -1,0 +1,71 @@
+import type { TitanVolume } from './volume';
+import { isLeaves, isLog } from './voxel';
+
+/**
+ * Decaimento das folhas (ADR 0167, Minecraft Wiki "Leaves"): a folha **gerada com a árvore** some sozinha quando não há tora a até `LEAF_RANGE` blocos, contando só por outras
+ * folhas (distância de táxi). Quem decide é um sorteio por folha (`LEAF_TICK_MEAN_S`, o random tick da Wiki); folha **posta pelo jogador** nunca decai (é uma edição do mapa).
+ * Puro sobre o volume; o estado (fila e vigia) vive no `TitanVolume`, só de execução, fora do save. Nada cai como item (a Wiki sorteia muda, graveto e maçã; ainda não existem).
+ */
+export const LEAF_RANGE = 6;
+/** Segundos médios entre dois sorteios de uma folha: 4096 / 3 ticks de 0,05 s (randomTickSpeed 3 da Wiki). */
+export const LEAF_TICK_MEAN_S = 4096 / 3 / 20;
+
+const DIRS: ReadonlyArray<readonly [number, number, number]> = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+const k = (x: number, y: number, z: number): string => `${x},${y},${z}`;
+
+/** Folha que veio do gerador (sem edição na célula). */
+export const isGeneratedLeaf = (v: TitanVolume, x: number, y: number, z: number): boolean => { const id = v.get(x, y, z); return isLeaves(id) && id === v.base(x, y, z); };
+
+/** Distância da folha até a tora mais próxima, só passando por folhas: 1 = encostada na tora; maior que `LEAF_RANGE` = sem apoio (devolve `LEAF_RANGE + 1`). */
+export function leafDistance(v: TitanVolume, x: number, y: number, z: number): number {
+  const seen = new Set<string>([k(x, y, z)]);
+  let frontier: Array<[number, number, number]> = [[x, y, z]];
+  for (let depth = 0; depth < LEAF_RANGE; depth++) {
+    const next: Array<[number, number, number]> = [];
+    for (const [fx, fy, fz] of frontier) for (const [dx, dy, dz] of DIRS) {
+      const nx = fx + dx, ny = fy + dy, nz = fz + dz, id = v.get(nx, ny, nz);
+      if (isLog(id)) return depth + 1;
+      if (!isLeaves(id)) continue;
+      const key = k(nx, ny, nz);
+      if (!seen.has(key)) { seen.add(key); next.push([nx, ny, nz]); }
+    }
+    frontier = next;
+  }
+  return LEAF_RANGE + 1;
+}
+
+/** Depois de tirar uma tora ou folha em (x, y, z): as folhas geradas que podiam depender dela (a até `LEAF_RANGE` por folhas) passam a ser vigiadas. */
+export function seedLeaves(v: TitanVolume, x: number, y: number, z: number): void {
+  const seen = new Set<string>([k(x, y, z)]);
+  let frontier: Array<[number, number, number]> = [[x, y, z]];
+  for (let depth = 0; depth < LEAF_RANGE; depth++) {
+    const next: Array<[number, number, number]> = [];
+    for (const [fx, fy, fz] of frontier) for (const [dx, dy, dz] of DIRS) {
+      const nx = fx + dx, ny = fy + dy, nz = fz + dz, key = k(nx, ny, nz);
+      if (seen.has(key) || !isLeaves(v.get(nx, ny, nz))) continue;
+      seen.add(key); next.push([nx, ny, nz]);
+      if (isGeneratedLeaf(v, nx, ny, nz)) v.leafWatch.set(key, [nx, ny, nz]);
+    }
+    frontier = next;
+  }
+}
+
+/**
+ * Passo do decaimento (`dt` em segundos de jogo, `rng` injetável): lê as remoções novas do volume, e cada folha vigiada, no seu sorteio, ou se firma (há tora ao alcance) ou some.
+ * Devolve se alguma sumiu (o desenho e o save precisam refazer). Na sala só o servidor chama; o aparelho espelha as edições.
+ */
+export function tickLeaves(v: TitanVolume, dt: number, rng: () => number): boolean {
+  if (!v.leafScanned) { v.leafScanned = true; for (const [x, y, z] of v.leafSeedsFromEdits()) seedLeaves(v, x, y, z); } // arquivo reaberto: as toras já cortadas
+  const pend = v.takeLeafPending();
+  for (let i = 0; i + 2 < pend.length; i += 3) seedLeaves(v, pend[i], pend[i + 1], pend[i + 2]);
+  if (!v.leafWatch.size) return false;
+  const p = 1 - Math.exp(-dt / LEAF_TICK_MEAN_S);
+  let changed = false;
+  for (const [key, [x, y, z]] of [...v.leafWatch]) {
+    if (!isGeneratedLeaf(v, x, y, z)) { v.leafWatch.delete(key); continue; }
+    if (rng() >= p) continue;
+    v.leafWatch.delete(key);
+    if (leafDistance(v, x, y, z) > LEAF_RANGE && v.remove(x, y, z)) changed = true;
+  }
+  return changed;
+}

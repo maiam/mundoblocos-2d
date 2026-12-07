@@ -1,7 +1,7 @@
 import type { TerrainGen } from './terrain';
 import { LightEngine, lightKey } from './light';
 import { SkyLight, type SkyKind } from './skylight';
-import { CORAL_KINDS, TRAPDOOR_KINDS, WOOD_DOOR_KINDS, FENCE_KINDS, GATE_KINDS, WOOD_STAIR_KINDS, fenceId, fenceMaskFor, isFence, isGateOpen, tallBoxes, woodOf, isLeaves, isCampfire, isTorch, isWaterPlant, isWall, MURETA_KINDS, wallId, wallMaskFor, blockBoxes, blockHeight, blockSpan, type CellBox, chunkKey, chunkOf, columnIndex, blocksLight, isLadder, isMarco, isOccupied, isSolid, isTarget, isWorkbench, localOf, lightLevelOf, modelOf, type ModelKindName, sectionOf, T, T_MAX, unpackIndex, Y_MAX, Y_MIN } from './voxel';
+import { CORAL_KINDS, TRAPDOOR_KINDS, WOOD_DOOR_KINDS, FENCE_KINDS, GATE_KINDS, WOOD_STAIR_KINDS, fenceId, fenceMaskFor, isFence, isGateOpen, tallBoxes, woodOf, isLeaves, isLog, isCampfire, isTorch, isWaterPlant, isWall, MURETA_KINDS, wallId, wallMaskFor, blockBoxes, blockHeight, blockSpan, type CellBox, chunkKey, chunkOf, columnIndex, blocksLight, isLadder, isMarco, isOccupied, isSolid, isTarget, isWorkbench, localOf, lightLevelOf, modelOf, type ModelKindName, sectionOf, T, T_MAX, unpackIndex, Y_MAX, Y_MIN } from './voxel';
 
 /**
  * Volume do Titã: base gerada (pura) + edições do jogador por chunk (ADR 0039). Fonte de verdade da leitura, da colisão e da edição.
@@ -95,6 +95,28 @@ export class TitanVolume {
   /** Gancho de edição (ADR 0104): a sala do servidor o usa para repassar cada célula mudada aos jogadores. Fora da sala fica nulo. */
   onSet: ((x: number, y: number, z: number, id: number) => void) | null = null;
 
+  // ---- Decaimento das folhas (ADR 0167; só de execução, fora do save; `titan/leaves.ts`) ----
+  /** Folhas geradas a vigiar (chave "x,y,z"). */
+  readonly leafWatch = new Map<string, [number, number, number]>();
+  /** Se as toras já cortadas de um arquivo reaberto já foram lidas. */
+  leafScanned = false;
+  private leafPending: number[] = [];
+  /** Posições (x, y, z achatadas) de toras e folhas retiradas desde a última chamada. */
+  takeLeafPending(): number[] { const p = this.leafPending; this.leafPending = []; return p; }
+  /** Onde uma tora ou folha da base foi retirada por edição (para vigiar as folhas ao reabrir). */
+  leafSeedsFromEdits(): Array<[number, number, number]> {
+    const out: Array<[number, number, number]> = [];
+    for (const [key, cells] of this.edits) {
+      const [cx, cz] = key.split(',').map(Number);
+      for (const [idx, id] of cells) {
+        if (isLog(id) || isLeaves(id)) continue;
+        const u = unpackIndex(idx), x = cx * 16 + u.lx, z = cz * 16 + u.lz, b = this.gen.blockAt(x, u.y, z);
+        if (isLog(b) || isLeaves(b)) out.push([x, u.y, z]);
+      }
+    }
+    return out;
+  }
+
   /** Grava `id` na célula respeitando a regra de edição. Devolve se algo mudou. */
   set(x: number, y: number, z: number, id: number): boolean {
     if (!this.editable(x, y, z)) return false;
@@ -115,6 +137,7 @@ export class TitanVolume {
       e.set(idx, id);
     }
     this.dirty.set(key, ++this.chunkRev);
+    if (((isLog(current) && !isLog(id)) || (isLeaves(current) && !isLeaves(id) && !isLog(id))) && this.leafPending.length < 6000) this.leafPending.push(x, y, z); // tora ou folha saiu: as folhas ao redor podem perder o apoio (ADR 0167)
     this.markSections(x, y, z);
     this.updateLight(x, y, z, current, id);
     this.onSet?.(x, y, z, id);

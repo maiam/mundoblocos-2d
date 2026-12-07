@@ -245,6 +245,7 @@
 | **Arte de 32 px quando houver (28/11/2026):** 32 px quando existe, 16 px como alternativa padrão; atlas de terreno a 32 px; pacote `Assets32px` do Drive importado | ADR 0143 |
 | **Plantas ao vivo na sala (06/12/2026, ADR 0161):** mensagem `crops` (protocolo 12) leva as plantas da sala a todos quando mudam; pré-requisito do Bento plantando. |
 | **Zoom da vista isométrica (07/12/2026, ADR 0164):** passos inteiros 1–4×, botões −/+ e teclas +/−; mira e renderer usam o mesmo zoom. |
+| **Folhas decaem, enxada (07/12/2026, ADR 0167):** só as geradas, 6 blocos por folhas, random tick de 68 s; sem bit de persistência. |
 | **Auditoria da Wiki (07/12/2026, ADR 0166):** física, alcance 4,5, degrau de pedra 6 → 4; #13/#17/#27 mantidas. |
 | **Atlas só do Titã fora do Orvalis (07/12/2026, ADR 0165):** `onlyTita` troca cama/escada/baú/braseiro por pixel vazio no Orvalis; início ~1,5 MB. |
 | **Modelos só do Titã fora do início (06/12/2026, ADR 0163):** `titanModelos.ts` por import dinâmico só no Titã; início do Orvalis ~1,9 MB. |

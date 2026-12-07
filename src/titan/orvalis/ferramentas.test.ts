@@ -55,7 +55,8 @@ describe('ferramentas do Orvalis (ADR 0112)', () => {
     expect(blockToolOf(T.STONE)).toBe('pick'); expect(blockToolOf(T.STONE_SLAB)).toBe('pick'); expect(blockToolOf(T.STONE_WALL)).toBe('pick'); expect(blockToolOf(T.BRICK_BLOCK)).toBe('pick');
     expect(blockToolOf(T.LOG_OAK)).toBe('axe'); expect(blockToolOf(T.PLANKS_BIRCH)).toBe('axe'); expect(blockToolOf(T.CARPENTRY_90)).toBe('axe');
     expect(blockToolOf(T.DIRT)).toBe('shovel'); expect(blockToolOf(T.GRASS)).toBe('shovel'); expect(blockToolOf(T.PATH)).toBe('shovel'); expect(blockToolOf(T.SAND)).toBe('shovel');
-    expect(blockToolOf(T.LEAVES_OAK)).toBeNull(); expect(blockToolOf(T.LANTERN)).toBeNull();
+    expect(blockToolOf(T.LEAVES_OAK)).toBe('hoe'); // folhas: enxada (ADR 0167)
+    expect(blockToolOf(T.LANTERN)).toBeNull();
     const ms = (item: number, block: number) => breakTotalMs('block', block, toolAdvantage(item, block));
     expect(ms(Item.PICARETA_PEDRA, T.STONE)).toBe(HOLD_MS + 600); // Wiki: pedra com picareta de pedra 0,6 s
     expect(ms(Item.PICARETA_MADEIRA, T.STONE)).toBe(HOLD_MS + 1150); // Wiki: 1,15 s
@@ -63,6 +64,7 @@ describe('ferramentas do Orvalis (ADR 0112)', () => {
     expect(ms(Item.MACHADO_PEDRA, T.LOG_OAK)).toBe(HOLD_MS + 750); expect(ms(Item.PA_PEDRA, T.DIRT)).toBe(HOLD_MS + 200); // Wiki: madeira dura 0,75 s com machado de pedra, terra 0,2 s com pá de pedra
     expect(ms(Item.PA_PEDRA, T.STONE)).toBe(HOLD_MS + 7500); expect(ms(Item.MACHADO_PEDRA, T.DIRT)).toBe(HOLD_MS + 750); expect(ms(Item.PICARETA_PEDRA, T.LOG_OAK)).toBe(HOLD_MS + 3000); // ferramenta errada: tempo da mão
     expect(ms(Item.PICARETA_PEDRA, T.LEAVES_OAK)).toBe(HOLD_MS + 300);
+    expect(ms(Item.ENXADA_MADEIRA, T.LEAVES_OAK)).toBe(HOLD_MS + 150); expect(ms(Item.ENXADA_PEDRA, T.LEAVES_OAK)).toBe(HOLD_MS + 100); // Wiki: folhas 0,15 s e 0,1 s com a enxada (ADR 0167)
     expect(toolAdvantage(null, T.STONE)).toBeNull(); expect(toolAdvantage(Item.NOZ, T.STONE)).toBeNull();
     // a picareta de cobre do Titã agora vale o nível dela (antes toda picareta valia o nível de rocha)
     expect(toolAdvantage(Item.COPPER_PICK, T.DARK_ROCK)).toBe('copper'); expect(breakTotalMs('block', T.VEIN_COPPER, toolAdvantage(Item.COPPER_PICK, T.VEIN_COPPER))).toBe(HOLD_MS + 900);
