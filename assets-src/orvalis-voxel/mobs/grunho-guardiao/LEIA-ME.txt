@@ -1,8 +1,0 @@
-Grunho Casca-Rachada — teste voxel de Orvalis
-
-Importe um OBJ mantendo o MTL e o atlas PNG na mesma pasta.
-Os três modelos usam o mesmo atlas 256 × 512. Cada face tem 24 × 24 texels e margem extrudada de 4 px. Use filtragem nearest para manter o pixel art.
-Alturas dos corpos base: Aventureiro 26, Chibi 22, Guardião 25 voxels. Orelhas e mecha são volumes extras.
-Eixo vertical dos OBJ: Y. Frente: +Z. Modelos estáticos, sem rig.
-Referência: imagem mestre frontal do Grunho Casca-Rachada, Banco de Personagens.
-https://drive.google.com/file/d/1b7psE2NL4IhueqAVf5238ShDqRB1s3AI/view
