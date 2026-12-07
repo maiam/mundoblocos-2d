@@ -169,6 +169,7 @@ export class TitanRenderer {
   private clock = 0;
   // ---- Vista isométrica 2:1 (ADR 0106) ----
   private mode: 'fp' | 'iso' = 'fp';
+  private isoZoom = 1; // ADR 0164
   private readonly isoCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, ISO_DISTANCE * 2 + 400);
   /** Texturas de cada vista: 16 px na primeira pessoa, 8 px na isométrica (o `material.map` troca; são objetos separados porque o tamanho da imagem muda). */
   private atlasTex!: THREE.Texture;
@@ -987,6 +988,8 @@ export class TitanRenderer {
 
   // ---- Vista isométrica 2:1 (ADR 0106) ----
   get viewMode(): 'fp' | 'iso' { return this.mode; }
+  /** Zoom da vista isométrica (1, 2, 3 ou 4; `ISO_ZOOMS`): blocos ampliados em escala inteira. */
+  setIsoZoom(z: number): void { this.isoZoom = z; }
   private isoHalf = [0, 0];
   /** Troca a vista: na isométrica o buffer tem 1 pixel por pixel CSS e a tela o amplia **sem suavização** (blocos de 8 × 8 px de textura), o atlas e a água passam a ser os de 8 px e somem céu, sol, névoa e mão. */
   setViewMode(mode: 'fp' | 'iso'): void {
@@ -1007,7 +1010,7 @@ export class TitanRenderer {
   }
 
   private placeIsoCamera(eye: { x: number; y: number; z: number }, yaw: number): void {
-    const cam = isoCamera([eye.x, eye.y - EYE_HEIGHT + 0.9, eye.z], yaw, this.bufW, this.bufH), c = this.isoCam;
+    const cam = isoCamera([eye.x, eye.y - EYE_HEIGHT + 0.9, eye.z], yaw, this.bufW, this.bufH, true, this.isoZoom), c = this.isoCam;
     if (this.isoHalf[0] !== cam.halfW || this.isoHalf[1] !== cam.halfH) {
       this.isoHalf = [cam.halfW, cam.halfH];
       c.left = -cam.halfW; c.right = cam.halfW; c.top = cam.halfH; c.bottom = -cam.halfH; c.updateProjectionMatrix();
