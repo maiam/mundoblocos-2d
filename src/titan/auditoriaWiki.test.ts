@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BLOCK_REACH } from './aim';
 import { RECIPES } from './recipes';
 import { Item } from './items';
+import { attackCooldownOf, damageOf, FIST_COOLDOWN_S } from './combat';
 import { CLIMB_SLIDE, CLIMB_UP, SWIM_FACTOR, SWIM_SPRINT_FACTOR } from './physics';
 import { CROP_TICK_MEAN_S, growChance, growthPoints } from './crops';
 
@@ -28,5 +29,12 @@ describe('regras da Wiki (ADR 0166)', () => {
     expect(4.317 * SWIM_FACTOR).toBeCloseTo(2.2, 2);
     expect(4.317 * SWIM_SPRINT_FACTOR).toBeCloseTo(3.885, 2); // 0,9 da caminhada (a Wiki: 3,918 ≈ 0,9075)
     expect(CLIMB_UP).toBe(2.35); expect(CLIMB_SLIDE).toBe(3);
+  });
+
+  it('combate (ADR 0170): pausa por ferramenta e dano da Wiki', () => {
+    expect(attackCooldownOf(null)).toBe(FIST_COOLDOWN_S); expect(FIST_COOLDOWN_S).toBe(0.25);
+    expect(attackCooldownOf(Item.ESPADA_PEDRA)).toBe(0.6); expect(attackCooldownOf(Item.MACHADO_MADEIRA)).toBe(1.25);
+    expect(attackCooldownOf(Item.PICARETA_PEDRA)).toBe(0.8); expect(attackCooldownOf(Item.ENXADA_PEDRA)).toBe(0.5);
+    expect([Item.ESPADA_MADEIRA, Item.ESPADA_PEDRA, Item.MACHADO_MADEIRA, Item.MACHADO_PEDRA, Item.PICARETA_MADEIRA, Item.PICARETA_PEDRA].map(damageOf)).toEqual([4, 5, 7, 9, 2, 3]);
   });
 });

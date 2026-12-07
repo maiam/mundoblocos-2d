@@ -1,5 +1,5 @@
 import { creatureSpecs, hurtFarejador, KINDS, newFromSpec, type Farejador, type Kind } from './creature';
-import { Item, ITEM_NAMES } from './items';
+import { Item, ITEM_NAMES, toolOf } from './items';
 import type { TitanSession } from './session';
 import { restDrop, wearHeldTool } from './actions';
 import { FAUNA_KINDS, faunaLoot, hurtFauna } from './fauna';
@@ -12,10 +12,23 @@ import { grunhoAlive, grunhoDrops, hurtGrunho } from './grunho';
  */
 export const ATTACK_REACH = 3;
 export const ATTACK_COOLDOWN_S = 0.6;
+/** Pausa entre golpes por ferramenta (Wiki, ADR 0170: 20 ÷ velocidade de ataque ticks): punho 0,25 s; espada e adaga 0,6 s; picareta 0,8 s; pá 1 s; enxada 1 s de madeira e 0,5 s de pedra; machado 1,25 s. */
+export function attackCooldownOf(item: number | undefined | null): number {
+  const t = toolOf(item);
+  if (!t) return FIST_COOLDOWN_S;
+  switch (t.kind) {
+    case 'axe': return 1.25;
+    case 'pick': return 0.8;
+    case 'shovel': return 1;
+    case 'hoe': return t.tier === 'wood' ? 1 : 0.5;
+    default: return ATTACK_COOLDOWN_S; // espada, adaga e clava
+  }
+}
+export const FIST_COOLDOWN_S = 0.25;
 /** Dano por golpe (pontos de vida do animal) por item na mão; sem arma = punho. */
 export const FIST_DAMAGE = 1;
 export const WEAPON_DAMAGE: Readonly<Record<number, number>> = { [Item.STONE_DAGGER]: 4, [Item.COPPER_DAGGER]: 6, [Item.STONE_PICK]: 2, [Item.COPPER_PICK]: 3,
-  [Item.PICARETA_MADEIRA]: 1, [Item.PICARETA_PEDRA]: 2, [Item.MACHADO_MADEIRA]: 2, [Item.MACHADO_PEDRA]: 3, [Item.PA_MADEIRA]: 1, [Item.PA_PEDRA]: 2, [Item.ENXADA_MADEIRA]: 1, [Item.ENXADA_PEDRA]: 1,
+  [Item.PICARETA_MADEIRA]: 2, [Item.PICARETA_PEDRA]: 3, [Item.MACHADO_MADEIRA]: 7, [Item.MACHADO_PEDRA]: 9, [Item.PA_MADEIRA]: 2.5, [Item.PA_PEDRA]: 3.5, [Item.ENXADA_MADEIRA]: 1, [Item.ENXADA_PEDRA]: 1, // Wiki (ADR 0170)
   [Item.ESPADA_MADEIRA]: 4, [Item.ESPADA_PEDRA]: 5, [Item.CLAVA_MADEIRA]: 5 }; // Orvalis (ADR 0112); espadas: dano da Java (ADR 0145, Fandom; a Wiki oficial não abriu na consulta)
 export const damageOf = (item: number | undefined | null): number => (item ? WEAPON_DAMAGE[item] ?? FIST_DAMAGE : FIST_DAMAGE);
 /** O que cada tamanho solta ao ser abatido: porções de carne crua e placas de carapaça. */

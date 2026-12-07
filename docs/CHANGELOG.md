@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.264.0 — Auditoria da Wiki: combate, morte e animais (07/12/2026)
+- **ADR 0170 (#24, #25, #26).** Pausa entre golpes por ferramenta (punho 0,25 s, espada 0,6 s, picareta 0,8 s, pá 1 s, enxada 0,5–1 s, machado 1,25 s) e dano da Wiki (machado 7/9, picareta 2/3, pá 2,5/3,5), no jogo e na sala. Morte, cama e sono conferidos e mantidos. Sem mudança de save, rede ou protocolo.
+
 ## Orvalis v0.263.0 — Auditoria da Wiki: água, escada e formas (07/12/2026)
 - **ADR 0169 (#14, #19).** Nadar a 2,2 m/s (era 2,58) e correr nadando a 0,9 da caminhada (3,9 m/s); escada sobe a 2,35 m/s e desce a 3 m/s (era 1,2). Porta, cerca, portão, alçapão e cama conferidos. Sem mudança de save, rede ou protocolo. Dívida: fluxo de água e fonte infinita.
 

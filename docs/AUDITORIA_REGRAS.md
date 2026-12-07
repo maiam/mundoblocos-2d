@@ -31,9 +31,9 @@ Estados: **pendente** (nunca auditada) · **proposta enviada** (aguardando respo
 | 21 | Fabricação | Braseiro (Titã) e **Fornalha do Orvalis**: fundição, combustível e tempo; carvão vegetal | `titan/furnace.ts` | implementada (ADR 0120, v0.187.0) |
 | 22 | Cultivo | Junco, Noz de Duna e horta: crescimento, fertilidade, umidade, colheita | `titan/crops.ts`, `titan/soil.ts`, `titan/nuts.ts` | **auditada** (ADR 0168: conforme; dívida: terra seca sem planta e pisoteio) |
 | 23 | Sobrevivência | Vida, fome, saturação, ar, regeneração e inanição | `titan/vitals.ts` | implementada (ADR 0130, v0.199.0) |
-| 24 | Sobrevivência | Morte, itens da morte, renascer, cama e sono | `titan/actions.ts` (`dieAndRespawn`, `useBed`), `titan/sleep.ts` | pendente |
-| 25 | Combate e fauna | Dano, alcance, intervalo, espólio e volta dos animais (Farejador) | `titan/combat.ts`, `titan/creature.ts` | pendente |
-| 26 | Combate e fauna | Onde nascem os animais e quantos (`creatureSpecs`) | `titan/generator.ts`, `titan/biomes.ts` | pendente |
+| 24 | Sobrevivência | Morte, itens da morte, renascer, cama e sono | `titan/actions.ts` (`dieAndRespawn`, `useBed`), `titan/sleep.ts` | **auditada** (ADR 0170: conforme; pilha da morte sem prazo é adaptação do dono) |
+| 25 | Combate e fauna | Dano, alcance, intervalo, espólio e volta dos animais (Farejador) | `titan/combat.ts`, `titan/creature.ts` | **implementada** (ADR 0170: pausa e dano por ferramenta; sem carga/crítico) |
+| 26 | Combate e fauna | Onde nascem os animais e quantos (`creatureSpecs`) | `titan/generator.ts`, `titan/biomes.ts` | **auditada** (ADR 0170: Farejador sem equivalente; fauna já auditada) |
 | 27 | Itens | Pilhas (64), hotbar 9 + bolsa 27, mover e dividir | `titan/inventory.ts`, `titan/items.ts` | **auditada** (ADR 0166: conforme, exceto bote e cama do Orvalis que empilham 64 — dívida, exige migração) |
 | 28 | Interface de jogo | Gesto (toque curto coloca, segurar quebra), mira, alcance, vista isométrica | `titan/gesture.ts`, `titan/aim.ts`, `titan/iso.ts` | pendente |
 | 29 | Multiplayer | Salas cooperativas: autoridade do servidor, limites, ação confirmada (`applied`) | `net/titan/` | pendente |
@@ -95,3 +95,4 @@ _(cada auditoria entra aqui com a data, a decisão e a ADR ou item do CHANGELOG 
 - **Folhas das árvores (decaimento e ferramenta)** — 07/12/2026: Wiki ("Leaves") → análise apresentada, o dono aprovou decaimento e enxada → v0.261.0 ([ADR 0167](adr/0167-decaimento-das-folhas-e-enxada.md)). Pendentes: drops do decaimento, tesoura, persistência por bloco.
 - **Auditoria da Wiki: random ticks e cultivo** — 07/12/2026: Wiki ("Tick", "Tutorial:Crop farming", "Farmland") → random tick de 30 s para 68,3 s; chance, pontos, luz e hidratação conferidos → v0.262.0 ([ADR 0168](adr/0168-auditoria-random-ticks-e-cultivo.md)).
 - **Auditoria da Wiki: água, escada e formas** — 07/12/2026: Wiki ("Water", "Swimming", "Ladder", portas, cercas, alçapões) → nado 2,2 m/s, correr nadando 0,9, escada 2,35/3; formas conferidas → v0.263.0 ([ADR 0169](adr/0169-auditoria-agua-escada-formas.md)).
+- **Auditoria da Wiki: combate, morte e animais** — 07/12/2026: Wiki ("Damage", "Melee attack", "Zombie", "Death", "Bed") → pausa e dano por ferramenta; morte, cama e sono conferidos → v0.264.0 ([ADR 0170](adr/0170-auditoria-combate-morte-animais.md)).
