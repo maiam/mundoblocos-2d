@@ -19,7 +19,7 @@ import { blockedReason, CRAFT_MESSAGES, craft, GROUP_NAMES, previewCells, RECIPE
 import { breakTotalMs, DRAG_TOLERANCE_PX, toolAdvantage } from './breaking';
 import { gameAudio, HIT_INTERVAL_MS } from './gameAudio';
 import { FootstepClock, surfaceOf } from './sounds';
-import { rayThrough } from './aim';
+import { BLOCK_REACH, rayThrough } from './aim';
 import { isoCamera, isoQuarterOf, isoRay, isoYawOf, ISO_RAY_MAX, ISO_REACH, ISO_ZOOMS, stepIsoYaw } from './iso';
 import { type GestureTarget, InteractionGesture } from './gesture';
 import { BENCH_OUT, BENCH_SLOTS, BENCH_START, HOTBAR, SLOTS } from './inventory';
@@ -467,7 +467,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   }
 
   // ---- Mesa de Trabalho: mirar → Usar (botão ou F) → mesma tela, com a estação ativa; sair do alcance ou perder a mesa encerra ----
-  const USE_REACH = 5;
+  const USE_REACH = BLOCK_REACH;
   const useBtn = el('button', 'titan-btn titan-use', ui, coarse0() ? 'Usar' : 'Usar [F]');
   useBtn.type = 'button';
   useBtn.hidden = true;
@@ -919,7 +919,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   function computeAim(): void {
     const act = playing && !bagOpen, b = session.body, eye = { x: b.x, y: b.y + EYE_HEIGHT, z: b.z };
     // isométrica (ADR 0106): o raio é paralelo ao olhar da câmera e passa pelo ponto do mouse ou do dedo; começa perto do plano do jogador e só vale a até `ISO_REACH` dos olhos dele
-    let o = eye, reach = 6, creatureReach = ATTACK_REACH;
+    let o = eye, reach = BLOCK_REACH, creatureReach = ATTACK_REACH;
     let ray: [number, number, number] | null;
     if (!act) ray = null;
     else if (iso) {

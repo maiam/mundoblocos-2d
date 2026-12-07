@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.260.0 — Auditoria da Wiki: física, alcance, receitas (07/12/2026)
+- **ADR 0166 (ADR 0116, escolha delegada pelo dono).** **#12 Física:** caminhada 4,317 m/s, gravidade 32 m/s², pulo 1,2522 bloco (velocidade terminal segue em 20 m/s). **#15 Alcance:** colocar, quebrar e usar a 4,5 blocos na 1ª pessoa (`BLOCK_REACH`; antes 6 e 5); isométrica segue com 6. **#20 Receitas:** Degrau de Pedra pede 6 Pedra Lisa (era 3), como a Wiki. **#13, #17, #27** auditadas e mantidas (dívida: bote e cama do Orvalis empilham 64, Wiki 1). Sem mudança de save, rede ou protocolo.
+
 ## Orvalis v0.259.0 — Topo e fundo da Tora de carvalho (07/12/2026)
 - **Arte do dono (16 × 16) só para o topo e o fundo** (os dois usam o tile `orvalis/tora-carvalho-topo`); as laterais seguem com a arte da v0.258.0. Pacote Krita: `orvalis_tora_carvalho_topo_v2_16x16.png` apontada em `krita-pixelart-16px/tiles.json`. Atlas e ícone do item 46 regenerados (só a célula 46 mudou; máscaras dos outros itens mantidas). Sem mudança de regra, save, rede ou protocolo.
 

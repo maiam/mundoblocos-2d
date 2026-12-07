@@ -7,10 +7,12 @@ import { blockBoxes, isBed, isBrazier, isCampfire, isTorch, isSlab, isSlabBottom
 export const BODY_HALF = 0.3;
 export const BODY_HEIGHT = 1.8;
 export const EYE_HEIGHT = 1.62;
-const GRAVITY = 28;
-/** Salta 1 bloco (e um pouco mais): v = √(2 g h) com h = 1,25 m. */
-const JUMP_SPEED = Math.sqrt(2 * GRAVITY * 1.25);
-const WALK_SPEED = 4.3;
+/** Gravidade da Wiki (ADR 0166): 0,08 bloco/tick² = 32 m/s². */
+const GRAVITY = 32;
+/** Pulo da Wiki: 1,2522 bloco de altura; v = √(2 g h). */
+const JUMP_SPEED = Math.sqrt(2 * GRAVITY * 1.2522);
+/** Caminhada da Wiki: 4,317 m/s (a corrida, ×1,3, dá os 5,612 m/s dela). */
+const WALK_SPEED = 4.317;
 /** Fator da corrida sobre a caminhada (ADR 0076). */
 export const SPRINT_FACTOR = 1.3;
 /** Correr nadando (ADR 0132): na água, com `sprint` e o olhar (`pitch`), o corpo segue a direção do olhar a esta fração da caminhada (adaptação: a Wiki não traz o valor confirmado). */

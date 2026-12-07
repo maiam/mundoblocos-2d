@@ -96,9 +96,9 @@ describe('degrau de pedra (ADR 0109)', () => {
     expect(isItem(Item.DEGRAU_PEDRA) && !isItem(86)).toBe(true);
   });
 
-  it('receita: 3 Pedra Lisa → 4 Degraus (na mesa, só no Orvalis); colocar gira para o jogador e quebrar devolve 1', async () => {
+  it('receita: 6 Pedra Lisa → 4 Degraus (na mesa, só no Orvalis); colocar gira para o jogador e quebrar devolve 1', async () => {
     const s = await open();
-    s.inventory.add(Item.PEDRA_LISA, 3);
+    s.inventory.add(Item.PEDRA_LISA, 6);
     expect(craft(s.inventory, recipeById('degrau-pedra')!, null)).toEqual({ ok: false, reason: 'station' });
     expect(craft(s.inventory, recipeById('degrau-pedra')!, 'workbench').ok).toBe(true);
     expect(s.inventory.total(Item.DEGRAU_PEDRA)).toBe(4); expect(s.inventory.total(Item.PEDRA_LISA)).toBe(0);

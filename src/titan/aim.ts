@@ -2,6 +2,8 @@ import { lookVector } from './physics';
 
 /** Campo de visão vertical da câmera do Titã (graus); o renderer usa o mesmo valor. */
 export const FOV_DEG = 75;
+/** Alcance de colocar, quebrar e usar na 1ª pessoa: 4,5 blocos, como a Wiki no modo sobrevivência (ADR 0166). A isométrica tem o seu (`ISO_REACH`). */
+export const BLOCK_REACH = 4.5;
 /** Quanto a corrida abre o campo de visão (graus; ADR 0076). */
 export const SPRINT_FOV_DEG = 6;
 

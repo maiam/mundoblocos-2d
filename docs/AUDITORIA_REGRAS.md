@@ -19,22 +19,22 @@ Estados: **pendente** (nunca auditada) · **proposta enviada** (aguardando respo
 | 9 | Luz | Luz de bloco (lanterna 15, braseiro 13), propagação e bloqueio | `titan/light.ts`, `titan/voxel.ts` | implementada (ADR 0119, v0.186.0) |
 | 10 | Tempo | Ciclo de dia e noite (20 min), céu e relógio de jogo | `titan/sky.ts` | implementada (ADR 0118, v0.185.0) |
 | 11 | Tempo | Random ticks e passo de simulação (cultivo, braseiro, respawn) | `titan/crops.ts`, `titan/session.ts` | pendente |
-| 12 | Física | Gravidade, pulo, corrida, velocidade e dano de queda | `titan/physics.ts`, `titan/vitals.ts` | pendente |
-| 13 | Física | Colisão por caixa, degrau automático (0,6 m), salto automático, escada | `titan/physics.ts`, `titan/voxel.ts` | pendente |
+| 12 | Física | Gravidade, pulo, corrida, velocidade e dano de queda | `titan/physics.ts`, `titan/vitals.ts` | **implementada** (ADR 0166, v0.260.0: caminhada 4,317, gravidade 32, pulo 1,2522; velocidade terminal mantida em 20 m/s) |
+| 13 | Física | Colisão por caixa, degrau automático (0,6 m), salto automático, escada | `titan/physics.ts`, `titan/voxel.ts` | **auditada, mantida** (ADR 0166: degrau 0,6 m = Wiki) |
 | 14 | Física | Água: flutuar, sair da água, mergulho, balde (sem fluxo) | `titan/physics.ts`, `titan/underwater.ts`, `titan/actions.ts` | **parcial** (ADR 0132, v0.201.0: correr nadando e água animada feitos; fluxo e fonte infinita adiados) |
-| 15 | Blocos e ações | Colocar bloco: alcance, apoio, colisão com o jogador, orientação | `titan/actions.ts`, `titan/aim.ts`, `titan/slabs.ts` | pendente |
+| 15 | Blocos e ações | Colocar bloco: alcance, apoio, colisão com o jogador, orientação | `titan/actions.ts`, `titan/aim.ts`, `titan/slabs.ts` | **implementada** (ADR 0166: alcance 4,5 na 1ª pessoa; isométrica 6 mantida) |
 | 16 | Blocos e ações | Quebra progressiva: tempo por bloco, ferramenta certa, mão nua | `titan/breaking.ts`, `titan/gesture.ts` | implementada (ADR 0117, v0.184.0) |
-| 17 | Blocos e ações | Durabilidade das ferramentas e custo por ação | `titan/wear.ts`, `titan/items.ts` | pendente |
+| 17 | Blocos e ações | Durabilidade das ferramentas e custo por ação | `titan/wear.ts`, `titan/items.ts` | **auditada, mantida** (ADR 0166; machado −1 a confirmar) |
 | 18 | Blocos e ações | Drops de bloco e coleta (itens soltos: gravidade, tempo de coleta, validade) | `titan/drops.ts`, `titan/actions.ts` (`spillBlock`) | implementada (ADR 0131, v0.200.0) |
 | 19 | Blocos e ações | Formas especiais: laje, degrau, mureta, porta, cama, baú, escada, esteira | `titan/voxel.ts`, `titan/slabs.ts`, `titan/actions.ts` | pendente |
-| 20 | Fabricação | Receitas, bancada 3 × 3 e estações | `titan/recipes.ts`, `titan/inventory.ts` | pendente |
+| 20 | Fabricação | Receitas, bancada 3 × 3 e estações | `titan/recipes.ts`, `titan/inventory.ts` | **auditada** (ADR 0166: tudo conforme, exceto Degrau de Pedra 3 → 6 Pedra Lisa, corrigido) |
 | 21 | Fabricação | Braseiro (Titã) e **Fornalha do Orvalis**: fundição, combustível e tempo; carvão vegetal | `titan/furnace.ts` | implementada (ADR 0120, v0.187.0) |
 | 22 | Cultivo | Junco, Noz de Duna e horta: crescimento, fertilidade, umidade, colheita | `titan/crops.ts`, `titan/soil.ts`, `titan/nuts.ts` | pendente |
 | 23 | Sobrevivência | Vida, fome, saturação, ar, regeneração e inanição | `titan/vitals.ts` | implementada (ADR 0130, v0.199.0) |
 | 24 | Sobrevivência | Morte, itens da morte, renascer, cama e sono | `titan/actions.ts` (`dieAndRespawn`, `useBed`), `titan/sleep.ts` | pendente |
 | 25 | Combate e fauna | Dano, alcance, intervalo, espólio e volta dos animais (Farejador) | `titan/combat.ts`, `titan/creature.ts` | pendente |
 | 26 | Combate e fauna | Onde nascem os animais e quantos (`creatureSpecs`) | `titan/generator.ts`, `titan/biomes.ts` | pendente |
-| 27 | Itens | Pilhas (64), hotbar 9 + bolsa 27, mover e dividir | `titan/inventory.ts`, `titan/items.ts` | pendente |
+| 27 | Itens | Pilhas (64), hotbar 9 + bolsa 27, mover e dividir | `titan/inventory.ts`, `titan/items.ts` | **auditada** (ADR 0166: conforme, exceto bote e cama do Orvalis que empilham 64 — dívida, exige migração) |
 | 28 | Interface de jogo | Gesto (toque curto coloca, segurar quebra), mira, alcance, vista isométrica | `titan/gesture.ts`, `titan/aim.ts`, `titan/iso.ts` | pendente |
 | 29 | Multiplayer | Salas cooperativas: autoridade do servidor, limites, ação confirmada (`applied`) | `net/titan/` | pendente |
 | 30 | Salvamento | Persistência do mundo editado, do inventário e do estado (chunks, `header`) | `titan/save.ts`, `titan/session.ts` | pendente |
@@ -91,3 +91,4 @@ _(cada auditoria entra aqui com a data, a decisão e a ADR ou item do CHANGELOG 
 - **#39 Abóbora e melancia** — 27/11/2026: Wiki ("Tutorial:Pumpkin and melon farming", "Melon", "Pumpkin", "Drops") → proposta aprovada nos 4 pontos → implementada na v0.197.0 ([ADR 0128](adr/0128-aboboras-e-melancias-do-orvalis-minecraft-wiki.md)). Pendentes: abóbora esculpida (tesoura), golens, torta de abóbora, as 8 idades da horta antiga.
 - **#40 As 8 idades da horta** — 27/11/2026: Wiki ("Tutorial:Crop farming", "Carrot", "Potato") → proposta aprovada nos 4 pontos → implementada na v0.198.0 ([ADR 0129](adr/0129-oito-idades-da-horta-minecraft-wiki.md)). Pendentes: batata venenosa (sem efeitos), farinha de osso.
 - **#23 Vida, fome, saturação, ar, regeneração e inanição** — 27/11/2026: Wiki ("Hunger", "Healing", "Sprinting", "Health", "Damage") → proposta aprovada nos 5 pontos (exaustão da Wiki, corrida com fome > 6, comer instantâneo, inanição não letal, nos dois mundos) → implementada na v0.199.0 ([ADR 0130](adr/0130-vida-e-fome-minecraft-wiki.md)). Pendentes: comer em 1,6 s (adaptação mantida), regeneração rápida pela fórmula exata da Wiki, dano por levar golpe com invulnerabilidade de 0,5 s (combate, #25).
+- **#12, #13, #15, #17, #20 e #27** — 07/12/2026: o dono delegou a escolha e a aprovação ("faz 5 regras a sua preferência, sem parar"); Wiki (movimento, gravidade, alcance, receitas, durabilidade, pilhas) → alterações em #12, #15 e #20; #13 e #17 mantidas; #27 mantida com dívida → v0.260.0 ([ADR 0166](adr/0166-auditoria-wiki-fisica-alcance-receitas-pilhas.md)).
