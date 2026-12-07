@@ -1,7 +1,7 @@
 import type { TitanVolume } from './volume';
 import { LIGHT_MAX } from './light';
 import { SKY_MAX } from './skylight';
-import { isFull, isGlass, blocksLight, isModelBlock, isWaterPlant, modelOf, isSlab, isSlabBottom, slabPartner, MAT_HEIGHT, SECTION, T, tileFor, tileForFace, type Face, Y_MIN } from './voxel';
+import { isFull, isGlass, isLeaves, blocksLight, isModelBlock, isWaterPlant, modelOf, isSlab, isSlabBottom, slabPartner, MAT_HEIGHT, SECTION, T, tileFor, tileForFace, type Face, Y_MIN } from './voxel';
 
 /**
  * Malha de uma seção 16³ (ADR 0039): só faces expostas, lendo os vizinhos do outro lado das bordas (cópia com margem de 1 bloco), para a
@@ -113,15 +113,15 @@ export function meshSection(vol: TitanVolume, cx: number, sy: number, cz: number
         if (!isGlass(nb) && !blocksLight(nb)) gl.face(x0 + lx, y0 + ly, z0 + lz, fi, tileForFace(id, FACES[fi].f, FACES[fi].n as [number, number, number]), 1, level, 0, 0, undefined, sky);
       } else if (id === T.MAT) {
         // esteira (ADR 0085): fina, 1/16 m. O topo sempre aparece; a base nunca (há piso firme); as laterais só sem cubo inteiro nem outra esteira ao lado.
-        const show = fi === 2 || (fi !== 3 && (!isFull(nb) || isGlass(nb)) && nb !== id);
+        const show = fi === 2 || (fi !== 3 && (!isFull(nb) || isGlass(nb) || isLeaves(nb)) && nb !== id);
         if (show) op.face(x0 + lx, y0 + ly, z0 + lz, fi, tileFor(id, FACES[fi].f), 1, level, 0, 3, undefined, sky);
       } else if (isSlab(id)) {
         // laje inferior: o topo sempre aparece (fica em y + 0,5); a base some sob cubo inteiro ou laje superior; as laterais só sem cubo inteiro nem outra laje inferior ao lado.
         // laje superior: a base sempre aparece (y + 0,5); o topo some sob cubo inteiro ou laje inferior; as laterais só sem cubo inteiro nem outra laje superior ao lado.
         const bottom = isSlabBottom(id);
-        const show = fi === (bottom ? 2 : 3) || (fi === (bottom ? 3 : 2) ? (!isFull(nb) || isGlass(nb)) && nb !== slabPartner(id) : (!isFull(nb) || isGlass(nb)) && nb !== id);
+        const show = fi === (bottom ? 2 : 3) || (fi === (bottom ? 3 : 2) ? (!isFull(nb) || isGlass(nb) || isLeaves(nb)) && nb !== slabPartner(id) : (!isFull(nb) || isGlass(nb) || isLeaves(nb)) && nb !== id);
         if (show) op.face(x0 + lx, y0 + ly, z0 + lz, fi, tileFor(id, FACES[fi].f), 1, level, 0, bottom ? 1 : 2, undefined, sky);
-      } else if (!isFull(nb) || isGlass(nb)) { // o vizinho de vidro deixa a face aparecer (ADR 0150)
+      } else if (!isFull(nb) || isGlass(nb) || isLeaves(nb)) { // o vizinho de vidro deixa a face aparecer (ADR 0150)
         op.face(x0 + lx, y0 + ly, z0 + lz, fi, tileForFace(id, FACES[fi].f, FACES[fi].n as [number, number, number]), TINT[id] ?? 1, level, glowOf(id), 0, undefined, sky); // o depósito de brasa brilha de dia e de noite
       }
     }

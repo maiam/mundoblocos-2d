@@ -197,7 +197,7 @@ export class TitanRenderer {
     tex.needsUpdate = true;
     this.atlasTex = tex;
     if (extra.iso) { this.atlasTexIso = pixelTexture(extra.iso.atlas); this.liquidTexIso = pixelTexture(extra.iso.lake); this.liquidTexIso.repeat.y = 1 / liquidRowsOf(extra.iso.lake); }
-    this.opaqueMat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, fog: true });
+    this.opaqueMat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, fog: true, alphaTest: 0.5 }); // recorte (ADR 0174): as folhas têm 30 % de furos; o resto do terreno é opaco
     patchDayLight(this.opaqueMat, this.ambient, { sky: true, relief: { sun: this.reliefSun, k: this.reliefK } });
     this.glassMat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, fog: true, transparent: true, depthWrite: false });
     patchDayLight(this.glassMat, this.ambient, { sky: true });
