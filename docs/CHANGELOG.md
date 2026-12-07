@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.269.0 — Ícone e interior do baú; luz da mão (07/12/2026)
+- **ADR 0175.** Ícone do baú passa a ser o bloco isométrico; baú aberto/fechando não fica mais vazado (tampo do corpo e face de baixo da tampa, atlas 80 × 16 com tile de interior); **luz dos itens na mão**: o bloco na mão saía a 5 % da luz (faltava o atributo `sky`), agora toda a mão usa `handAmbient` = max(dia, 0,45) + luz de bloco. Sem mudança de ids, save ou protocolo.
+
 ## Orvalis v0.268.0 — Folhas procedurais de 16 px com 30 % de furos (07/12/2026)
 - **ADR 0174.** Folhas do carvalho, da cerejeira e da bétula refeitas: textura procedural de 16 × 16 com ruído alto e 30 % de pixels transparentes (`make-orvalis-folhas.py`). O terreno agora recorta (`alphaTest`) e a malha desenha a face entre folhas (+39 % de quadrados nas copas). Ícones refeitos. Sem mudança de ids, save ou protocolo.
 

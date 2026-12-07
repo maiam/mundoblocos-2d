@@ -50,7 +50,7 @@ const glowOf = (id: number): number => (id === T.EMBER ? EMBER_GLOW : id === T.E
 const TINT: Record<number, number> = { [T.BEDROCK]: 0.55 };
 
 /** Brilho quente somado por nível de luz de lanterna (0–15): sobe mais forte perto da fonte. */
-const warm = (level: number): number => (level > 0 ? Math.pow(level / LIGHT_MAX, 1.3) * 0.7 : 0);
+export const warm = (level: number): number => (level > 0 ? Math.pow(level / LIGHT_MAX, 1.3) * 0.7 : 0);
 
 class Builder {
   pos: number[] = []; uv: number[] = []; col: number[] = []; glow: number[] = []; sky: number[] = []; idx: number[] = [];

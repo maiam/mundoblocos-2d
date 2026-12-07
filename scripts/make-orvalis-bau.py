@@ -1,8 +1,8 @@
 """Baú de Carvalho do Orvalis, versão de duas caixas (ADR 0173): desenha a arte de 16 px e grava o atlas do modelo.
 
 Desenho : corpo = 70 % da altura (11 linhas de 16) e tampa = 30 % (5 linhas), frente e lado de 16 × 16 com a divisão no mesmo lugar; cintas e fecho em carvalho escuro (sem metal).
-Saídas  : assets-src/orvalis-voxel/bau/orvalis_bau_16px_v03.png (64 × 16: tile 0 frente, 1 lado, 2 topo da tampa, 3 fundo; v = 0 no alto)
-          assets-src/titan/arte16/orvalis_bau_carvalho.png (16 × 16: a frente, o ícone do item 181 em `arte16/itens.json`; o atlas de itens a dobra 2×)
+Saídas  : assets-src/orvalis-voxel/bau/orvalis_bau_16px_v03.png (80 × 16: tile 0 frente, 1 lado, 2 topo da tampa, 3 fundo, 4 interior; v = 0 no alto)
+          assets-src/orvalis-voxel/assets32/orvalis_bau_carvalho_icone_32x32_v03.png (o baú isométrico 2:1 de 32 × 32: o ícone do item 181, `arte32/itens.json`)
           src/assets/orvalis-bau.webp (o mesmo atlas, sem perdas)
 Seed fixa: o desenho é sempre o mesmo. Depois: python3 scripts/make-titan-arte32.py e scripts/make-titan-item-masks.py (ícone do item).
 """
@@ -39,7 +39,7 @@ def rect(im,x0,y0,x1,y1,c):
     for y in range(y0,y1):
         for x in range(x0,x1): d[x,y]=c
 H_LID=5; H_BODY=11  # 30% / 70% de 16 px (4,8 / 11,2)
-atlas=Image.new('RGBA',(64,16),(0,0,0,0))
+atlas=Image.new('RGBA',(80,16),(0,0,0,0))
 def tile(i):
     return Image.new('RGBA',(16,16),(0,0,0,255))
 # --- frente: tampa (linhas 0-4) + corpo (5-15)
@@ -75,9 +75,34 @@ b=tile(3); planks(b,0,0,16,16,True,4); frame(b,0,0,16,16)
 for y in range(16):
     for x in range(16): b.putpixel((x,y),tuple(int(v*0.8) for v in b.getpixel((x,y))[:3])+(255,))
 atlas.paste(b,(48,0))
+# --- interior (ADR 0175): o piso do corpo e a face de baixo da tampa, vistos com o baú aberto; tábuas escuras
+n=tile(4); planks(n,0,0,16,16,True,5); frame(n,0,0,16,16)
+for y in range(16):
+    for x in range(16): n.putpixel((x,y),tuple(int(v*0.55) for v in n.getpixel((x,y))[:3])+(255,))
+atlas.paste(n,(64,0))
+
+
+# --- ícone do item 181: o baú isométrico 2:1 de 32 × 32 (luz 100/80/72 %, a mesma dos cubos de `make-orvalis-voxel-arte.py`): topo = tampa, esquerda = frente, direita = lado
+def _shade(im, k):
+    out = im.copy(); px = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b_, a = px[x, y]; px[x, y] = (int(r * k), int(g * k), int(b_ * k), a)
+    return out
+def _face(tl, origin, u_vec, v_vec, size):
+    (ux, uy), (vx, vy) = u_vec, v_vec; det = ux * vy - vx * uy
+    a, b_, c, d = vy / det, -vx / det, -uy / det, ux / det; w, h = tl.size; ox, oy = origin
+    return tl.transform((size, size), Image.AFFINE, (a * w, b_ * w, -(a * ox + b_ * oy) * w, c * h, d * h, -(c * ox + d * oy) * h), Image.NEAREST)
+def cube_icon(top, side, left):
+    k = 4; n_ = 32 * k; t = (16 * k, k // 2); r = (30 * k, 7 * k + k // 2); bb = (16 * k, 14 * k + k // 2); l = (2 * k, 7 * k + k // 2); drop = (0, 17 * k)
+    big = Image.new('RGBA', (n_, n_), (0, 0, 0, 0)); R = lambda im: im.resize((n_, n_), Image.NEAREST)
+    big.alpha_composite(_face(_shade(R(left), 0.80), l, (bb[0] - l[0], bb[1] - l[1]), drop, n_))
+    big.alpha_composite(_face(_shade(R(side), 0.72), bb, (r[0] - bb[0], r[1] - bb[1]), drop, n_))
+    big.alpha_composite(_face(R(top), t, (r[0] - t[0], r[1] - t[1]), (l[0] - t[0], l[1] - t[1]), n_))
+    return big.resize((32, 32), Image.BOX)
 
 D = 'assets-src/orvalis-voxel/bau/'
 atlas.save(D + 'orvalis_bau_16px_v03.png')
-atlas.crop((0, 0, 16, 16)).save('assets-src/titan/arte16/orvalis_bau_carvalho.png')
+cube_icon(atlas.crop((32, 0, 48, 16)), atlas.crop((16, 0, 32, 16)), atlas.crop((0, 0, 16, 16))).save('assets-src/orvalis-voxel/assets32/orvalis_bau_carvalho_icone_32x32_v03.png')
 atlas.save('src/assets/orvalis-bau.webp', 'WEBP', lossless=True, method=6)
 print('src/assets/orvalis-bau.webp', atlas.size)

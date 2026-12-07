@@ -60,6 +60,15 @@ describe('Baú de Carvalho do Orvalis (ADR 0158): bloco e item', () => {
     for (const m of [body, lid]) for (const v of m.uv) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(1); }
   });
 
+  it('baú aberto não fica vazado (ADR 0175): o corpo tem tampo e a tampa tem face de baixo, no tile do interior', () => {
+    const { body, lid } = bauOrvalisModels();
+    const ny = (m: { nrm: number[] }) => m.nrm.filter((_, i) => i % 3 === 1);
+    expect(body.pos.length / 3).toBe(24); expect(lid.pos.length / 3).toBe(24); // 6 faces de 4 vértices cada
+    expect(ny(body).filter((v) => v > 0.5).length).toBe(4); expect(ny(lid).filter((v) => v < -0.5).length).toBe(4); // tampo do corpo e face de baixo da tampa
+    const tileOf = (m: { nrm: number[]; uv: number[] }, sign: number) => { const i = m.nrm.findIndex((_, k) => k % 3 === 1 && Math.sign(m.nrm[k]) === sign && Math.abs(m.nrm[k]) > 0.5); return Math.floor(m.uv[((i - 1) / 3) * 2] * 5); };
+    expect(tileOf(body, 1)).toBe(4); expect(tileOf(lid, -1)).toBe(4); expect(tileOf(lid, 1)).toBe(2); expect(tileOf(body, -1)).toBe(3);
+  });
+
   it('duas caixas do cubo inteiro: corpo 70 % e tampa 30 % (ADR 0173), atlas de 4 tiles de 16', () => {
     expect([ORVALIS_CHEST_WIDTH, ORVALIS_CHEST_HEIGHT, ORVALIS_CHEST_BODY]).toEqual([1, 1, 0.7]);
     const { body, lid } = bauOrvalisModels();

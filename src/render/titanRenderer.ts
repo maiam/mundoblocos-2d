@@ -7,7 +7,7 @@ import { extrudeMask, itemMask } from '../titan/extrude';
 import { heldBlockTiles, heldCategory } from '../titan/heldKinds';
 import { orvalisBoatUrls, titanFarejadorRigUrl, EMPTY_TITA_MODELS, type TitaModels, titanMarcoModel, titanBauModel, titanDegrauPedraModel, titanDegrauMadeiraModels, titanPortaMadeiraModels, orvalisFazendaModelos, orvalisGrunhoModelos, orvalisBentoModelos, orvalisAmeliaModelos, titanDegrauModel, titanCadeiraModel, titanWorkbenchModel, type LanternBatch, type ModelData } from './art/titan';
 import type { Box } from '../titan/lantern';
-import { meshSection, tileUV, type MeshData } from '../titan/mesher';
+import { meshSection, tileUV, warm, type MeshData } from '../titan/mesher';
 import { EYE_HEIGHT } from '../titan/physics';
 import { initialSections } from '../titan/sections';
 import { isoCamera, ISO_DISTANCE, ISO_PITCH } from '../titan/iso';
@@ -87,6 +87,9 @@ export class TitanRenderer {
   private readonly crackTex: THREE.Texture;
   /** Luz do dia compartilhada pelos materiais do terreno (uniform do shader). */
   private readonly ambient = { value: new THREE.Vector3(1, 1, 1) };
+  /** Luz da mão (ADR 0175): a do dia com piso `HAND_MIN_LIGHT` mais a luz de bloco da célula dos olhos; só os materiais da mão a leem. */
+  private readonly handAmbient = { value: new THREE.Vector3(1, 1, 1) };
+  private heldBlockMat: THREE.MeshBasicMaterial | null = null;
   /** Relevo do terreno (ADR 0156): direção do sol (mundo) e força; força 0 = desligado. */
   private readonly reliefSun = { value: new THREE.Vector3(0.6, 0.7, -0.35) };
   private readonly reliefK = { value: 0 };
@@ -907,13 +910,19 @@ export class TitanRenderer {
     this.handScene.add(g);
     this.held.set(key, g);
   }
+  /** Luz da mão: dia (`ambient`) com piso `HAND_MIN_LIGHT` + luz de bloco (lanterna, tocha, braseiro) da célula dos olhos, a mesma curva `warm` da malha (ADR 0175). */
+  private updateHandLight(): void {
+    const p = this.camera.position, w = warm(this.volume.light(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)));
+    const a = this.ambient.value, m = HAND_MIN_LIGHT;
+    this.handAmbient.value.set(Math.max(a.x, m) + w, Math.max(a.y, m) + w * 0.72, Math.max(a.z, m) + w * 0.38);
+  }
   /** Braço direito da mão vazia (4 × 12 × 4 px da skin: 0,25 × 0,75 × 0,25), com a base na origem para girar a partir do ombro. */
   private buildArm(): THREE.Group {
     const geo = new THREE.BoxGeometry(0.25, 0.75, 0.25);
     geo.translate(0, 0.375, 0);
     shadeHeld(geo, (nx, ny, nz) => Math.max(0.55, Math.min(1, 0.75 + 0.2 * ny + 0.1 * nx + 0.1 * nz)));
     const m = new THREE.MeshBasicMaterial({ color: 0xc4966c, vertexColors: true });
-    patchDayLight(m, this.ambient);
+    patchDayLight(m, this.handAmbient);
     const mesh = new THREE.Mesh(geo, m);
     mesh.frustumCulled = false;
     const g = new THREE.Group();
@@ -930,7 +939,9 @@ export class TitanRenderer {
       uv.setXY(f * 4, u0, v1); uv.setXY(f * 4 + 1, u1, v1); uv.setXY(f * 4 + 2, u0, v0); uv.setXY(f * 4 + 3, u1, v0);
     });
     shadeHeld(geo, (nx, ny, nz) => (ny > 0.5 ? 1 : ny < -0.5 ? 0.55 : nx > 0.5 ? 0.86 : nx < -0.5 ? 0.66 : nz > 0.5 ? 0.78 : 0.7));
-    const mesh = new THREE.Mesh(geo, this.opaqueMat);
+    // o terreno (`opaqueMat`) lê o atributo `sky` por vértice, que o bloco da mão não tem: sem ele valia 0 e o bloco saía a 5 % da luz (quase preto, ADR 0175). Material próprio, como o dos outros itens da mão.
+    this.heldBlockMat ??= (() => { const mat = new THREE.MeshBasicMaterial({ map: this.atlasTex, vertexColors: true, alphaTest: 0.5 }); patchDayLight(mat, this.handAmbient); return mat; })();
+    const mesh = new THREE.Mesh(geo, this.heldBlockMat);
     mesh.frustumCulled = false;
     const g = new THREE.Group();
     g.add(mesh);
@@ -952,7 +963,7 @@ export class TitanRenderer {
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setIndex(ex.idx);
     shadeHeld(geo, (nx, ny, nz) => (Math.abs(nz) > 0.5 ? 0.95 : 0.62 + 0.25 * Math.max(0, ny) + 0.1 * nx));
-    this.heldFlatMat ??= (() => { const mat = new THREE.MeshBasicMaterial({ map: this.hotbarTex, vertexColors: true, side: THREE.DoubleSide }); patchDayLight(mat, this.ambient); return mat; })();
+    this.heldFlatMat ??= (() => { const mat = new THREE.MeshBasicMaterial({ map: this.hotbarTex, vertexColors: true, side: THREE.DoubleSide }); patchDayLight(mat, this.handAmbient); return mat; })();
     const mesh = new THREE.Mesh(geo, this.heldFlatMat);
     mesh.frustumCulled = false;
     if (handle) mesh.position.set(0.5, 0.5, 0); // o cabo (canto de baixo à esquerda do sprite) fica na origem: é o pivô do golpe
@@ -1196,6 +1207,7 @@ export class TitanRenderer {
     const hand = this.held.get(this.shownKey);
     for (const g of this.held.values()) if (typeof g !== 'string') g.visible = g === hand;
     if (hand && typeof hand !== 'string' && !iso) { // na isométrica não há mão (o boneco é o jogador)
+      this.updateHandLight();
       this.handAnim.kind = this.heldKinds.get(this.shownKey) ?? 'dagger';
       const hp = this.handAnim.update(dt, this.handMove.speed, this.handMove.grounded, this.handMove.acting);
       hand.position.set(hp.x, hp.y + eq.offset, hp.z); hand.rotation.set(hp.rx, hp.ry, hp.rz);
@@ -1448,6 +1460,8 @@ function toGeometry(d: MeshData): THREE.BufferGeometry {
  * material do Three.js.
  */
 /** Dá à malha o sombreado fixo por vértice (`color`, a partir da normal) e o brilho zero (`glow`) que o `patchDayLight` espera (a luz do dia é um uniform; ADR 0041). */
+/** Piso da luz do dia na mão (0–1): o item de quem anda à noite ou na sombra continua legível; a luz de bloco soma por cima (ADR 0175). */
+export const HAND_MIN_LIGHT = 0.45;
 function shadeHeld(geo: THREE.BufferGeometry, shade: (nx: number, ny: number, nz: number) => number): void {
   const nrm = geo.getAttribute('normal'), n = nrm.count, col = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { const v = shade(nrm.getX(i), nrm.getY(i), nrm.getZ(i)); col.set([v, v, v], i * 3); }
