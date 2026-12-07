@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.256.0 — Nova textura da Pedra bruta (07/12/2026)
+- **Arte do dono (Piskel 16 × 16) para a Pedra do Orvalis** (blocos `orvalis/pedra-topo` e `orvalis/pedra-lateral` e o ícone do item 44). Pelo ADR 0143: fonte de 16 px em `assets-src/orvalis-voxel/extras/orvalis_pedra_bruta_v2_16x16.png`, par de 32 px (dobra por vizinho mais próximo) em `assets32/orvalis_pedra_bruta_v2_32x32.png`, registrado em `assets32/tiles.json`; os arquivos `orvalis_pedra_bruta*` anteriores ficam. Regenerados: atlas de terreno (32/16/8 px), atlas de itens e máscara do item 44. Só a célula 44 do atlas de itens mudou de fato (o restante da diferença era ruído de recodificação em pixels transparentes; as máscaras dos outros itens foram mantidas). Sem mudança de regra, save, rede ou protocolo.
+
 ## Orvalis v0.255.0 — Zoom na vista isométrica (07/12/2026)
 - **ADR 0164.** Botões **−** / **+** (e teclas + / −) aproximam a isométrica em passos inteiros (1×, 2×, 3×, 4×), mantendo a textura nítida; a mira usa o mesmo zoom; o passo fica salvo no aparelho. `isoCamera` ganhou o parâmetro `zoom`. Sem mudança de regra, save, rede nem servidor.
 
