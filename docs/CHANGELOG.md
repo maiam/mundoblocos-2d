@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.258.0 — Nova textura da Tora de carvalho (07/12/2026)
+- **Arte do dono (16 × 16) para a Tora de carvalho** (topo e lateral iguais, como a Pedra) e o ícone do item 46. Entra no pacote Krita de 16 px, que tem precedência no atlas (`assets-src/orvalis-voxel/krita-pixelart-16px/orvalis_tora_carvalho_v2_16x16.png`, apontada em `tiles.json` do pacote); os arquivos `orvalis_tora_carvalho_*` anteriores ficam. Atlas de terreno (32/16/8 px) e de itens regenerados; só a célula 46 mudou de fato e as máscaras dos outros itens foram mantidas. Sem mudança de regra, save, rede ou protocolo.
+
 ## Orvalis v0.257.0 — Tamanho de início: atlas do Titã fora do Orvalis (07/12/2026)
 - **ADR 0165.** Cama, Escada, Baú do Titã e Braseiro (~300 kB de atlas, modelos que só o Titã desenha) não baixam mais no Orvalis (`onlyTita`, pixel vazio no lugar). Imagens de início 503 → 202 kB; início ≈ **1,5 MB**. Sem mudança de regra, save, rede ou protocolo. Repartir o Three.js não reduz o 1º download e ficou só como ideia de cache.
 
