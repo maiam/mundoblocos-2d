@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.270.0 — Limpeza de assets e scripts sem uso (07/12/2026)
+- **ADR 0176.** Removidos 63 arquivos de `assets-src/` sem leitura por script nem uso (13,6 MB: balde GLB, ilustrações de mobs sem `_uv`, variações da fogueira, conceito, máscaras etc.), 6 scripts quebrados e `titan-atlas-16px.webp` (sem uso; `make-titan-atlas32.py` não o gera mais). Pacotes de arte documentados e fontes de materiais ficam. Sem mudança de código do jogo.
+
 ## Orvalis v0.269.0 — Ícone e interior do baú; luz da mão (07/12/2026)
 - **ADR 0175.** Ícone do baú passa a ser o bloco isométrico; baú aberto/fechando não fica mais vazado (tampo do corpo e face de baixo da tampa, atlas 80 × 16 com tile de interior); **luz dos itens na mão**: o bloco na mão saía a 5 % da luz (faltava o atributo `sky`), agora toda a mão usa `handAmbient` = max(dia, 0,45) + luz de bloco. Sem mudança de ids, save ou protocolo.
 

@@ -3,7 +3,7 @@
 O nome do arquivo ficou (`…atlas32`) porque a **arte-fonte** dos tiles do Titã tem 32 px (ADR 0079); o mundo é renderizado a 16 px e a fonte pode ser maior (a do Orvalis tem até 2048 px).
 Entradas : `src/titan/tiles.json` (ordem dos tiles, lida também por `voxel.ts`/`mesher.ts`; `tile`/`pad` do atlas de 16 px e `iso.tile`/`iso.pad` do de 8 px), `assets-src/titan/texturas32/02-Texturas-PNG/<bloco>/<papel>.png`
            (Titã; quadrado, a lateral da laje com a metade da altura) e `assets-src/orvalis-voxel/texturas32/orvalis/<tile>.png` (Orvalis; qualquer tamanho quadrado).
-Saídas   : `src/assets/titan-atlas-32px.webp` (**padrão**), `titan-atlas-16px.webp` (alternativa, sem uso) e `titan-atlas-8px.webp` (isométrica): grade de 8 colunas, tile com borda duplicada (32 px + 4 de cada lado, passo 40; 16 px + 2, passo 20;
+Saídas   : `src/assets/titan-atlas-32px.webp` (**padrão**), `titan-atlas-8px.webp` (isométrica): grade de 8 colunas, tile com borda duplicada (32 px + 4 de cada lado, passo 40; 16 px + 2, passo 20;
            8 px + 1, passo 10: **a mesma proporção**, então os UVs de `titan/mesher.ts` `tileUV` valem para os três), WebP SEM perdas, fundo transparente nas sobras. A fonte é reduzida por média de área (`BOX`; `LANCZOS` se a razão não for inteira) e a de tamanho menor é **ampliada por vizinho mais próximo** (16 → 32). **Arte de 32 px do pacote Assets32px do Drive** (`assets-src/orvalis-voxel/assets32/`, manifesto `tiles.json`: tile → arquivo) vale no lugar da fonte de 16 px do tile.
 As fontes Krita de 16 px mantêm prioridade, salvo a escolha por tile com prefer32 no manifesto de 32 px.
 A lateral da laje (largura × metade) vai na METADE DE CIMA do tile. Repetível. Uso: python3 scripts/make-titan-atlas32.py
@@ -21,7 +21,7 @@ A32 = 'assets-src/orvalis-voxel/assets32/'
 M32 = json.load(open(A32 + 'tiles.json'))['tiles']  # tile do Orvalis -> arte de 32 px (ADR 0143)
 KRITA = 'assets-src/orvalis-voxel/krita-pixelart-16px/'
 KRITA_TILES = json.load(open(KRITA + 'tiles.json'))
-VARIANTS = [('src/assets/titan-atlas-32px.webp', CFG['tile'] * 2, CFG['pad'] * 2), ('src/assets/titan-atlas-16px.webp', CFG['tile'], CFG['pad']), ('src/assets/titan-atlas-8px.webp', CFG['iso']['tile'], CFG['iso']['pad'])]
+VARIANTS = [('src/assets/titan-atlas-32px.webp', CFG['tile'] * 2, CFG['pad'] * 2), ('src/assets/titan-atlas-8px.webp', CFG['iso']['tile'], CFG['iso']['pad'])]
 
 
 def load(name: str) -> Image.Image:
