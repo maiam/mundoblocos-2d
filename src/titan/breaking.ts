@@ -1,5 +1,5 @@
 import { toolOf, type Tier, type ToolKind } from './items';
-import { isCoralBlock, isPickVein, isWall, T } from './voxel';
+import { isCoralBlock, isLeaves, isPickVein, isWall, T } from './voxel';
 
 /**
  * Tempos de quebra e estágios de rachadura do Titã (ADR 0042). Puro. Os tempos são **totais desde a pressão**: os primeiros 200 ms são a espera que
@@ -92,6 +92,7 @@ export function blockToolOf(block: number | undefined): ToolKind | null {
   if (WOOD_CLASS.has(block) || block === T.MELON || block === T.PUMPKIN) return 'axe'; // melancia e abóbora: machado (Wiki, ADR 0128)
   if (isCoralBlock(block)) return 'pick'; // coral: picareta (Wiki, ADR 0136)
   if (SOIL_CLASS.has(block)) return 'shovel';
+  if (isLeaves(block)) return 'hoe'; // folhas: enxada (Wiki, ADR 0167)
   return null;
 }
 /** Nível da ferramenta na mão **se ela é a certa para o bloco** (senão `null`: a mão nua): é o que `breakTotalMs` recebe (ADR 0112; antes recebia só "tem picareta", sempre no nível de rocha). */

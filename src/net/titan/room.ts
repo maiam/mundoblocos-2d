@@ -21,6 +21,7 @@ import { craft, CRAFT_MESSAGES, recipeById, type Station } from '../../titan/rec
 import { Inventory, type InventoryData } from '../../titan/inventory';
 import { EYE_HEIGHT, newBody } from '../../titan/physics';
 import type { ChunkRecord, TitanHeader } from '../../titan/save';
+import { tickLeaves } from '../../titan/leaves';
 import { cropsToData, fresh, generatorFor, headerOf, isRaining, resume, tickCrops, tickFurnaces, tickRegrow, tickWeather, type TitanSession } from '../../titan/session';
 import { advanceDay, canSleep } from '../../titan/sky';
 import { isDead, newVitals, vitalsFromData, vitalsToData, type PlayerVitals, type VitalsData } from '../../titan/vitals';
@@ -378,6 +379,7 @@ export class TitanRoom {
     if (tickFurnaces(w, dt)) this.dirty = true;
     if (tickRegrow(w, dt)) this.dirty = true;
     stepDrops(w, dt);
+    if (tickLeaves(w.volume, dt, this.rand)) this.dirty = true; // folha gerada sem tora ao alcance some também na sala (ADR 0167); a edição segue pelo `onSet`
     if (w.coralWatch.size && stepCoral(w, dt)) this.dirty = true; // o bloco de coral vivo sem água morre também na sala (ADR 0136)
     const n = Math.max(1, this.players.size);
     for (const p of this.players.values()) {

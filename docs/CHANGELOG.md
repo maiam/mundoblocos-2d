@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.261.0 — Decaimento das folhas e enxada (07/12/2026)
+- **ADR 0167.** A folha **gerada** some sozinha quando não há tora a até 6 blocos (só passando por folhas; sorteio médio de 68 s por folha, como o random tick da Wiki); folha posta pelo jogador não decai. Funciona no jogo e na sala (servidor decide, o aparelho espelha). **Enxada** é a ferramenta certa das folhas (0,15 s madeira, 0,1 s pedra). Sem mudança de save, rede ou protocolo. Fica de fora: muda/graveto/maçã (sem itens), tesoura.
+
 ## Orvalis v0.260.0 — Auditoria da Wiki: física, alcance, receitas (07/12/2026)
 - **ADR 0166 (ADR 0116, escolha delegada pelo dono).** **#12 Física:** caminhada 4,317 m/s, gravidade 32 m/s², pulo 1,2522 bloco (velocidade terminal segue em 20 m/s). **#15 Alcance:** colocar, quebrar e usar a 4,5 blocos na 1ª pessoa (`BLOCK_REACH`; antes 6 e 5); isométrica segue com 6. **#20 Receitas:** Degrau de Pedra pede 6 Pedra Lisa (era 3), como a Wiki. **#13, #17, #27** auditadas e mantidas (dívida: bote e cama do Orvalis empilham 64, Wiki 1). Sem mudança de save, rede ou protocolo.
 
