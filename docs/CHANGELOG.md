@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.267.0 — Baú de Carvalho em duas caixas (07/12/2026)
+- **ADR 0173.** O Baú de Carvalho do Orvalis é agora de duas caixas do cubo inteiro (corpo 70 % + tampa 30 %), com textura nova de 16 × 16 px (atlas 64 × 16, cintas e fecho em carvalho escuro). Caixa de colisão e mira = cubo inteiro (antes 14/16). Ícone do item 181 passa à lista de 16 px. Sem mudança de ids, save ou protocolo.
+
 ## Orvalis v0.266.0 — Auditoria da Wiki: chunks, interface, multiplayer e salvamento (07/12/2026)
 - **ADR 0172 (#8, #28, #29, #30).** Auditoria de chunks, interface, multiplayer e salvamento contra a Wiki: conferidos e mantidos como adaptações (toque, mundo pequeno, gerador como fonte); nada muda em código, save ou protocolo.
 

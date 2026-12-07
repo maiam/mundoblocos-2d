@@ -407,7 +407,7 @@ export class TitanRenderer {
     camtex.colorSpace = THREE.SRGBColorSpace; camtex.magFilter = THREE.NearestFilter; camtex.minFilter = THREE.NearestFilter; camtex.generateMipmaps = false; camtex.flipY = false; camtex.needsUpdate = true;
     const camasmat = new THREE.MeshBasicMaterial({ map: camtex, vertexColors: true, fog: true });
     patchDayLight(camasmat, this.ambient, { instGlow: true, instSky: true });
-    const bauotex = new THREE.Texture(extra.bauO ?? atlas); // Baú de Carvalho do Orvalis (ADR 0158): atlas de 64 × 32
+    const bauotex = new THREE.Texture(extra.bauO ?? atlas); // Baú de Carvalho do Orvalis (ADR 0173): atlas de 64 × 16
     bauotex.colorSpace = THREE.SRGBColorSpace; bauotex.magFilter = THREE.NearestFilter; bauotex.minFilter = THREE.NearestFilter; bauotex.generateMipmaps = false; bauotex.flipY = false; bauotex.needsUpdate = true;
     const bauomat = new THREE.MeshBasicMaterial({ map: bauotex, vertexColors: true, fog: true, alphaTest: 0.5 });
     patchDayLight(bauomat, this.ambient, { instGlow: true, instSky: true });
