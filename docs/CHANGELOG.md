@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.262.0 — Auditoria da Wiki: random ticks e cultivo (07/12/2026)
+- **ADR 0168 (#11, #22).** O sorteio de crescimento das plantas passa de 30 s para o random tick da Wiki (**68,3 s** em média). Cultivo conferido: chance, pontos, luz, hidratação e idades já eram os da Wiki (tabela em teste). Dívida: terra seca sem planta voltar a terra e pisoteio. Sem mudança de save, rede ou protocolo.
+
 ## Orvalis v0.261.0 — Decaimento das folhas e enxada (07/12/2026)
 - **ADR 0167.** A folha **gerada** some sozinha quando não há tora a até 6 blocos (só passando por folhas; sorteio médio de 68 s por folha, como o random tick da Wiki); folha posta pelo jogador não decai. Funciona no jogo e na sala (servidor decide, o aparelho espelha). **Enxada** é a ferramenta certa das folhas (0,15 s madeira, 0,1 s pedra). Sem mudança de save, rede ou protocolo. Fica de fora: muda/graveto/maçã (sem itens), tesoura.
 

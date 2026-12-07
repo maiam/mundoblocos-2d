@@ -26,8 +26,8 @@ export const FRUIT_BLOCK: Readonly<Record<string, number>> = { abobora: T.PUMPKI
 /** Onde o fruto nasce: ar sobre terra (grama, terra, terra infértil ou terra arada), como na Wiki. */
 export const fruitGround = (below: number): boolean => below === T.GRASS || below === T.DIRT || below === T.DIRT_INFERTILE || below === T.FARMLAND_DRY || below === T.FARMLAND_WET;
 
-/** Segundos de jogo ativo entre dois sorteios de uma planta, em média. */
-export const CROP_TICK_MEAN_S = 30;
+/** Segundos de jogo ativo entre dois sorteios de uma planta, em média: o random tick da Wiki (randomTickSpeed 3 = 3 / 4096 por tick, 4096 / 3 ticks de 0,05 s ≈ 68,3 s; ADR 0168, era 30 s). */
+export const CROP_TICK_MEAN_S = 4096 / 3 / 20;
 /** Só crescem plantas a até este raio (m) do viajante (as outras ficam paradas, como os animais). */
 export const CROP_SIM_RADIUS = 56;
 /** Luz mínima (0–15) no bloco de cima: céu aberto de dia (`ambient × 15`) ou lanterna. */
