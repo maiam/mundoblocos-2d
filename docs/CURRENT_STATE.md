@@ -27,6 +27,7 @@ Este documento descreve **só o que existe hoje**. O histórico por entrega est�
 - **Auditoria da Wiki: random ticks e cultivo (ADR 0168, v0.262.0):** `CROP_TICK_MEAN_S` = 4096/3/20 ≈ 68,3 s (`crops.ts`); chance e pontos da Wiki.
 - **Auditoria da Wiki: água, escada e formas (ADR 0169, v0.263.0):** `SWIM_FACTOR` (2,2 m/s), `SWIM_SPRINT_FACTOR` 0,9, `CLIMB_UP` 2,35, `CLIMB_SLIDE` 3 em `physics.ts`.
 - **Auditoria da Wiki: combate, morte e animais (ADR 0170, v0.264.0):** `attackCooldownOf` e `WEAPON_DAMAGE` em `combat.ts` (pausa por ferramenta, dano da Wiki).
+- **Auditoria da Wiki: geração do mundo (ADR 0171, v0.265.0):** geração (#1–#7) auditada (ADR 0171): sem mudança de gerador.
 - **Folhas (ADR 0167, v0.261.0):** `titan/leaves.ts` (decaimento das folhas geradas sem tora a 6 blocos; `TitanVolume.leafWatch`/`takeLeafPending`, só de execução); enxada = ferramenta das folhas (`blockToolOf`).
 - **Auditoria da Wiki (ADR 0166, v0.260.0):** caminhada 4,317 m/s, gravidade 32, pulo 1,2522 (`physics.ts`); alcance 4,5 (`BLOCK_REACH` em `aim.ts`; isométrica `ISO_REACH` 6); Degrau de Pedra = 6 Pedra Lisa.
 - **Tora de carvalho com arte nova (v0.258.0, topo v0.259.0):** lateral = `krita-pixelart-16px/orvalis_tora_carvalho_v2_16x16.png`; topo e fundo = `orvalis_tora_carvalho_topo_v2_16x16.png`; item 46 também (o manifesto Krita tem precedência sobre `assets32`; para trocar a arte de um tile que está nele, mude o `tiles.json` do Krita, e apague `texturas32/orvalis/<tile>.png` só se for regenerar do script de tiles).
