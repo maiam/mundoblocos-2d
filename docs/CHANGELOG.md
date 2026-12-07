@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.268.0 — Folhas procedurais de 16 px com 30 % de furos (07/12/2026)
+- **ADR 0174.** Folhas do carvalho, da cerejeira e da bétula refeitas: textura procedural de 16 × 16 com ruído alto e 30 % de pixels transparentes (`make-orvalis-folhas.py`). O terreno agora recorta (`alphaTest`) e a malha desenha a face entre folhas (+39 % de quadrados nas copas). Ícones refeitos. Sem mudança de ids, save ou protocolo.
+
 ## Orvalis v0.267.0 — Baú de Carvalho em duas caixas (07/12/2026)
 - **ADR 0173.** O Baú de Carvalho do Orvalis é agora de duas caixas do cubo inteiro (corpo 70 % + tampa 30 %), com textura nova de 16 × 16 px (atlas 64 × 16, cintas e fecho em carvalho escuro). Caixa de colisão e mira = cubo inteiro (antes 14/16). Ícone do item 181 passa à lista de 16 px. Sem mudança de ids, save ou protocolo.
 

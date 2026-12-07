@@ -41,6 +41,8 @@ Os 94 PNGs estão em `assets-src/orvalis-voxel/catalogo/` (mapa em `catalogo/LEI
 
 **Baú de Carvalho em duas caixas (ADR 0173, v0.267.0):** feito o baú novo. **Pendências:** frente aberta e som do baú; aceite em aparelho (tampa a 16 px, mira no baú de 1 m); se o dono quiser as 14/16 da Wiki, mudar `ORVALIS_CHEST_WIDTH/HEIGHT`.
 
+**Folhas procedurais de 16 px com 30 % de furos (ADR 0174, v0.268.0):** feitas as folhas procedurais. **Pendências:** aceite em aparelho (desempenho das copas, +39 % de quadrados); se pesar, folha-folha só em cima/embaixo ou LOD das folhas distantes.
+
 **Folhas (ADR 0167, v0.261.0):** feito o decaimento e a enxada. **Pendências:** drops do decaimento (muda, graveto, maçã; exigem itens), tesoura (#38), folha posta na posição de uma gerada (hoje decai; bit por célula se o dono quiser), olhar no jogo: cortar uma árvore e ver as folhas sumirem em ~1–2 min.
 
 **Auditoria da Wiki (ADR 0166, v0.260.0):** feitas #12, #15, #20 (e #13, #17, #27 auditadas). **Pendências:** (1) pilha de **1 para bote e cama do Orvalis** (Wiki), exige migrar saves que têm pilhas maiores (`fromData`/`chestFromData`/furnace rejeitam acima do limite e `room()` ficaria negativo); (2) velocidade terminal 78 m/s da Wiki (hoje 20; revisar colisão por passo); (3) confirmar os números na Wiki oficial (nenhuma página foi aberta nesta sessão); (4) jogar com o alcance de 4,5 no celular e dizer se incomoda (a isométrica fica com 6); (5) auditorias seguintes: #11, #14, #19, #22, #24, #25.
