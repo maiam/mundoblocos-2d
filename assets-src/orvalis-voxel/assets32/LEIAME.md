@@ -13,3 +13,5 @@ Importado em 28/11/2026 (ADR 0143). São as **123** artes de 32 px do pacote que
 | Horta (trigo, cenoura, batata, tomate, beterraba) e caules de abóbora e melancia | atlas de 49 quadros de 32 px | `make-orvalis-horta.py` |
 
 **Fora do jogo (por ora):** lã, vidro, terracota, tapetes, barris, baús, estantes de livros, molduras, placas, camas, velas, fogueiras, lampiões, tochas, lâmpadas e ametistas (sem bloco ou item no Orvalis), as pedras derivadas (pedregulho, musgo, tijolo rachado) e a água (o pacote não traz a água animada). Quando um deles virar bloco ou item, o ADR da entrega diz como a arte entra; esta pasta continua sendo a fonte.
+
+**Pedra bruta v2 (v0.256.0):** `orvalis_pedra_bruta_v2_32x32.png` é a arte do dono (Piskel 16 × 16, `extras/orvalis_pedra_bruta_v2_16x16.png`) dobrada por vizinho mais próximo; `pedra-topo` e `pedra-lateral` apontam para ela. Os arquivos `orvalis_pedra_bruta*` anteriores ficam sem uso.
