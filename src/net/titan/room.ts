@@ -1,5 +1,5 @@
 import { dismountBoat, mountBoat, breakOrCollect, chestAt, chestMoveIn, chestTakeOut, collectNearby, dieAndRespawn, eatFromSlot, furnaceMoveIn, furnaceTakeOut, placeFromSlot, useBed, useDoor, type ActionResult } from '../../titan/actions';
-import { ATTACK_REACH, ATTACK_COOLDOWN_S, attackCreature, attackFauna, attackGrunho, tickRespawn } from '../../titan/combat';
+import { ATTACK_REACH, attackCooldownOf, attackCreature, attackFauna, attackGrunho, tickRespawn } from '../../titan/combat';
 import { type Fauna, newFauna, stepFauna, tickBreeding } from '../../titan/fauna';
 import { grunhoAlive, grunhoNearBed, stepGrunho, type Grunho } from '../../titan/grunho';
 import { feedHeld, stepFeed } from '../../titan/goapFeed';
@@ -261,7 +261,7 @@ export class TitanRoom {
     const idx = this.world.creatures.findIndex((c) => c.id === id), f = this.world.creatures[idx], b = p.view.body;
     if (!f) return { ok: false };
     if (Math.hypot(f.body.x - b.x, f.body.y - (b.y + EYE_HEIGHT), f.body.z - b.z) > TITAN_STRIKE_REACH) return { ok: false, msg: 'Longe demais' };
-    if (this.clock - p.struckAt < ATTACK_COOLDOWN_S - 0.05) return { ok: false };
+    if (this.clock - p.struckAt < attackCooldownOf(p.view.inventory.get(p.view.selected)?.item) - 0.05) return { ok: false };
     p.struckAt = this.clock;
     const r = attackCreature(p.view, idx);
     this.sinceCreatures = TITAN_CREATURES_EVERY; // o próximo tick manda a lista nova
@@ -292,7 +292,7 @@ export class TitanRoom {
     const idx = this.world.grunhos.findIndex((e) => e.id === id), g = this.world.grunhos[idx], b = p.view.body;
     if (!g || !grunhoAlive(g)) return { ok: false };
     if (Math.hypot(g.body.x - b.x, g.body.y + 0.7 - (b.y + EYE_HEIGHT), g.body.z - b.z) > TITAN_STRIKE_REACH) return { ok: false, msg: 'Longe demais' };
-    if (this.clock - p.struckAt < ATTACK_COOLDOWN_S - 0.05) return { ok: false };
+    if (this.clock - p.struckAt < attackCooldownOf(p.view.inventory.get(p.view.selected)?.item) - 0.05) return { ok: false };
     p.struckAt = this.clock;
     const r = attackGrunho(p.view, idx, String(p.id));
     this.sinceGrunhos = TITAN_GRUNHO_EVERY; // o próximo tick manda a lista nova
@@ -320,7 +320,7 @@ export class TitanRoom {
     if (!this.world.fauna.some((e) => e.id === id)) return { ok: false };
     const hit = this.faunaNear(p, id);
     if (!hit) return { ok: false, msg: 'Longe demais' };
-    if (this.clock - p.struckAt < ATTACK_COOLDOWN_S - 0.05) return { ok: false };
+    if (this.clock - p.struckAt < attackCooldownOf(p.view.inventory.get(p.view.selected)?.item) - 0.05) return { ok: false };
     p.struckAt = this.clock;
     const r = attackFauna(p.view, hit.idx);
     this.sinceFauna = TITAN_FAUNA_EVERY; // o próximo tick manda a lista nova

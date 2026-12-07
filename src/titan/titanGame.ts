@@ -8,7 +8,7 @@ import { durabilityHue, durabilityRatio, maxDurability } from './wear';
 import { canPlantHeld, canPlantNut, useDoor, chestAt, chestMoveIn, chestTakeOut, useBed, furnaceAt, furnaceMoveIn, furnaceTakeOut, breakOrCollect, collectNearby, dieAndRespawn, eatFromSlot, placeFromSlot } from './actions';
 import { eyesSubmerged } from './underwater';
 import { creatureAim, farejadorPose, KINDS, stepFarejador } from './creature';
-import { ATTACK_COOLDOWN_S, ATTACK_REACH, attackCreature, attackFauna, attackGrunho, tickRespawn } from './combat';
+import { attackCooldownOf, ATTACK_REACH, attackCreature, attackFauna, attackGrunho, tickRespawn } from './combat';
 import { GRUNHO, grunhoAim, grunhoAlive, grunhoPose, stepGrunho } from './grunho';
 import { meetChatter, npcAim, npcPose, stepNpc } from './npc';
 import { npcChatLine, npcGreetLine, npcTalkLine } from './npcSpeech';
@@ -985,7 +985,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   function strike(index: number): boolean {
     const nowMs = performance.now();
     if (nowMs < nextAttackAt) return false;
-    nextAttackAt = nowMs + ATTACK_COOLDOWN_S * 1000;
+    nextAttackAt = nowMs + attackCooldownOf(session.inventory.get(session.selected)?.item) * 1000;
     addExhaustion(vitals, EXHAUSTION.attack); // atacar cansa (Wiki, ADR 0130)
     if (client) { // na sala o golpe vai ao servidor, que confere alcance, pausa e espólio (ADR 0104)
       const id = session.creatures[index]?.id;
@@ -1008,7 +1008,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   function strikeFauna(index: number): boolean {
     const nowMs = performance.now();
     if (nowMs < nextAttackAt) return false;
-    nextAttackAt = nowMs + ATTACK_COOLDOWN_S * 1000;
+    nextAttackAt = nowMs + attackCooldownOf(session.inventory.get(session.selected)?.item) * 1000;
     addExhaustion(vitals, EXHAUSTION.attack);
     if (client) { // na sala o golpe vai ao servidor, que confere alcance, pausa e espólio (ADR 0138)
       const id = session.fauna[index]?.id;
@@ -1031,7 +1031,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   function strikeGrunho(index: number): boolean {
     const nowMs = performance.now();
     if (nowMs < nextAttackAt) return false;
-    nextAttackAt = nowMs + ATTACK_COOLDOWN_S * 1000;
+    nextAttackAt = nowMs + attackCooldownOf(session.inventory.get(session.selected)?.item) * 1000;
     addExhaustion(vitals, EXHAUSTION.attack);
     if (client) {
       const id = session.grunhos[index]?.id;
