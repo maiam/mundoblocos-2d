@@ -72,6 +72,9 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent?:
   return e;
 };
 
+/** Pixel transparente que ocupa o lugar de textura de modelo só do Titã no Orvalis (ADR 0165): o Orvalis não baixa essas imagens. */
+const BLANK_PX = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
 async function loadImage(url: string): Promise<HTMLImageElement> {
   const img = new Image();
   img.src = url;
@@ -139,7 +142,8 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     toast(e instanceof UnsupportedVersionError ? e.message : 'Não foi possível abrir a partida salva.', 60000);
     return;
   }
-  const [atlas, hotbarAtlas, cracksAtlas, lanternAtlas, workbenchAtlas, escadaImg, bauImg, camaImg, braseiroImg, juncoImg, degrauPedraImg, degrauMadeiraImg, cercaMadeiraImg, portaMadeiraImg, muretaPedraImg, hortaImg, portaImg, reedImg, cultivoImg, lakeImg, margemImg, nozImg, farejadorImg, atlas8Img, lake8Img] = await Promise.all([loadImage(titanAtlasUrl), loadImage(titanHotbarUrl), loadImage(titanCracksUrl), loadImage(titanLanternAtlasUrl), loadImage(titanWorkbenchAtlasUrl), loadImage(titanEscadaAtlasUrl), loadImage(titanBauAtlasUrl), loadImage(titanCamaAtlasUrl), loadImage(titanBraseiroAtlasUrl), loadImage(titanJuncoTileUrl), loadImage(titanDegrauPedraUrl), loadImage(titanDegrauMadeiraUrl), loadImage(titanCercaMadeiraUrl), loadImage(titanPortaMadeiraUrl), loadImage(titanMuretaPedraUrl), loadImage(orvalisHortaUrl), loadImage(titanPortaUrl), loadImage(titanReedUrl), loadImage(titanCultivoUrl), loadImage(orvalis ? orvalisWaterUrl : titanLakeUrl), loadImage(titanMargemAtlasUrl), loadImage(titanNozAtlasUrl), loadImage(titanFarejadorAtlasUrl), loadImage(titanAtlas8Url), loadImage(orvalis ? orvalisWater8Url : titanLake8Url)]);
+  const onlyTita = (u: string): string => (orvalis ? BLANK_PX : u);
+  const [atlas, hotbarAtlas, cracksAtlas, lanternAtlas, workbenchAtlas, escadaImg, bauImg, camaImg, braseiroImg, juncoImg, degrauPedraImg, degrauMadeiraImg, cercaMadeiraImg, portaMadeiraImg, muretaPedraImg, hortaImg, portaImg, reedImg, cultivoImg, lakeImg, margemImg, nozImg, farejadorImg, atlas8Img, lake8Img] = await Promise.all([loadImage(titanAtlasUrl), loadImage(titanHotbarUrl), loadImage(titanCracksUrl), loadImage(titanLanternAtlasUrl), loadImage(titanWorkbenchAtlasUrl), loadImage(onlyTita(titanEscadaAtlasUrl)), loadImage(onlyTita(titanBauAtlasUrl)), loadImage(onlyTita(titanCamaAtlasUrl)), loadImage(onlyTita(titanBraseiroAtlasUrl)), loadImage(titanJuncoTileUrl), loadImage(titanDegrauPedraUrl), loadImage(titanDegrauMadeiraUrl), loadImage(titanCercaMadeiraUrl), loadImage(titanPortaMadeiraUrl), loadImage(titanMuretaPedraUrl), loadImage(orvalisHortaUrl), loadImage(titanPortaUrl), loadImage(titanReedUrl), loadImage(titanCultivoUrl), loadImage(orvalis ? orvalisWaterUrl : titanLakeUrl), loadImage(titanMargemAtlasUrl), loadImage(titanNozAtlasUrl), loadImage(titanFarejadorAtlasUrl), loadImage(titanAtlas8Url), loadImage(orvalis ? orvalisWater8Url : titanLake8Url)]);
   const vol = session.volume;
   const inv = session.inventory;
   const spots = scene ? buildLanternScene(session, Math.max(1, Math.min(64, Number(q.get('n')) || 12))) : [];

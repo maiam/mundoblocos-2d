@@ -11,7 +11,7 @@ Este documento descreve **só o que existe hoje**. O histórico por entrega est�
 | `TITAN_PROTOCOL_VERSION` (salas do Titã) | ver `src/net/titan/protocol.ts` | `src/net/titan/protocol.ts` |
 | `TITAN_SAVE_VERSION` (salvamento local do voxel) | ver `src/titan/save.ts` | `src/titan/save.ts` |
 | Testes | Vitest e verificação automática no GitHub Actions | `npm test` |
-| Orçamento de início (ADR 0013) | ~1,9 MB no Orvalis (meta 3 MB; **dentro**, ADR 0163; JS 1,29 MB, 356 kB com gzip; o Titã baixa mais ~2 MB de modelos ao abrir) | `npm run build` (`dist/assets`) |
+| Orçamento de início (ADR 0013) | ~1,5 MB no Orvalis (meta 3 MB; **dentro**, ADR 0163 e 0165; JS 1,29 MB, 356 kB com gzip, imagens 202 kB; o Titã baixa mais ~2 MB de modelos ao abrir) | `npm run build` (`dist/assets`) |
 | Dependências | Vite 7, Vitest 5, TypeScript 5.9, Three.js; Node ≥ 22.12 | `package.json` |
 
 ## Mundos

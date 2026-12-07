@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.257.0 — Tamanho de início: atlas do Titã fora do Orvalis (07/12/2026)
+- **ADR 0165.** Cama, Escada, Baú do Titã e Braseiro (~300 kB de atlas, modelos que só o Titã desenha) não baixam mais no Orvalis (`onlyTita`, pixel vazio no lugar). Imagens de início 503 → 202 kB; início ≈ **1,5 MB**. Sem mudança de regra, save, rede ou protocolo. Repartir o Three.js não reduz o 1º download e ficou só como ideia de cache.
+
 ## Orvalis v0.256.0 — Nova textura da Pedra bruta (07/12/2026)
 - **Arte do dono (Piskel 16 × 16) para a Pedra do Orvalis** (blocos `orvalis/pedra-topo` e `orvalis/pedra-lateral` e o ícone do item 44). Pelo ADR 0143: fonte de 16 px em `assets-src/orvalis-voxel/extras/orvalis_pedra_bruta_v2_16x16.png`, par de 32 px (dobra por vizinho mais próximo) em `assets32/orvalis_pedra_bruta_v2_32x32.png`, registrado em `assets32/tiles.json`; os arquivos `orvalis_pedra_bruta*` anteriores ficam. Regenerados: atlas de terreno (32/16/8 px), atlas de itens e máscara do item 44. Só a célula 44 do atlas de itens mudou de fato (o restante da diferença era ruído de recodificação em pixels transparentes; as máscaras dos outros itens foram mantidas). Sem mudança de regra, save, rede ou protocolo.
 

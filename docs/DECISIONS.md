@@ -245,6 +245,7 @@
 | **Arte de 32 px quando houver (28/11/2026):** 32 px quando existe, 16 px como alternativa padrão; atlas de terreno a 32 px; pacote `Assets32px` do Drive importado | ADR 0143 |
 | **Plantas ao vivo na sala (06/12/2026, ADR 0161):** mensagem `crops` (protocolo 12) leva as plantas da sala a todos quando mudam; pré-requisito do Bento plantando. |
 | **Zoom da vista isométrica (07/12/2026, ADR 0164):** passos inteiros 1–4×, botões −/+ e teclas +/−; mira e renderer usam o mesmo zoom. |
+| **Atlas só do Titã fora do Orvalis (07/12/2026, ADR 0165):** `onlyTita` troca cama/escada/baú/braseiro por pixel vazio no Orvalis; início ~1,5 MB. |
 | **Modelos só do Titã fora do início (06/12/2026, ADR 0163):** `titanModelos.ts` por import dinâmico só no Titã; início do Orvalis ~1,9 MB. |
 | **Bolsa, baú e estações em tela cheia (06/12/2026, ADR 0162):** Inventário 6 × 6 à esquerda, bloco em uso à direita, livro de receitas como segunda tela; espaço medido por `layoutPanel` e ícone em escala inteira; sem mudança de regra. |
 | **GOAP dos NPCs (06/12/2026, ADR 0160):** Bento mantém 6 plantas de cada cultura e Amélia 6 animais de cada espécie, com bolsa salva na sala e baú comum da Casa 2; motor puro em `titan/goap.ts`. |
