@@ -8,13 +8,13 @@ Estados: **pendente** (nunca auditada) · **proposta enviada** (aguardando respo
 
 | # | Área | Regra | Onde está no código | Estado |
 |---|---|---|---|---|
-| 1 | Geração | Seed e fontes de aleatoriedade por finalidade (`PURPOSE`, `derive`) | `titan/orvalis/generator.ts`, `titan/generator.ts`, `world/random.ts` | pendente |
-| 2 | Geração | Relevo, mar e rios (nível do mar Y = 64, baías, rios cavados) | `titan/orvalis/generator.ts`, `titan/generator.ts` | pendente |
-| 3 | Geração | Biomas e superfície/subsolo (Campos, Bosque de Sakura, praia, pedra em encostas) | `titan/orvalis/generator.ts`, `titan/biomes.ts` | pendente |
-| 4 | Geração | Árvores e vegetação (grade de sorteio, copas) | `titan/orvalis/generator.ts` | pendente |
-| 5 | Geração | Chegada e renascimento (clareira, `arrival`) | `titan/orvalis/generator.ts`, `titan/session.ts` | pendente |
-| 6 | Geração | Veios e minérios do Titã (`ORE_RULES`) e fontes garantidas | `titan/ores.ts`, `titan/generator.ts` | pendente |
-| 7 | Geração | Região finita (128 × 128, parede invisível) e versão do gerador | `titan/generator.ts` (`regionFor`), `titan/terrain.ts` | pendente |
+| 1 | Geração | Seed e fontes de aleatoriedade por finalidade (`PURPOSE`, `derive`) | `titan/orvalis/generator.ts`, `titan/generator.ts`, `world/random.ts` | **auditada** (ADR 0171: conforme/adaptação mantida) |
+| 2 | Geração | Relevo, mar e rios (nível do mar Y = 64, baías, rios cavados) | `titan/orvalis/generator.ts`, `titan/generator.ts` | **auditada** (ADR 0171: conforme/adaptação mantida) |
+| 3 | Geração | Biomas e superfície/subsolo (Campos, Bosque de Sakura, praia, pedra em encostas) | `titan/orvalis/generator.ts`, `titan/biomes.ts` | **auditada** (ADR 0171: conforme/adaptação mantida) |
+| 4 | Geração | Árvores e vegetação (grade de sorteio, copas) | `titan/orvalis/generator.ts` | **auditada** (ADR 0171: conforme/adaptação mantida) |
+| 5 | Geração | Chegada e renascimento (clareira, `arrival`) | `titan/orvalis/generator.ts`, `titan/session.ts` | **auditada** (ADR 0171: conforme/adaptação mantida) |
+| 6 | Geração | Veios e minérios do Titã (`ORE_RULES`) e fontes garantidas | `titan/ores.ts`, `titan/generator.ts` | **auditada** (ADR 0171: conforme/adaptação mantida) |
+| 7 | Geração | Região finita (128 × 128, parede invisível) e versão do gerador | `titan/generator.ts` (`regionFor`), `titan/terrain.ts` | **auditada** (ADR 0171: conforme/adaptação mantida) |
 | 8 | Chunks e custo | Chunks 16 × 16, seções 16³, distância de desenho (`RANGE` 64) e de simulação (56 m) | `titan/volume.ts`, `titan/sections.ts`, `render/titanRenderer.ts` | pendente |
 | 9 | Luz | Luz de bloco (lanterna 15, braseiro 13), propagação e bloqueio | `titan/light.ts`, `titan/voxel.ts` | implementada (ADR 0119, v0.186.0) |
 | 10 | Tempo | Ciclo de dia e noite (20 min), céu e relógio de jogo | `titan/sky.ts` | implementada (ADR 0118, v0.185.0) |
@@ -96,3 +96,4 @@ _(cada auditoria entra aqui com a data, a decisão e a ADR ou item do CHANGELOG 
 - **Auditoria da Wiki: random ticks e cultivo** — 07/12/2026: Wiki ("Tick", "Tutorial:Crop farming", "Farmland") → random tick de 30 s para 68,3 s; chance, pontos, luz e hidratação conferidos → v0.262.0 ([ADR 0168](adr/0168-auditoria-random-ticks-e-cultivo.md)).
 - **Auditoria da Wiki: água, escada e formas** — 07/12/2026: Wiki ("Water", "Swimming", "Ladder", portas, cercas, alçapões) → nado 2,2 m/s, correr nadando 0,9, escada 2,35/3; formas conferidas → v0.263.0 ([ADR 0169](adr/0169-auditoria-agua-escada-formas.md)).
 - **Auditoria da Wiki: combate, morte e animais** — 07/12/2026: Wiki ("Damage", "Melee attack", "Zombie", "Death", "Bed") → pausa e dano por ferramenta; morte, cama e sono conferidos → v0.264.0 ([ADR 0170](adr/0170-auditoria-combate-morte-animais.md)).
+- **Auditoria da Wiki: geração do mundo** — 07/12/2026: Wiki ("World generation", "Ore (feature)", "Tree", "World border", "World seed") → geração conferida e mantida → v0.265.0 ([ADR 0171](adr/0171-auditoria-geracao-mundo.md)).

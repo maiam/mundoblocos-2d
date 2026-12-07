@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.265.0 — Auditoria da Wiki: geração do mundo (07/12/2026)
+- **ADR 0171 (#1–#7).** Auditoria da geração (seed, relevo/mar/rios, biomas, árvores, chegada, veios, região) contra a Wiki: tudo conferido e mantido como adaptação; nada muda no gerador, no mapa, no save ou na rede. Dívidas a confirmar registradas.
+
 ## Orvalis v0.264.0 — Auditoria da Wiki: combate, morte e animais (07/12/2026)
 - **ADR 0170 (#24, #25, #26).** Pausa entre golpes por ferramenta (punho 0,25 s, espada 0,6 s, picareta 0,8 s, pá 1 s, enxada 0,5–1 s, machado 1,25 s) e dano da Wiki (machado 7/9, picareta 2/3, pá 2,5/3,5), no jogo e na sala. Morte, cama e sono conferidos e mantidos. Sem mudança de save, rede ou protocolo.
 
