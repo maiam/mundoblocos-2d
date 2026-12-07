@@ -28,7 +28,8 @@
 | 0021 | Bichos da sala: o servidor roda as mesmas `Entities` (jogadores como avatares); o aparelho na sala só espelha (`CreatureMirror`); golpe/comida/mordida decididos pela sala; moradores locais | [0021](adr/0021-bichos-da-sala.md) |
 | 0022 | Escala visual: geometria e contratos de arte preservados, sem unidade nova; **cena de escala** `?escala=1` (só dev) compara sprites no renderizador real; catálogo, validação e normalização de alturas ficam para depois | [0022](adr/0022-escala-visual-e-cena-de-escala.md) |
 | Mercado (v0.93.57): as 3 lojas da cidade são um só cômodo "Mercado" com 3 entradas/saídas; mercador fixo **Bento** (`role: 'merchant'`, toque abre a loja); só consumíveis (`FOOD`) em **Moedas de Cobre** (`world/shop.ts`, preços provisórios); janela com a arte do dono do produto | domains/town, domains/npc |
-| 0039 | **Auditoria da Wiki: geração do mundo (07/12/2026, ADR 0171):** geração conferida: adaptações de mundo pequeno mantidas; a confirmar copa do carvalho e Y/tamanho do carvão do Orvalis. |
+| 0039 | **Auditoria da Wiki: chunks, interface, multiplayer e salvamento (07/12/2026, ADR 0172):** chunks, gesto de toque, sala autoritativa e save por mundo conferidos e mantidos; distâncias da Wiki a confirmar. |
+| **Auditoria da Wiki: geração do mundo (07/12/2026, ADR 0171):** geração conferida: adaptações de mundo pequeno mantidas; a confirmar copa do carvalho e Y/tamanho do carvão do Orvalis. |
 | **Auditoria da Wiki: combate, morte e animais (07/12/2026, ADR 0170):** pausa e dano por ferramenta como a Wiki; morte/sono mantidos (pilha da morte sem prazo é adaptação). |
 | **Auditoria da Wiki: água, escada e formas (07/12/2026, ADR 0169):** nadar 2,2 m/s, correr nadando 0,9, escada 2,35 sobe / 3 desce; formas conferidas. |
 | **Auditoria da Wiki: random ticks e cultivo (07/12/2026, ADR 0168):** random tick de 68,3 s (era 30 s); o resto do cultivo já seguia a Wiki. |
