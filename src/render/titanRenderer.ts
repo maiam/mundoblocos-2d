@@ -27,7 +27,8 @@ import { eyeDepth, eyesSubmerged, stepUnderwater, underwaterFar, UNDERWATER_FOG_
 import { fenceModelData, gateModelData } from './cercaModel';
 import { bauOrvalisModels, bauOrvalisPivot } from './bauOrvalisModel';
 import { camaOrvalisModel } from './camaOrvalisModel';
-import { DOOR_THICK, ORVALIS_BED_KINDS, TRAPDOOR_KINDS, WOOD_DOOR_KINDS, FENCE_KINDS, GATE_KINDS, MURETA_KINDS, WOOD_STAIR_KINDS, type ModelKindName, T } from '../titan/voxel';
+import { burstBreak, burstMine, stepParticles, particleScale, MAX_PARTICLES, PARTICLE_SIZE, TEXTURE_SUB, type Particle } from '../titan/particles';
+import { DOOR_THICK, ORVALIS_BED_KINDS, TRAPDOOR_KINDS, WOOD_DOOR_KINDS, FENCE_KINDS, GATE_KINDS, MURETA_KINDS, WOOD_STAIR_KINDS, type ModelKindName, T, isSolid, tileForFace } from '../titan/voxel';
 import { wallModelData } from './muretaModel';
 import { doorAngle, doorMoving, doorPivot, DOOR_CLOSED_CENTER, stepDoor } from '../titan/doorPose';
 import { lidIdle, stepLid } from '../titan/lid';
@@ -84,6 +85,12 @@ export class TitanRenderer {
   private rainLevel = 0;
   /** Sobreposição de rachaduras sobre o bloco em quebra: uma caixa só, reaproveitada (nenhuma malha de chunk muda). */
   private readonly crack: THREE.Mesh;
+  /** Partículas de quebra (ADR 0177): um quadrado voltado para a câmera por pedaço, geometria reescrita a cada quadro (≤ MAX_PARTICLES). */
+  private particles: Particle[] = [];
+  private readonly partGeo = new THREE.BufferGeometry();
+  private readonly partMat: THREE.MeshBasicMaterial;
+  private partMs = 0;
+  private partRng: () => number = Math.random;
   private readonly crackTex: THREE.Texture;
   /** Luz do dia compartilhada pelos materiais do terreno (uniform do shader). */
   private readonly ambient = { value: new THREE.Vector3(1, 1, 1) };
@@ -251,6 +258,19 @@ export class TitanRenderer {
     this.crack.visible = false;
     this.crack.matrixAutoUpdate = true;
     this.scene.add(this.crack);
+    const pv = MAX_PARTICLES * 4, pidx = new Uint16Array(MAX_PARTICLES * 6);
+    for (let i = 0; i < MAX_PARTICLES; i++) pidx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
+    this.partGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pv * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    this.partGeo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(pv * 2), 2).setUsage(THREE.DynamicDrawUsage));
+    this.partGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pv * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    this.partGeo.setAttribute('glow', new THREE.BufferAttribute(new Float32Array(pv * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    this.partGeo.setIndex(new THREE.BufferAttribute(pidx, 1));
+    this.partGeo.setDrawRange(0, 0);
+    this.partMat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, fog: true, alphaTest: 0.5, side: THREE.DoubleSide }); // recorte: folhas e vidro têm furos
+    patchDayLight(this.partMat, this.ambient);
+    const partMesh = new THREE.Mesh(this.partGeo, this.partMat);
+    partMesh.frustumCulled = false;
+    this.scene.add(partMesh);
 
     // lanternas (ADR 0043): modelo 3D em duas instâncias (estrutura e núcleo âmbar), 2 chamadas de desenho para quantas houver; atlas com flipY = false (UV do glTF)
     const ltex = new THREE.Texture(lanternAtlas);
@@ -1011,6 +1031,7 @@ export class TitanRenderer {
     this.canvas.style.imageRendering = iso ? 'pixelated' : '';
     this.opaqueMat.map = iso && this.atlasTexIso ? this.atlasTexIso : this.atlasTex;
     this.glassMat.map = this.opaqueMat.map;
+    this.partMat.map = this.opaqueMat.map;
     this.liquidMat.map = iso && this.liquidTexIso ? this.liquidTexIso : this.liquidTex;
     if (iso) { this.under = { mix: 0, adapt: 0 }; this.underDepth = 0; }
     if (iso && !this.avatar) this.avatar = this.buildAvatar();
@@ -1199,6 +1220,7 @@ export class TitanRenderer {
     }
     if (this.perf && this.built) this.perf.record('buildFrame', performance.now() - tb); // malha + geometria de todo o quadro
     const tr = this.perf ? performance.now() : 0;
+    this.updateParticles(iso ? this.isoCam : this.camera);
     this.renderer.render(this.scene, iso ? this.isoCam : this.camera);
     const now = performance.now(), dt = this.lastRenderMs ? Math.min(0.1, (now - this.lastRenderMs) / 1000) : 0;
     this.lastRenderMs = now;
@@ -1304,6 +1326,49 @@ export class TitanRenderer {
   private lastRain = -1;
   private lastDays = -1;
   private itemDim = 1;
+
+  /** Luz da célula para as partículas: céu (curva do terreno, piso 5 %) e luz de bloco no brilho. */
+  private litAt(x: number, y: number, z: number): { sky: number; glow: number } {
+    return { sky: Math.max(0.05, Math.pow(this.volume.skyLight(x, y, z) / 15, 1.4)), glow: this.volume.light(x, y, z) };
+  }
+  private addParticles(list: Particle[]): void {
+    this.particles = this.particles.concat(list);
+    if (this.particles.length > MAX_PARTICLES) this.particles = this.particles.slice(this.particles.length - MAX_PARTICLES);
+  }
+  /** Rajada de 4 × 4 × 4 pedaços da textura do bloco `block` que acabou de sair de `cell` (ADR 0177). */
+  emitBreak(cell: { x: number; y: number; z: number }, block: number): void {
+    this.addParticles(burstBreak(this.partRng, cell, tileForFace(block, 'side', [1, 0, 0]), this.litAt(cell.x, cell.y, cell.z)));
+  }
+  /** Poucos pedaços saindo da face apontada a cada golpe enquanto se minera (ADR 0177). */
+  emitMine(cell: { x: number; y: number; z: number }, n: readonly [number, number, number], block: number): void {
+    const face = n[1] > 0 ? 'top' : n[1] < 0 ? 'bottom' : 'side';
+    this.addParticles(burstMine(this.partRng, cell, n, tileForFace(block, face, n), this.litAt(cell.x + n[0], cell.y + n[1], cell.z + n[2])));
+  }
+  /** Número de partículas vivas (diagnóstico e testes de navegador). */
+  particleCount(): number { return this.particles.length; }
+  private updateParticles(cam: THREE.Camera): void {
+    const now = performance.now(), dt = this.partMs ? Math.min(0.1, (now - this.partMs) / 1000) : 0;
+    this.partMs = now;
+    if (!this.particles.length) { this.partGeo.setDrawRange(0, 0); return; }
+    this.particles = stepParticles(this.particles, dt, (x, y, z) => isSolid(this.volume.get(x, y, z)));
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion), up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
+    const pos = this.partGeo.getAttribute('position') as THREE.BufferAttribute, uv = this.partGeo.getAttribute('uv') as THREE.BufferAttribute;
+    const col = this.partGeo.getAttribute('color') as THREE.BufferAttribute, glow = this.partGeo.getAttribute('glow') as THREE.BufferAttribute;
+    const corners = [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]] as const;
+    this.particles.forEach((p, i) => {
+      const [u0, v0, u1, v1] = tileUV(p.tile), du = (u1 - u0) / TEXTURE_SUB, dv = (v1 - v0) / TEXTURE_SUB;
+      const h = PARTICLE_SIZE * 0.5 * particleScale(p), w = warm(p.glow);
+      for (let c = 0; c < 4; c++) {
+        const [sx, sy, tu, tv] = corners[c], k = i * 4 + c;
+        pos.setXYZ(k, p.x + (right.x * sx + up.x * sy) * h, p.y + (right.y * sx + up.y * sy) * h, p.z + (right.z * sx + up.z * sy) * h);
+        uv.setXY(k, u0 + (p.su + tu) * du, v0 + (p.sv + tv) * dv);
+        col.setXYZ(k, p.sky, p.sky, p.sky);
+        glow.setXYZ(k, w, w * 0.72, w * 0.38);
+      }
+    });
+    pos.needsUpdate = uv.needsUpdate = col.needsUpdate = glow.needsUpdate = true;
+    this.partGeo.setDrawRange(0, this.particles.length * 6);
+  }
 
   /** Mostra as rachaduras (estágio 0–9) sobre a célula `cell`, ou as esconde (`null`): sai no mesmo quadro do cancelamento e não refaz malha. */
   setCrack(cell: { x: number; y: number; z: number } | null, stage = 0): void {

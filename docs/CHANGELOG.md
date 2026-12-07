@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.271.0 — Partículas de quebra de bloco (07/12/2026)
+- **ADR 0177.** Efeito de quebrar: rajada de 64 pedaços (4 × 4 × 4) com recortes da textura do bloco ao concluir a quebra e 3 pedaços por golpe enquanto se minera; gravidade, quique, vida de 0,5–1 s, luz do céu/bloco; módulo puro `titan/particles.ts` + malha dinâmica no `TitanRenderer`. Só cliente (sem protocolo/save/servidor). Números adaptados (a Wiki não os dá), a confirmar no aparelho. 5 testes novos.
+
 ## Orvalis v0.270.0 — Limpeza de assets e scripts sem uso (07/12/2026)
 - **ADR 0176.** Removidos 63 arquivos de `assets-src/` sem leitura por script nem uso (13,6 MB: balde GLB, ilustrações de mobs sem `_uv`, variações da fogueira, conceito, máscaras etc.), 6 scripts quebrados e `titan-atlas-16px.webp` (sem uso; `make-titan-atlas32.py` não o gera mais). Pacotes de arte documentados e fontes de materiais ficam. Sem mudança de código do jogo.
 
