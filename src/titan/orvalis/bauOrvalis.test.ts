@@ -13,7 +13,7 @@ import { raycast } from '../physics';
 import { craft, recipeById } from '../recipes';
 import { flush, openSession } from '../session';
 import { MemoryTitanStorage } from '../save';
-import { blockSpan, blocksLight, chestTurn, isChest, isFull, isOrvalisChest, isSolid, isWallTorch, lightLevelOf, modelOf, ORVALIS_CHEST_HEIGHT, ORVALIS_CHEST_WIDTH, orvalisChestId, T, T_MAX } from '../voxel';
+import { blockSpan, blocksLight, chestTurn, isChest, isFull, isOrvalisChest, isSolid, isWallTorch, lightLevelOf, modelOf, ORVALIS_CHEST_BODY, ORVALIS_CHEST_HEIGHT, ORVALIS_CHEST_WIDTH, orvalisChestId, T, T_MAX } from '../voxel';
 import { COSTA_GENERATOR_VERSION, CostaGenerator, ORVALIS_GENERATOR_VERSION, OrvalisGenerator, orvalisGeneratorFor } from './generator';
 import { COSTA_BUILDINGS, HOUSE_LIGHTS } from './casas';
 import { COSTA_PLAN } from './costaData';
@@ -58,6 +58,17 @@ describe('Baú de Carvalho do Orvalis (ADR 0158): bloco e item', () => {
     expect(minY(body)).toBe(0); expect(maxY(body) + (maxY(lid) - minY(lid))).toBeCloseTo(ORVALIS_CHEST_HEIGHT, 3); // corpo + tampa = altura
     expect(minY(lid)).toBeCloseTo(0, 3); // a base da tampa está no pivô
     for (const m of [body, lid]) for (const v of m.uv) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(1); }
+  });
+
+  it('duas caixas do cubo inteiro: corpo 70 % e tampa 30 % (ADR 0173), atlas de 4 tiles de 16', () => {
+    expect([ORVALIS_CHEST_WIDTH, ORVALIS_CHEST_HEIGHT, ORVALIS_CHEST_BODY]).toEqual([1, 1, 0.7]);
+    const { body, lid } = bauOrvalisModels();
+    const ext = (m: { pos: number[] }, k: number) => { const a = m.pos.filter((_, i) => i % 3 === k); return Math.max(...a) - Math.min(...a); };
+    expect(ext(body, 1)).toBeCloseTo(0.7, 3); expect(ext(lid, 1)).toBeCloseTo(0.3, 3);
+    for (const m of [body, lid]) { expect(ext(m, 0)).toBeCloseTo(1, 3); expect(ext(m, 2)).toBeCloseTo(1, 3); }
+    const us = [...body.uv, ...lid.uv].filter((_, i) => i % 2 === 0), u = (m: { uv: number[] }) => m.uv.filter((_, i) => i % 2 === 0);
+    expect(Math.max(...us)).toBeLessThanOrEqual(1); expect(Math.min(...us)).toBeGreaterThanOrEqual(0);
+    expect(new Set(u(body).map((x) => Math.floor(x * 4))).size).toBeGreaterThan(1); // frente/lado/fundo em tiles diferentes
   });
 });
 
