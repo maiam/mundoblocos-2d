@@ -5,7 +5,7 @@ Entradas : `src/titan/tiles.json` (ordem dos tiles, lida também por `voxel.ts`/
            (Titã; quadrado, a lateral da laje com a metade da altura) e `assets-src/orvalis-voxel/texturas32/orvalis/<tile>.png` (Orvalis; qualquer tamanho quadrado).
 Saídas   : `src/assets/titan-atlas-32px.webp` (**padrão**), `titan-atlas-16px.webp` (alternativa, sem uso) e `titan-atlas-8px.webp` (isométrica): grade de 8 colunas, tile com borda duplicada (32 px + 4 de cada lado, passo 40; 16 px + 2, passo 20;
            8 px + 1, passo 10: **a mesma proporção**, então os UVs de `titan/mesher.ts` `tileUV` valem para os três), WebP SEM perdas, fundo transparente nas sobras. A fonte é reduzida por média de área (`BOX`; `LANCZOS` se a razão não for inteira) e a de tamanho menor é **ampliada por vizinho mais próximo** (16 → 32). **Arte de 32 px do pacote Assets32px do Drive** (`assets-src/orvalis-voxel/assets32/`, manifesto `tiles.json`: tile → arquivo) vale no lugar da fonte de 16 px do tile.
-As texturas Krita de 16 px registradas no manifesto próprio têm prioridade para os tiles correspondentes.
+As fontes Krita de 16 px mantêm prioridade, salvo a escolha por tile com prefer32 no manifesto de 32 px.
 A lateral da laje (largura × metade) vai na METADE DE CIMA do tile. Repetível. Uso: python3 scripts/make-titan-atlas32.py
 """
 import json
@@ -26,10 +26,12 @@ VARIANTS = [('src/assets/titan-atlas-32px.webp', CFG['tile'] * 2, CFG['pad'] * 2
 
 def load(name: str) -> Image.Image:
     key = name[len('orvalis/'):] if name.startswith('orvalis/') else None
-    if key in KRITA_TILES:
+    entry = M32.get(key)
+    prefer_32 = isinstance(entry, dict) and entry.get("prefer32") is True
+    if key in KRITA_TILES and not prefer_32:
         return Image.open(KRITA + KRITA_TILES[key]).convert('RGBA')
     if key in M32:  # arte de 32 px do pacote (a lateral da laje: só a metade de baixo vale, vira 32 × 16)
-        e = M32[key]
+        e = entry
         im = Image.open(f"{A32}{e['file'] if isinstance(e, dict) else e}_32x32.png").convert('RGBA')
         return im.crop((0, im.height // 2, im.width, im.height)) if isinstance(e, dict) and e.get('crop') == 'baixo' else im
     return Image.open(f"{SRC_ORV if name.startswith('orvalis/') else SRC}{name}.png").convert('RGBA')
