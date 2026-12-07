@@ -1101,13 +1101,13 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     },
     complete: (t) => {
       if (client) { // quebrar na sala: o servidor confere alcance e regras; o item solto chega por `drops`
-        void client.breakAt(wireHit(t)).then((r) => { if (r.msg) notice(r.msg); if (r.ok && t.kind === 'block') { const m = surfaceOf(t.block); if (m) gameAudio.playBreak(m); } });
+        void client.breakAt(wireHit(t)).then((r) => { if (r.msg) notice(r.msg); if (r.ok && t.kind === 'block') { view.emitBreak(t, t.block ?? 0); const m = surfaceOf(t.block); if (m) gameAudio.playBreak(m); } });
         return { ok: true };
       }
       const r = breakOrCollect(session, t);
       if (r.msg) notice(r.msg);
       if (r.broken) gameAudio.playToolBreak(); // a ferramenta quebrou (ADR 0067)
-      if (r.ok) { if (t.kind === 'block') { addExhaustion(vitals, EXHAUSTION.breakBlock); const m = surfaceOf(t.block); if (m) gameAudio.playBreak(m); } else if (t.kind === 'lantern' && t.block === T.LANTERN) gameAudio.playLanternPickup(); else gameAudio.playItemPickup(); view.setItems(visibleItems(session)); onEdited(); refresh(); } // a lasca de um veio aparece no mesmo quadro
+      if (r.ok) { if (t.kind === 'block') { view.emitBreak(t, t.block ?? 0); addExhaustion(vitals, EXHAUSTION.breakBlock); const m = surfaceOf(t.block); if (m) gameAudio.playBreak(m); } else if (t.kind === 'lantern' && t.block === T.LANTERN) gameAudio.playLanternPickup(); else gameAudio.playItemPickup(); view.setItems(visibleItems(session)); onEdited(); refresh(); } // a lasca de um veio aparece no mesmo quadro
       return { ok: r.ok };
     },
     effect: (t, p, stage) => {
@@ -1116,7 +1116,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
         view.setCrack(t, stage); ring.hidden = true;
         const now = performance.now(); // golpe seco a cada 250 ms enquanto a rocha racha; o primeiro vem junto do primeiro estágio
         const m = surfaceOf(t.block);
-        if (m && now - hitAt >= HIT_INTERVAL_MS) { hitAt = now; gameAudio.playHit(m, p); }
+        if (m && now - hitAt >= HIT_INTERVAL_MS) { hitAt = now; gameAudio.playHit(m, p); view.emitMine(t, [t.nx, t.ny, t.nz], t.block ?? 0); }
       } // rachaduras progressivas só em blocos; sem refazer malha
       else { view.setCrack(null); ring.hidden = false; ring.style.setProperty('--p', String(p)); }
     },
