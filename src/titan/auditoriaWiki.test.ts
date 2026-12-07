@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BLOCK_REACH } from './aim';
 import { RECIPES } from './recipes';
 import { Item } from './items';
+import { CLIMB_SLIDE, CLIMB_UP, SWIM_FACTOR, SWIM_SPRINT_FACTOR } from './physics';
 import { CROP_TICK_MEAN_S, growChance, growthPoints } from './crops';
 
 // Auditoria ADR 0116 (ADR 0166): valores da Minecraft Wiki conferidos.
@@ -21,5 +22,11 @@ describe('regras da Wiki (ADR 0166)', () => {
     expect(growChance(growthPoints((dx, dz) => (!dx && !dz ? 'umido' : null)))).toBeCloseTo(1 / 7, 4); // 14,29 %: úmida, sem vizinhas
     expect(growChance(growthPoints(umido))).toBeCloseTo(1 / 3, 4); // 33,33 %: úmida com as 8 vizinhas
     expect(growChance(growthPoints((dx, dz) => (!dx && !dz ? 'seco' : null)))).toBeCloseTo(1 / 13, 4); // 7,69 %: seca, sem vizinhas
+  });
+
+  it('água e escada (ADR 0169): 2,2 m/s nadando, 3,918 correndo, escada 2,35 sobe e 3 desce', () => {
+    expect(4.317 * SWIM_FACTOR).toBeCloseTo(2.2, 2);
+    expect(4.317 * SWIM_SPRINT_FACTOR).toBeCloseTo(3.885, 2); // 0,9 da caminhada (a Wiki: 3,918 ≈ 0,9075)
+    expect(CLIMB_UP).toBe(2.35); expect(CLIMB_SLIDE).toBe(3);
   });
 });

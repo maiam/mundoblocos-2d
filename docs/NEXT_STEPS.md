@@ -31,6 +31,8 @@ Os 94 PNGs estão em `assets-src/orvalis-voxel/catalogo/` (mapa em `catalogo/LEI
 
 **Auditoria da Wiki: random ticks e cultivo (ADR 0168, v0.262.0):** feito #11 e #22. **Pendências:** terra arada seca sem planta volta a terra; pisoteio na terra arada; tabela de fruto do caule por lados livres. Jogar: as plantas agora levam ~2,3× mais tempo (ajustar se o dono achar lento).
 
+**Auditoria da Wiki: água, escada e formas (ADR 0169, v0.263.0):** feito #14 (velocidades) e #19. **Pendências:** fluxo de água e fonte infinita; taxa de recuperação do ar; hitbox/dureza de laje, degrau, cerca e alçapão a confirmar na Wiki; afundar/subir na água.
+
 **Folhas (ADR 0167, v0.261.0):** feito o decaimento e a enxada. **Pendências:** drops do decaimento (muda, graveto, maçã; exigem itens), tesoura (#38), folha posta na posição de uma gerada (hoje decai; bit por célula se o dono quiser), olhar no jogo: cortar uma árvore e ver as folhas sumirem em ~1–2 min.
 
 **Auditoria da Wiki (ADR 0166, v0.260.0):** feitas #12, #15, #20 (e #13, #17, #27 auditadas). **Pendências:** (1) pilha de **1 para bote e cama do Orvalis** (Wiki), exige migrar saves que têm pilhas maiores (`fromData`/`chestFromData`/furnace rejeitam acima do limite e `room()` ficaria negativo); (2) velocidade terminal 78 m/s da Wiki (hoje 20; revisar colisão por passo); (3) confirmar os números na Wiki oficial (nenhuma página foi aberta nesta sessão); (4) jogar com o alcance de 4,5 no celular e dizer se incomoda (a isométrica fica com 6); (5) auditorias seguintes: #11, #14, #19, #22, #24, #25.

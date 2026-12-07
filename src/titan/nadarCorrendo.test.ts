@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newBody, stepBody, SWIM_SPRINT_FACTOR } from './physics';
+import { newBody, stepBody, SWIM_FACTOR, SWIM_SPRINT_FACTOR } from './physics';
 import { MemoryTitanStorage } from './save';
 import { openSession } from './session';
 import { T } from './voxel';
@@ -25,14 +25,14 @@ describe('correr nadando', () => {
   it('a velocidade total é a da corrida nadando, dividida entre horizontal e vertical', async () => {
     const { v, b } = await setup();
     stepBody(v, b, { dirX: 0, dirZ: -1, jump: false, sprint: true, pitch: 0.5 }, 0.025);
-    expect(Math.hypot(b.vx, b.vy, b.vz)).toBeCloseTo(4.3 * SWIM_SPRINT_FACTOR, 1);
+    expect(Math.hypot(b.vx, b.vy, b.vz)).toBeCloseTo(4.317 * SWIM_SPRINT_FACTOR, 1);
   });
-  it('sem corrida ou sem olhar, nada como antes (±0,6 da caminhada, sem subir sozinho)', async () => {
+  it('sem corrida ou sem olhar, nada como antes (2,2 m/s da Wiki, sem subir sozinho)', async () => {
     const { v, b } = await setup();
     stepBody(v, b, { dirX: 0, dirZ: -1, jump: false, pitch: 0.7 }, 0.1);
-    expect(Math.hypot(b.vx, b.vz)).toBeCloseTo(4.3 * 0.6, 1); expect(b.vy).toBeLessThan(0.5);
+    expect(Math.hypot(b.vx, b.vz)).toBeCloseTo(4.317 * SWIM_FACTOR, 1); expect(b.vy).toBeLessThan(0.5);
     const c = (await setup()).b;
     stepBody(v, c, { dirX: 0, dirZ: -1, jump: false, sprint: true }, 0.1);
-    expect(Math.hypot(c.vx, c.vz)).toBeCloseTo(4.3 * 0.6, 1);
+    expect(Math.hypot(c.vx, c.vz)).toBeCloseTo(4.317 * SWIM_FACTOR, 1);
   });
 });
