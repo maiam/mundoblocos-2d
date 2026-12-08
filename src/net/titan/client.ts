@@ -18,7 +18,7 @@ import { TITAN_PROTOCOL_VERSION, type TitanAction, type TitanPlayerInfo, type Ti
  * A sessão local nasce do `welcome` (o mundo da sala como está) e depois só **espelha** a sala: edições (`edits`), itens soltos (`drops`), hora (`time`), bolsa (`bag`/`applied`) e jogadores.
  * Ação de mundo não roda aqui: vai em `act` e só vale quando a sala devolve `applied` (o aparelho não prevê o resultado).
  */
-export interface ApplyResult { ok: boolean; msg?: string; open?: boolean }
+export interface ApplyResult { ok: boolean; msg?: string; open?: boolean; hit?: { damage: number; crit: boolean; dead: boolean } }
 export interface TitanClientEvents {
   /** O mundo mudou (células editadas ou itens soltos): o desenho refaz o que depende disso. */
   onWorld?: () => void;
@@ -302,7 +302,7 @@ export class TitanClient {
         const done = this.waiting.get(m.seq);
         this.waiting.delete(m.seq);
         if (done) clearTimeout(done.timer);
-        done?.resolve({ ok: m.ok, ...(m.msg ? { msg: m.msg } : {}), ...(m.open !== undefined ? { open: m.open } : {}) });
+        done?.resolve({ ok: m.ok, ...(m.msg ? { msg: m.msg } : {}), ...(m.open !== undefined ? { open: m.open } : {}), ...(m.hit ? { hit: { damage: m.hit.d, crit: !!m.hit.c, dead: !!m.hit.k } } : {}) });
         return;
       }
     }

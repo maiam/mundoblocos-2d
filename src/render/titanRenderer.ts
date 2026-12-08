@@ -159,6 +159,9 @@ export class TitanRenderer {
   get fov(): number { return FOV_DEG + this.sprintFov * SPRINT_FOV_DEG; }
   /** Liga ou desliga o efeito de corrida (abre o FOV suavemente). */
   setSprint(on: boolean): void { this.sprintOn = on; }
+  /** Tremor curto da câmera ao acertar ou ser acertado (ADR 0189): `amp` em radianos, decai em ~0,18 s; só na 1ª pessoa. */
+  shake(amp: number): void { this.shakeAmp = Math.max(this.shakeAmp, amp); this.shakeAt = performance.now(); }
+  private shakeAmp = 0; private shakeAt = 0;
   private handMove = { speed: 0, grounded: true, acting: false };
   private lastRenderMs = 0;
   private farejadorGeos = {} as Record<string, THREE.BufferGeometry>;
@@ -1189,7 +1192,9 @@ export class TitanRenderer {
     if (iso) this.placeIsoCamera(eye, yaw);
     else {
       this.camera.position.set(eye.x, eye.y, eye.z);
-      this.camera.rotation.set(pitch, yaw, 0);
+      let sp = 0, sy = 0;
+      if (this.shakeAmp > 0) { const k = 1 - (performance.now() - this.shakeAt) / 180; if (k <= 0) this.shakeAmp = 0; else { sp = (Math.random() - 0.5) * 2 * this.shakeAmp * k; sy = (Math.random() - 0.5) * 2 * this.shakeAmp * k; } }
+      this.camera.rotation.set(pitch + sp, yaw + sy, 0);
     }
     this.refreshPlantSky();
     this.sky.mesh.position.copy(iso ? this.isoCam.position : this.camera.position);

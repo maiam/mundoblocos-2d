@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.284.0 — Combate rápido (08/12/2026)
+- **ADR 0189.** Pausas de golpe menores (espada 0,35 s), combo com recuo forte no 3º golpe, esquiva (C/Shift direito/botão ⇢, 0,3 s invulnerável, recarga 2 s), Grunho mais rápido, marcador de acerto, números de dano, tremor de câmera e indicador de direção do golpe levado. **Protocolo 14** (`applied.hit`): regenerar o pacote do servidor.
+
 ## Orvalis v0.283.0 — Combate: carga, crítico, invulnerabilidade e recuo (08/12/2026)
 - **ADR 0188.** Dano pela carga da barra de ataque (0,2 + 0,8·p²) e crítico caindo (+50 %); invulnerabilidade de 0,5 s (só a diferença maior vale) para jogador e mobs; recuo ao golpear e ao ser golpeado (`Body.kx/kz`). **Protocolo 13** (`c` nos golpes, `fx`/`fz` no `hurt`): regenerar o pacote do servidor. `titan/hit.ts` novo.
 

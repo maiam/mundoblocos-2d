@@ -25,7 +25,7 @@ import { isGarden, isStem, STEM_MAX_AGE, type Species, cropKey, gardenSpeciesOf,
  * Ações do jogador no mundo (ADR 0040): quebrar, colocar e recolher à mão. Sem DOM. Cada ação valida espaço **antes** de mudar qualquer coisa
  * (tudo ou nada) e muda mundo e inventário juntos, para o save sempre gravar os dois no mesmo instante.
  */
-export interface ActionResult { ok: boolean; msg?: string; /** A ferramenta na mão quebrou nesta ação (toca o estilhaço; ADR 0067). */ broken?: boolean; /** Porta: ficou aberta (true) ou fechada (false) depois do uso (ADR 0102). */ open?: boolean }
+export interface ActionResult { ok: boolean; msg?: string; /** Golpe que acertou (ADR 0189): dano efetivo, crítico e abate, para o marcador de acerto. */ hit?: { damage: number; crit: boolean; dead: boolean }; /** A ferramenta na mão quebrou nesta ação (toca o estilhaço; ADR 0067). */ broken?: boolean; /** Porta: ficou aberta (true) ou fechada (false) depois do uso (ADR 0102). */ open?: boolean }
 const FULL: ActionResult = { ok: false, msg: 'Mochila cheia' };
 /** Fragmentos de cobre que um veio solta (provisório, ADR 0063). */
 export const COPPER_YIELD = 2;

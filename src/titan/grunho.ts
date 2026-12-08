@@ -14,9 +14,9 @@ import type { TitanVolume } from './volume';
 export const GRUNHO = {
   hp: 20, damage: 3,
   /** Pausa mínima entre o início de um golpe e o seguinte (s). */
-  hitIntervalS: 1.5,
+  hitIntervalS: 1,   // combate rápido (ADR 0189); era 1,5 s
   /** Duração do gesto do golpe (s) e o instante em que a clava acerta. */
-  swingS: 0.5, hitAtS: 0.3,
+  swingS: 0.4, hitAtS: 0.22, // era 0,5 / 0,3 s
   /** Alcance para começar o golpe e para ele ainda acertar (m, entre os pés). */
   reach: 1.6, hitReach: 2.0,
   /** Avisa o viajante a este raio (m) e não persegue além deste raio **da fogueira**. */
@@ -152,11 +152,11 @@ export function stepGrunho(g: Grunho, vol: TitanVolume, dt: number, targets: rea
 }
 
 /** Golpe levado: tira vida; vivo, passa a perseguir quem bateu (`by`); morto, cai e só volta após `respawnS`. Devolve se morreu. */
-export function hurtGrunho(g: Grunho, damage: number, by: string | null = null, fromX?: number, fromZ?: number): { dead: boolean; dealt: number } {
+export function hurtGrunho(g: Grunho, damage: number, by: string | null = null, fromX?: number, fromZ?: number, knock = 1): { dead: boolean; dealt: number } {
   if (g.phase === 'dead') return { dead: false, dealt: 0 };
   const dealt = invulnDamage(g.hurt, g.lastDmg ?? 0, damage);
   if (dealt <= 0) return { dead: false, dealt: 0 }; // janela de invulnerabilidade (ADR 0188)
-  g.lastDmg = damage; knockMob(g.body, fromX, fromZ);
+  g.lastDmg = damage; knockMob(g.body, fromX, fromZ, knock);
   g.hp = Math.max(0, g.hp - dealt);
   g.hurt = 0;
   if (g.hp <= 0) { g.phase = 'dead'; g.deadFor = 0; g.swing = -1; g.target = null; g.t = 0; return { dead: true, dealt }; }

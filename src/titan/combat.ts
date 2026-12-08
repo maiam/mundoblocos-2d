@@ -11,20 +11,20 @@ import { grunhoAlive, grunhoDrops, hurtGrunho } from './grunho';
  * Números provisórios. Sem DOM, sem sorteio.
  */
 export const ATTACK_REACH = 3;
-export const ATTACK_COOLDOWN_S = 0.6;
-/** Pausa entre golpes por ferramenta (Wiki, ADR 0170: 20 ÷ velocidade de ataque ticks): punho 0,25 s; espada e adaga 0,6 s; picareta 0,8 s; pá 1 s; enxada 1 s de madeira e 0,5 s de pedra; machado 1,25 s. */
+export const ATTACK_COOLDOWN_S = 0.35; // combate rápido (ADR 0189): era 0,6 s da Wiki
+/** Pausa entre golpes por ferramenta — **combate rápido (ADR 0189, adaptação do Orvalis; a Wiki do ADR 0170 é a base: 0,25/0,6/0,8/1/1/1,25 s)**: punho 0,2 s; espada, adaga e clava 0,35 s; picareta 0,5 s; pá e enxada de madeira 0,6 s; enxada de pedra 0,35 s; machado 0,8 s. */
 export function attackCooldownOf(item: number | undefined | null): number {
   const t = toolOf(item);
   if (!t) return FIST_COOLDOWN_S;
   switch (t.kind) {
-    case 'axe': return 1.25;
-    case 'pick': return 0.8;
-    case 'shovel': return 1;
-    case 'hoe': return t.tier === 'wood' ? 1 : 0.5;
+    case 'axe': return 0.8;
+    case 'pick': return 0.5;
+    case 'shovel': return 0.6;
+    case 'hoe': return t.tier === 'wood' ? 0.6 : 0.35;
     default: return ATTACK_COOLDOWN_S; // espada, adaga e clava
   }
 }
-export const FIST_COOLDOWN_S = 0.25;
+export const FIST_COOLDOWN_S = 0.2;
 
 /**
  * Golpe pela carga e crítico (ADR 0188, Wiki): a barra de ataque enche em `cooldown` s; o progresso `p` (com meio tique de folga) multiplica o dano por 0,2 + 0,8·p². Crítico = +50% quando o jogador
@@ -37,7 +37,13 @@ export const CRIT_MULT = 1.5;
 export const MIN_STRIKE_GAP_S = 0.1;
 export const attackProgress = (sinceS: number, cooldownS: number): number => Math.min(1, Math.max(0, (sinceS + ATTACK_TICK_S / 2) / cooldownS));
 export const chargeFactor = (p: number): number => 0.2 + 0.8 * p * p;
-export interface StrikeOpts { /** Progresso da barra (0..1); ausente = cheio. */ progress?: number; /** Crítico declarado por quem bateu. */ crit?: boolean }
+/** Combo (ADR 0189): golpes seguidos dentro de `COMBO_WINDOW_S`; o `COMBO_HITS`º empurra `COMBO_KNOCK`× mais forte e zera a contagem. */
+export const COMBO_WINDOW_S = 1.2, COMBO_HITS = 3, COMBO_KNOCK = 1.6;
+export function comboStep(sinceLastS: number, prev: number): { combo: number; knock: number } {
+  const n = sinceLastS <= COMBO_WINDOW_S ? prev + 1 : 1;
+  return n >= COMBO_HITS ? { combo: 0, knock: COMBO_KNOCK } : { combo: n, knock: 1 };
+}
+export interface StrikeOpts { /** Força do recuo (combo); ausente = 1. */ knock?: number; /** Progresso da barra (0..1); ausente = cheio. */ progress?: number; /** Crítico declarado por quem bateu. */ crit?: boolean }
 export interface FallState { vy: number; onGround: boolean; inLiquid: boolean; onLadder?: boolean; sprint: boolean }
 export const isFallingStrike = (b: FallState): boolean => b.vy < 0 && !b.onGround && !b.inLiquid && !b.onLadder && !b.sprint;
 /** Dano final de um golpe: arma × carga × (crítico, só com a barra quase cheia). */
@@ -66,7 +72,7 @@ export function attackCreature(s: TitanSession, index: number, o: StrikeOpts = {
   if (!f) return { ok: false, damage: 0, dead: false, broken: false };
   const { damage: raw, crit } = strikeDamage(s.inventory.get(s.selected)?.item, o);
   const w = wearHeldTool(s, { type: 'attack' });
-  const r = hurtFarejador(f, raw, s.body.x, s.body.z), damage = r.dealt;
+  const r = hurtFarejador(f, raw, s.body.x, s.body.z, o.knock), damage = r.dealt;
   if (!r.dead) return { ok: true, crit, damage, dead: false, broken: w.broken, toolName: w.name, msg: w.broken ? `${w.name} quebrou` : undefined };
   const loot = LOOT[f.kind];
   s.creatures.splice(index, 1);
@@ -103,7 +109,7 @@ export function attackFauna(s: TitanSession, index: number, o: StrikeOpts = {}):
   if (!f) return { ok: false, damage: 0, dead: false, broken: false };
   const { damage: raw, crit } = strikeDamage(s.inventory.get(s.selected)?.item, o);
   const w = wearHeldTool(s, { type: 'attack' });
-  const r = hurtFauna(f, raw, s.body.x, s.body.z), damage = r.dealt;
+  const r = hurtFauna(f, raw, s.body.x, s.body.z, o.knock), damage = r.dealt;
   const broke = w.broken ? `${w.name} quebrou` : undefined;
   if (!r.dead) return { ok: true, crit, damage, dead: false, broken: w.broken, toolName: w.name, msg: broke };
   s.fauna.splice(index, 1); s.metaRev++; // o abate vai ao save (ADR 0126)
@@ -124,7 +130,7 @@ export function attackGrunho(s: TitanSession, index: number, by: string | null =
   if (!g || !grunhoAlive(g)) return { ok: false, damage: 0, dead: false, broken: false };
   const { damage: raw, crit } = strikeDamage(s.inventory.get(s.selected)?.item, o);
   const w = wearHeldTool(s, { type: 'attack' });
-  const r = hurtGrunho(g, raw, by, s.body.x, s.body.z), damage = r.dealt;
+  const r = hurtGrunho(g, raw, by, s.body.x, s.body.z, o.knock), damage = r.dealt;
   const broke = w.broken ? `${w.name} quebrou` : undefined;
   if (!r.dead) return { ok: true, crit, damage, dead: false, broken: w.broken, toolName: w.name, msg: broke };
   const loot = grunhoDrops(g, s.seed), base = `m:${g.id}`;

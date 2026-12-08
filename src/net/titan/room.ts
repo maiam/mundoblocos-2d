@@ -1,5 +1,5 @@
 import { dismountBoat, mountBoat, breakOrCollect, chestAt, chestMoveIn, chestTakeOut, collectNearby, dieAndRespawn, eatFromSlot, furnaceMoveIn, furnaceTakeOut, placeFromSlot, useBed, useDoor, type ActionResult } from '../../titan/actions';
-import { ATTACK_REACH, attackCooldownOf, attackProgress, MIN_STRIKE_GAP_S, attackCreature, attackFauna, attackGrunho, tickRespawn } from '../../titan/combat';
+import { ATTACK_REACH, attackCooldownOf, attackProgress, comboStep, MIN_STRIKE_GAP_S, attackCreature, attackFauna, attackGrunho, tickRespawn } from '../../titan/combat';
 import { type Fauna, newFauna, stepFauna, tickBreeding } from '../../titan/fauna';
 import { grunhoAlive, grunhoNearBed, stepGrunho, type Grunho } from '../../titan/grunho';
 import { feedHeld, stepFeed } from '../../titan/goapFeed';
@@ -50,7 +50,7 @@ export const TITAN_FAUNA_SIM_RADIUS = 48, TITAN_FAUNA_SHOW_RADIUS = 64, TITAN_FA
 /** Distância máxima do olho ao centro do animal para um golpe valer (alcance do jogo + folga de rede). */
 export const TITAN_STRIKE_REACH = ATTACK_REACH + 2;
 
-interface Player { id: number; name: string; view: TitanSession; moved: boolean; /** Última vez (relógio da sala) que golpeou um animal. */ struckAt: number; /** Cama onde deitou esperando a noite passar (`null` = acordado). */ bed: { x: number; y: number; z: number } | null; /** Última mensagem `boat` de quem pilota (relógio da sala), para conferir a velocidade. */ lastBoatAt: number }
+interface Player { id: number; name: string; view: TitanSession; moved: boolean; /** Última vez (relógio da sala) que golpeou um animal. */ struckAt: number; /** Golpes seguidos do combo (ADR 0189). */ combo: number; /** Cama onde deitou esperando a noite passar (`null` = acordado). */ bed: { x: number; y: number; z: number } | null; /** Última mensagem `boat` de quem pilota (relógio da sala), para conferir a velocidade. */ lastBoatAt: number }
 interface SavedPlayer { x: number; y: number; z: number; yaw: number; pitch: number; sel: number; bag: unknown; vitals: VitalsData; spawn: { x: number; y: number; z: number } | null; known: string[] }
 export interface TitanRoomSnapshot { v: number; header: TitanHeader; chunks: ChunkRecord[]; players: Record<string, SavedPlayer>; /** 1 = a fauna do cabeçalho é a da sala (ADR 0138, entrega B); ausente = arquivo antigo, a fauna volta à da seed. */ fauna?: 1; /** Bolsas dos NPCs por `id` (ADR 0160, Fase 2); ausente = arquivo antigo, cada NPC volta ao `kit`. */ npcBags?: Record<string, InventoryData> }
 
@@ -127,7 +127,7 @@ export class TitanRoom {
       body: newBody(sv?.x ?? a.x, sv?.y ?? a.y, sv?.z ?? a.z), yaw: sv?.yaw ?? a.yaw, pitch: sv?.pitch ?? -0.12, selected: sv?.sel ?? 0, inventory,
       vitals: sv ? vitalsFromData(sv.vitals) : newVitals(), spawn: sv?.spawn ?? null, known: new Set(sv?.known ?? []), fishing: null, boatRide: null, // a pesca e o bote em que se está são de cada jogador (ADR 0138, entrega C)
     });
-    const p: Player = { id: this.nextId++, name, view, moved: false, struckAt: -1e9, bed: null, lastBoatAt: -1e9 };
+    const p: Player = { id: this.nextId++, name, view, moved: false, struckAt: -1e9, combo: 0, bed: null, lastBoatAt: -1e9 };
     this.players.set(p.id, p);
     const header = headerOf(this.world);
     delete header.fauna; // a fauna chega pela mensagem `fauna`, só a de perto (ADR 0138)
@@ -236,7 +236,7 @@ export class TitanRoom {
     }
     if (!!v.fishing !== !!fishBefore || v.fishing?.phase !== fishBefore?.phase) out.push(this.bobberMsg(p)); // a boia lançada ou recolhida: só o dono a vê (ADR 0138, entrega C)
     this.dirty = true;
-    return [{ to: p.id, msg: { t: 'applied', seq, ok: r.ok, ...(r.ok && a.k === 'eat' ? { fed: { hunger: v.vitals.hunger, saturation: v.vitals.saturation } } : {}), ...(r.msg ? { msg: r.msg } : {}), ...(r.open !== undefined ? { open: r.open } : {}), bag: v.inventory.toData() } }, ...out, ...this.flush()];
+    return [{ to: p.id, msg: { t: 'applied', seq, ok: r.ok, ...(r.ok && a.k === 'eat' ? { fed: { hunger: v.vitals.hunger, saturation: v.vitals.saturation } } : {}), ...(r.msg ? { msg: r.msg } : {}), ...(r.open !== undefined ? { open: r.open } : {}), ...(r.hit && r.hit.damage > 0 ? { hit: { d: Math.round(r.hit.damage * 10) / 10, ...(r.hit.crit ? { c: 1 as const } : {}), ...(r.hit.dead ? { k: 1 as const } : {}) } } : {}), bag: v.inventory.toData() } }, ...out, ...this.flush()];
   }
 
   /** Porta abre/fecha; cama marca o ponto de retorno e, à noite, a noite só passa quando **todos** da sala estão na cama (o relógio é de todos). */
@@ -257,11 +257,11 @@ export class TitanRoom {
   }
 
   /** Pausa mínima entre golpes (`MIN_STRIKE_GAP_S`) e a carga da barra pelo relógio da sala (ADR 0188); `null` = cedo demais. O crítico é declarado pelo aparelho (a sala não vê sprint nem queda) e só vale com a barra quase cheia. */
-  private strikeOpts(p: Player, crit: boolean): { progress: number; crit: boolean } | null {
+  private strikeOpts(p: Player, crit: boolean): { progress: number; crit: boolean; knock: number } | null {
     const since = this.clock - p.struckAt;
     if (since < MIN_STRIKE_GAP_S - 0.05) return null;
-    p.struckAt = this.clock;
-    return { progress: attackProgress(since, attackCooldownOf(p.view.inventory.get(p.view.selected)?.item)), crit };
+    const c = comboStep(since, p.combo); p.combo = c.combo; p.struckAt = this.clock;
+    return { progress: attackProgress(since, attackCooldownOf(p.view.inventory.get(p.view.selected)?.item)), crit, knock: c.knock };
   }
 
   /** Golpe num Farejador pelo id: alcance, pausa entre golpes (0,6 s por jogador) e as regras de `titan/combat.ts`. */
@@ -272,7 +272,7 @@ export class TitanRoom {
     const o = this.strikeOpts(p, crit); if (!o) return { ok: false };
     const r = attackCreature(p.view, idx, o);
     this.sinceCreatures = TITAN_CREATURES_EVERY; // o próximo tick manda a lista nova
-    return { ok: r.ok, ...(r.msg ? { msg: r.msg } : {}) };
+    return { ok: r.ok, ...(r.msg ? { msg: r.msg } : {}), ...(r.ok ? { hit: { damage: r.damage, crit: !!r.crit, dead: r.dead } } : {}) };
   }
 
   /** Alguém pilota o bote `id`? (O recolher e o embarcar de outro jogador valem só com o bote vazio.) */
@@ -302,7 +302,7 @@ export class TitanRoom {
     const o = this.strikeOpts(p, crit); if (!o) return { ok: false };
     const r = attackGrunho(p.view, idx, String(p.id), o);
     this.sinceGrunhos = TITAN_GRUNHO_EVERY; // o próximo tick manda a lista nova
-    return { ok: r.ok, ...(r.msg ? { msg: r.msg } : {}) };
+    return { ok: r.ok, ...(r.msg ? { msg: r.msg } : {}), ...(r.ok ? { hit: { damage: r.damage, crit: !!r.crit, dead: r.dead } } : {}) };
   }
 
   private wireNpc(n: Npc): WireNpc {
@@ -329,7 +329,7 @@ export class TitanRoom {
     const o = this.strikeOpts(p, crit); if (!o) return { ok: false };
     const r = attackFauna(p.view, hit.idx, o);
     this.sinceFauna = TITAN_FAUNA_EVERY; // o próximo tick manda a lista nova
-    return { ok: r.ok, ...(r.msg ? { msg: r.msg } : {}) };
+    return { ok: r.ok, ...(r.msg ? { msg: r.msg } : {}), ...(r.ok ? { hit: { damage: r.damage, crit: !!r.crit, dead: r.dead } } : {}) };
   }
 
   /** Alimenta um animal com a comida da mão (ADR 0125 e 0138): só gasta se tem efeito. */

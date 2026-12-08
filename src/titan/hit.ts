@@ -14,9 +14,9 @@ export function knockFrom(fromX: number, fromZ: number, tx: number, tz: number, 
   return m < 1e-6 ? { kx: 0, kz: 0 } : { kx: (dx / m) * speed, kz: (dz / m) * speed };
 }
 /** Empurra o corpo de um mob para longe de quem bateu (`from`); sem origem, nada. O recuo decai em `physics.stepOnce` (`Body.kx/kz`). */
-export function knockMob(b: Body, fromX?: number, fromZ?: number): void {
+export function knockMob(b: Body, fromX?: number, fromZ?: number, scale = 1): void {
   if (fromX === undefined || fromZ === undefined) return;
-  const k = knockFrom(fromX, fromZ, b.x, b.z);
+  const k = knockFrom(fromX, fromZ, b.x, b.z, KNOCK_SPEED * scale);
   b.kx = k.kx; b.kz = k.kz;
   if (b.onGround) { b.vy = Math.max(b.vy, 3.2); b.onGround = false; } // o pulinho do recuo (≈ 0,15 m)
 }
