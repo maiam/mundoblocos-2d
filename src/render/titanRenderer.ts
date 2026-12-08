@@ -74,7 +74,6 @@ export class TitanRenderer {
   private readonly liquidRowsIso: number;
   private readonly sections = new Map<string, { opaque?: THREE.Mesh; liquid?: THREE.Mesh; glass?: THREE.Mesh; rev: number }>();
   private readonly pending = new Set<string>();
-  private readonly outline: THREE.LineSegments;
   private readonly sky: SkyDome;
   private curSky!: Sky;
   private lastFogYaw = 1e9;
@@ -542,12 +541,6 @@ export class TitanRenderer {
       this.gardenGeos.push(geo);
       this.gardenMeshes.push(mesh);
     }
-
-    // contorno da célula apontada
-    const box = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
-    this.outline = new THREE.LineSegments(box, new THREE.LineBasicMaterial({ color: 0xfff3d8 }));
-    this.outline.visible = false;
-    this.scene.add(this.outline);
 
     // fila inicial: todas as seções não vazias da região (4 × 4 chunks), da mais perto da chegada para fora
     for (const k of initialSections(this.volume)) this.pending.add(k);
@@ -1183,8 +1176,8 @@ export class TitanRenderer {
     if (entry.opaque || entry.liquid || entry.glass) this.sections.set(key, entry); else this.sections.delete(key);
   }
 
-  /** Um quadro: câmera, malhas pendentes (mais perto primeiro, com orçamento de tempo), contorno e desenho. */
-  render(eye: { x: number; y: number; z: number }, yaw: number, pitch: number, target: { x: number; y: number; z: number; box?: Box } | null, time: number): void {
+  /** Um quadro: câmera, malhas pendentes (mais perto primeiro, com orçamento de tempo) e desenho. */ // `_target` (a célula apontada) não desenha mais contorno (ADR 0186); a mira segue valendo para as ações
+  render(eye: { x: number; y: number; z: number }, yaw: number, pitch: number, _target: { x: number; y: number; z: number; box?: Box } | null, time: number): void {
     const fovGoal = this.sprintOn ? 1 : 0;
     if (this.sprintFov !== fovGoal) { // abre e fecha o campo de visão em ~0,15 s
       const now = performance.now(), dt = this.lastFovMs ? Math.min(0.1, (now - this.lastFovMs) / 1000) : 0.016;
@@ -1246,13 +1239,6 @@ export class TitanRenderer {
     if (this.liquidTexIso) {
       if (this.liquidRowsIso > 1) this.liquidTexIso.offset.y = liquidRowOffset(time, this.liquidRowsIso);
       else this.liquidTexIso.offset.x = this.liquidTex.offset.x;
-    }
-    this.outline.visible = !!target;
-    if (target) {
-      // célula inteira (bloco) ou a caixa do objeto (lanterna), 2 mm maior para não cintilar sobre as faces
-      const b = target.box ?? [target.x, target.y, target.z, target.x + 1, target.y + 1, target.z + 1];
-      this.outline.position.set((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2);
-      this.outline.scale.set(b[3] - b[0] + 0.004, b[4] - b[1] + 0.004, b[5] - b[2] + 0.004);
     }
     if (this.perf && this.built) this.perf.record('buildFrame', performance.now() - tb); // malha + geometria de todo o quadro
     const tr = this.perf ? performance.now() : 0;

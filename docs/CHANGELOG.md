@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.281.0 — Sem contorno no bloco apontado (08/12/2026)
+- **ADR 0186.** O contorno de linhas na célula/objeto apontado deixou de ser desenhado (`TitanRenderer`); a mira segue definindo o alvo das ações.
+
 ## Orvalis v0.280.0 — Camas v2 (08/12/2026)
 - **ADR 0185.** Textura das camas redesenhada em código (`scripts/make-orvalis-cama.py`, no lugar de `make-orvalis-camas.py`): um retângulo por face, palha lisa e branca acolchoada; atlas 64 × 144 com estrados de carvalho, cerejeira e bétula (só o carvalho é jogável; as outras madeiras aguardam aprovação de regra, ADR 0116); ícones 179/180 novos. Colisão, ids e regras iguais.
 
