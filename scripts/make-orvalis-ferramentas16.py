@@ -147,13 +147,69 @@ def flecha():
     return c.render()
 
 
+def gume(c, mat, rows, borda=None):
+    """Preenche linhas {y: (x0, x1)}; `borda` ('esq'/'dir') deixa o fio com o tom de brilho."""
+    for y, (x0, x1) in rows.items():
+        for x in range(x0, x1 + 1):
+            tone = 3 if (borda == 'esq' and x == x0) or (borda == 'dir' and x == x1) else None
+            c.put(x, y, mat, tone)
+
+
+def machado(mat):
+    c = Canvas()
+    cabo(c, 2, 14, 10, 6)
+    gume(c, mat, {2: (9, 12), 3: (7, 13), 4: (6, 13), 5: (6, 12), 6: (6, 9), 7: (7, 8)}, 'esq')
+    return c.render()
+
+
+def pa(mat):
+    c = Canvas()
+    cabo(c, 2, 14, 9, 7)
+    ax, ay, bx, by = 8.5, 7.5, 14.0, 2.0
+    L = math.hypot(bx - ax, by - ay)
+    for y in range(N):
+        for x in range(N):
+            s_ = ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / (L * L)
+            d = abs((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / L
+            if 0.05 <= s_ <= 1.0 and d <= 2.7 * math.sqrt(max(0.0, 1 - ((s_ - 0.55) / 0.5) ** 2)):
+                c.put(x, y, mat)
+    return c.render()
+
+
+def enxada(mat):
+    c = Canvas()
+    cabo(c, 2, 14, 11, 5)
+    gume(c, mat, {2: (7, 13), 3: (7, 13), 4: (7, 9), 5: (7, 8), 6: (7, 8)}, 'esq')
+    return c.render()
+
+
+def clava():
+    c = Canvas()
+    cabo(c, 2, 14, 8, 8)
+    cx, cy = 11.0, 4.5
+    for y in range(N):
+        for x in range(N):
+            u = ((x - cx) + (y - cy) * -1) / math.sqrt(2)  # ao longo do cabo
+            v = ((x - cx) + (y - cy)) / math.sqrt(2)  # de través
+            if (u / 5.0) ** 2 + (v / 3.4) ** 2 <= 1.0:
+                c.put(x, y, 'tabua')
+    for p_ in ((10, 4), (12, 3), (11, 6), (13, 5)):
+        c.put(p_[0], p_[1], 'madeira', 0)  # nós da madeira
+    return c.render()
+
+
 def todos():
-    return {
-        'picareta_pedra': picareta('pedra'),
-        'espada_madeira': espada('tabua'),
-        'arco': arco(),
-        'flecha': flecha(),
-    }
+    """nome do arquivo (sem `orvalis_` e `_v2_16x16.png`) -> imagem."""
+    d = {}
+    for nome, f in (('picareta', picareta), ('machado', machado), ('pa', pa), ('enxada', enxada)):
+        d[f'{nome}_madeira'] = f('tabua')
+        d[f'{nome}_pedra'] = f('pedra')
+    d['espada_madeira'] = espada('tabua')
+    d['espada_pedra'] = espada('pedra')
+    d['clava_madeira'] = clava()
+    d['arco'] = arco()
+    d['flecha'] = flecha()
+    return d
 
 
 def main():
@@ -162,15 +218,17 @@ def main():
         out = args[1]
         os.makedirs(out, exist_ok=True)
         icons = todos()
-        z = 16
-        sheet = Image.new('RGBA', (len(icons) * (N * z + 16), N * z + 16), (80, 105, 80, 255))
+        z = 10
+        cols = 7
+        rows = (len(icons) + cols - 1) // cols
+        sheet = Image.new('RGBA', (cols * (N * z + 16), rows * (N * z + 16)), (80, 105, 80, 255))
         for i, im in enumerate(icons.values()):
-            sheet.alpha_composite(im.resize((N * z, N * z), Image.NEAREST), (i * (N * z + 16) + 8, 8))
+            sheet.alpha_composite(im.resize((N * z, N * z), Image.NEAREST), ((i % cols) * (N * z + 16) + 8, (i // cols) * (N * z + 16) + 8))
         sheet.save(os.path.join(out, 'amostra.png'))
         return
     out = args[0] if args else 'assets-src/titan/arte16'
     for name, im in todos().items():
-        im.save(os.path.join(out, f'orvalis_{name}_16x16.png'))
+        im.save(os.path.join(out, f'orvalis_{name}_v2_16x16.png'))
 
 
 if __name__ == '__main__':
