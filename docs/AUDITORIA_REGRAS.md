@@ -103,3 +103,4 @@ _(cada auditoria entra aqui com a data, a decisão e a ADR ou item do CHANGELOG 
 - **Ícone e interior do baú; luz da mão** — 07/12/2026: Ícone isométrico e interior do baú; luz dos itens na mão (defeito do bloco a 5 %) → v0.269.0 ([ADR 0175](adr/0175-bau-icone-interior-luz-da-mao.md)).
 - **Limpeza de assets e scripts sem uso** — 07/12/2026: Limpeza de assets e scripts sem uso (63 arquivos, 13,6 MB) → v0.270.0 ([ADR 0176](adr/0176-limpeza-de-assets.md)).
 - **Partículas de quebra de bloco** — 07/12/2026: Partículas de quebra de bloco (números adaptados) → v0.271.0 ([ADR 0177](adr/0177-particulas-de-quebra.md)).
+- **Toras v2 de cerejeira e bétula** — 07/12/2026: Toras v2 de cerejeira e bétula → v0.273.0 ([ADR 0178](adr/0178-toras-v2-cerejeira-betula.md)).

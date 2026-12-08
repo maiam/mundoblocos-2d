@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.273.0 — Toras v2 de cerejeira e bétula (07/12/2026)
+- **ADR 0178.** Novas texturas 16 × 16 das toras de cerejeira e de bétula (topo com anéis quadrados concêntricos regulares, lateral em manchas verticais, no estilo da tora de carvalho v2), por `scripts/make-orvalis-toras.py`; atlas de terreno (32 e 8 px), ícones e atlas de itens regenerados. Sem mudança de regra, id, save ou rede.
+
 ## Orvalis v0.272.0 — Menos partículas de quebra (08/12/2026)
 - **ADR 0177 (ajuste).** Pedido do dono: reduzir a quantidade, sobretudo na conclusão da quebra. Rajada final de 64 → **14 pedaços** em pontos sorteados (`BREAK_COUNT`; a grade `BREAK_GRID` saiu) e golpes ao minerar de 3 → **2** (`MINE_COUNT`); tamanho, vida, gravidade e luz iguais. Só cliente.
 
