@@ -192,7 +192,7 @@ export class TitanClient {
       let g = byId.get(w.id);
       if (!g) g = { id: w.id, camp: { x: w.x, z: w.z }, body: newBody(w.x, w.y, w.z), yaw: w.yaw, phase: w.ph, t: 0, home: { x: w.x, z: w.z }, goal: { x: w.x, z: w.z }, pause: 0, stuck: 0, hp: w.hp, hurt: w.hu, cooldown: 0, swing: w.sw, hitDone: true, target: null, deadFor: 0, clock: w.c, seed: [...w.id].reduce((a, ch) => (Math.imul(a, 31) + ch.charCodeAt(0)) >>> 0, 7) };
       g.body.x = w.x; g.body.y = w.y; g.body.z = w.z;
-      g.yaw = w.yaw; g.phase = w.ph; g.hp = w.hp; g.swing = w.sw; g.hurt = w.hu; g.clock = w.c;
+      g.yaw = w.yaw; g.phase = w.ph; g.hp = w.hp; g.swing = w.sw; g.hurt = w.hu; g.clock = w.c; g.lunge = w.lu ?? -1;
       this.grunhoMoving.set(g.id, !!w.m);
       next.push(g);
     }

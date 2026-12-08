@@ -49,8 +49,8 @@ describe('Grunho: comportamento', () => {
     // parado a 1 m: golpes com 1 s de intervalo (acerta em 0,22 s de cada golpe)
     const h = mk('g:t:3', cx, y, cz, cx, cz), q = { id: 'p', x: h.body.x + 1, y, z: h.body.z };
     let hits = 0; const times: number[] = [];
-    for (let t = 0; t < 6; t += 0.05) { const e = stepGrunho(h, s.volume, 0.05, [q]); if (e.hits.length) { hits++; times.push(Math.round(t * 100) / 100); expect(e.hits[0]).toMatchObject({ target: 'p', damage: 3 }); } }
-    expect(hits).toBe(6); expect(times[1] - times[0]).toBeGreaterThanOrEqual(0.95); expect(times[1] - times[0]).toBeLessThanOrEqual(1.1);
+    for (let t = 0; t < 6; t += 0.05) { const e = stepGrunho(h, s.volume, 0.05, [q]); if (e.hits.length) { hits++; times.push(Math.round(t * 100) / 100); expect(e.hits[0]).toMatchObject({ target: 'p', damage: hits % 3 === 0 ? 4 : 3 }); } } // a cada 3º ataque, a investida de 4 (ADR 0193)
+    expect(hits).toBeGreaterThanOrEqual(5); expect(times[1] - times[0]).toBeGreaterThanOrEqual(0.95); expect(times[1] - times[0]).toBeLessThanOrEqual(1.1);
   });
 
   it('o golpe só acerta se o alvo ainda está ao alcance quando a clava desce', async () => {

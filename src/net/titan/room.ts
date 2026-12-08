@@ -317,7 +317,7 @@ export class TitanRoom {
 
   private wireGrunho(g: Grunho): WireGrunho {
     const r2 = (v: number): number => Math.round(v * 100) / 100;
-    return { id: g.id, x: r2(g.body.x), y: r2(g.body.y), z: r2(g.body.z), yaw: r2(g.yaw), ph: g.phase === 'dead' ? 'wander' : g.phase, hp: g.hp, sw: g.swing < 0 ? -1 : r2(g.swing), hu: Math.round(Math.min(g.hurt, 9) * 10) / 10, m: this.grunhoMoving.get(g.id) ? 1 : 0, c: r2(g.clock) };
+    return { id: g.id, x: r2(g.body.x), y: r2(g.body.y), z: r2(g.body.z), yaw: r2(g.yaw), ph: g.phase === 'dead' ? 'wander' : g.phase, hp: g.hp, sw: g.swing < 0 ? -1 : r2(g.swing), hu: Math.round(Math.min(g.hurt, 9) * 10) / 10, m: this.grunhoMoving.get(g.id) ? 1 : 0, c: r2(g.clock), ...((g.lunge ?? -1) >= 0 ? { lu: r2(g.lunge!) } : {}) };
   }
 
   private faunaNear(p: Player, id: string): { idx: number; f: Fauna } | null {

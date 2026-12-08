@@ -29,6 +29,8 @@ export const GRUNHO = {
   respawnS: 600,
   /** Chance de soltar a Clava de Madeira ao ser abatido (ADR 0148; o sorteio é da seed, do goblin e do instante). */
   dropChance: 0.25,
+  /** Investida (ADR 0193): a cada `lungeEvery`-ésimo ataque seguido ele avisa `lungeWindupS` s (braços para o alto), salta `lungeSpeed` m/s por `lungeS` s (~2,5 m) e acerta `lungeDamage` se chega a `lungeHitReach` m. Começa a até `lungeTrigger` m do alvo. */
+  lungeEvery: 3, lungeWindupS: 0.3, lungeS: 0.25, lungeSpeed: 11, lungeDamage: 4, lungeHitReach: 1.4, lungeTrigger: 3.5,
 } as const;
 
 const WALK_REF = 4.3; // a caminhada do jogador (physics.ts): o `stepBody` lê a entrada como fração dela
@@ -58,6 +60,10 @@ export interface Grunho {
   cooldown: number;
   /** Segundos desde o início do gesto do golpe (−1 = não está golpeando) e se o dano já foi aplicado nele. */
   swing: number;
+  /** Golpes comuns desde a última investida (ADR 0193) e segundos desde o início da investida (−1/ausente = não investe); só de execução. */
+  strikes?: number; lunge?: number;
+  /** A investida já acertou (um dano só por salto). */
+  lungeHit?: boolean;
   hitDone: boolean;
   /** Quem ele persegue (id do jogador) ou `null`. */
   target: string | null;
@@ -128,13 +134,26 @@ export function stepGrunho(g: Grunho, vol: TitanVolume, dt: number, targets: rea
   }
   const leashed = dist2(b.x, b.z, g.camp.x, g.camp.z) > GRUNHO.chaseRadius;
   if (best && !leashed && g.phase !== 'return') { if (g.phase !== 'chase') { g.phase = 'chase'; g.t = 0; } g.target = best.id; }
-  else if (g.phase === 'chase') { g.phase = 'return'; g.t = 0; g.target = null; g.swing = -1; }
+  else if (g.phase === 'chase') { g.phase = 'return'; g.t = 0; g.target = null; g.swing = -1; g.lunge = -1; }
 
+  const lunging = (g.lunge ?? -1) >= 0;
+  if (lunging) { // investida (ADR 0193): aviso parado e olhando o alvo, depois um salto numa direção só
+    const tg = targets.find((t) => t.id === g.target), before = g.lunge!;
+    g.lunge = before + dt;
+    if (before < GRUNHO.lungeWindupS && g.lunge >= GRUNHO.lungeWindupS && tg) { // fim do aviso: o impulso (recuo `kx/kz`) aponta para onde o alvo está agora
+      face(tg.x, tg.z); const dx = tg.x - b.x, dz = tg.z - b.z, d = Math.hypot(dx, dz) || 1;
+      b.kx = (dx / d) * GRUNHO.lungeSpeed; b.kz = (dz / d) * GRUNHO.lungeSpeed;
+    } else if (g.lunge < GRUNHO.lungeWindupS && tg) face(tg.x, tg.z);
+    if (g.lunge >= GRUNHO.lungeWindupS && !g.lungeHit && tg && dist2(tg.x, tg.z, b.x, b.z) <= GRUNHO.lungeHitReach && Math.abs(tg.y - b.y) < 1.6) { g.lungeHit = true; hits.push({ target: tg.id, damage: GRUNHO.lungeDamage, dx: tg.x - b.x, dz: tg.z - b.z }); }
+    if (g.lunge >= GRUNHO.lungeWindupS + GRUNHO.lungeS) { g.lunge = -1; g.cooldown = GRUNHO.hitIntervalS; }
+  }
   if (g.phase === 'chase' && best) {
-    if (g.swing >= 0) face(best.x, best.z); // golpeando, fica parado e olha o alvo
+    if (lunging) { /* parado no aviso; no salto, o impulso leva o corpo */ }
+    else if (g.swing >= 0) face(best.x, best.z); // golpeando, fica parado e olha o alvo
+    else if (g.cooldown === 0 && (g.strikes ?? 0) >= GRUNHO.lungeEvery - 1 && bestD <= GRUNHO.lungeTrigger) { g.lunge = 0; g.lungeHit = false; g.strikes = 0; face(best.x, best.z); }
     else if (bestD <= GRUNHO.reach) {
       face(best.x, best.z);
-      if (g.cooldown === 0) { g.swing = 0; g.hitDone = false; g.cooldown = GRUNHO.hitIntervalS; }
+      if (g.cooldown === 0) { g.swing = 0; g.hitDone = false; g.cooldown = GRUNHO.hitIntervalS; g.strikes = (g.strikes ?? 0) + 1; }
     } else walkTo(best.x, best.z, GRUNHO.run);
   } else if (g.phase === 'return') {
     if (dist2(b.x, b.z, g.home.x, g.home.z) < 0.6) {
@@ -195,11 +214,15 @@ export function grunhoAim(list: readonly Grunho[], ox: number, oy: number, oz: n
 export interface GrunhoPose { legs: [number, number]; armL: number; armR: number; headYaw: number; headPitch: number; bob: number; /** Deitado (o NPC que dorme, ADR 0155): o `GrunhoView` deita o corpo de costas, com a cabeça no sentido do giro. */ lie?: boolean; /** Objeto na mão (NPCs, ADR 0160 Fase 5): o item cujo sprite de mão aparece; ausente/`null` = nenhum. */ held?: number | null; /** Clarão de dano 0..1 (ADR 0192). */ flash?: number }
 export function grunhoPose(g: Grunho, moving: boolean): GrunhoPose {
   const c = g.clock, run = g.phase === 'chase' || g.phase === 'return', w = c * (run ? 11 : 6), amp = moving ? (run ? 0.8 : 0.5) : 0, s = Math.sin(w) * amp;
-  let armR = -s * 0.5 + Math.sin(c * 1.7 + g.seed) * 0.03;
+  let armR = -s * 0.5 + Math.sin(c * 1.7 + g.seed) * 0.03, armL = s * 0.8, lunge = 0;
+  if ((g.lunge ?? -1) >= 0) { // aviso da investida: os dois braços sobem e o corpo se inclina; no salto, descem
+    const p = Math.min(1, g.lunge! / GRUNHO.lungeWindupS);
+    armR = -2.6 * p + (g.lunge! >= GRUNHO.lungeWindupS ? 1.2 : 0); armL = -2.6 * p; lunge = 0.35 * p;
+  }
   if (g.swing >= 0) {
     const p = Math.min(1, g.swing / GRUNHO.swingS);
     armR = p < 0.35 ? 0.9 * (p / 0.35) : p < 0.6 ? 0.9 + (-2.2 - 0.9) * ((p - 0.35) / 0.25) : -2.2 * (1 - (p - 0.6) / 0.4);
   }
   const flinch = g.hurt < 0.3 ? 1 - g.hurt / 0.3 : 0;
-  return { legs: [s, -s], armL: s * 0.8, armR, headYaw: moving ? 0 : Math.sin(c * 0.7 + g.seed) * 0.25, headPitch: -0.4 * flinch + (g.swing >= 0 ? 0.15 : 0), bob: moving ? Math.abs(Math.sin(w)) * 0.03 : 0, flash: flinch };
+  return { legs: [s, -s], armL, armR, headYaw: moving ? 0 : Math.sin(c * 0.7 + g.seed) * 0.25, headPitch: -0.4 * flinch + (g.swing >= 0 ? 0.15 : 0) + lunge, bob: moving ? Math.abs(Math.sin(w)) * 0.03 : 0, flash: flinch };
 }

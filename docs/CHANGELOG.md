@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.288.0 — Investida do Grunho (08/12/2026)
+- **ADR 0193.** A cada 3º ataque o Grunho avisa 0,3 s e salta ~2,4 m, causando 4 de dano; dá para esquivar. `WireGrunho.lu` opcional; protocolo segue 15. Pacote da sala a sincronizar no servidor.
+
 ## Orvalis v0.287.0 — Polimento do combate (08/12/2026)
 - **ADR 0192.** Grude de mira (cone de 3° nos golpes em mob, 1ª pessoa), clarão vermelho no animal e no Grunho feridos, flecha que crava em bloco vira item recolhível. Sem mudança de protocolo (segue 15).
 
