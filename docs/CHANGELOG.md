@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.278.0 — Seis personagens e tela Personagem na landing (07/12/2026)
+- **ADR 0183.** Seis personagens (3 mulheres, 3 homens) como skins 64 × 64 (`scripts/make-orvalis-personagens.py`, atlas `orvalis-personagens.webp`) e a tela **Personagem** na landing: nomes à esquerda, quadro à direita, escolha lembrada neste aparelho. Fonte de bitmap completa (A–Z). Sem mudança de regra, id, save ou rede.
+
 ## Orvalis v0.277.0 — Landing com botão Jogar (07/12/2026)
 - **ADR 0182.** Landing pixel art com botão **Jogar** (`src/landing/`), só na raiz sem parâmetros: cena montada com os tiles do atlas do jogo, título e rótulo em fonte de bitmap, lago e nuvens animados; o botão leva a `?mundo=orvalis3d`. `start_url` do PWA vai direto ao jogo. Sem mudança de regra, id, save ou rede.
 

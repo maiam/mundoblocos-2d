@@ -58,6 +58,7 @@ import fazendaGalinha from '../../assets/orvalis-fazenda-galinha.webp';
 import fazendaModelos from './fazenda-modelos.json';
 import grunhoModelos from './grunho-modelos.json';
 import grunhoAtlas from '../../assets/orvalis-grunho.webp';
+import personagensAtlas from '../../assets/orvalis-personagens.webp';
 import bentoModelos from './bento-modelos.json';
 import bentoAtlas from '../../assets/orvalis-bento.webp';
 import ameliaModelos from './amelia-modelos.json';
@@ -132,6 +133,7 @@ export const titanPortaMadeiraModels = portaMadeiraModels as { portas: Record<'c
 export const titanPortaMadeiraUrl: string = portaMadeiraTex; // tira 192 × 16: por madeira, frente | verso | borda | alçapão
 export const titanMuretaPedraUrl: string = muretaPedraTex; // Mureta de Pedra (ADR 0110): tira topo | face; o modelo sai de `render/muretaModel.ts`
 export const orvalisFazendaUrls = { porco: fazendaPorco, vaca: fazendaVaca, ovelha: fazendaOvelha, galinha: fazendaGalinha } as const; // fauna de fazenda do Orvalis (ADR 0124): um atlas UV por animal (128 × 128; UVs em fração de 64 × 64)
+export const orvalisPersonagensUrl: string = personagensAtlas; // personagens jogáveis (ADR 0183): 6 skins de 64 × 64 empilhadas (64 × 384), na ordem de `landing/personagens.ts`
 export const orvalisGrunhoUrl = grunhoAtlas; // Grunho Casca-Rachada (ADR 0147): atlas UV de 128 × 128
 export const orvalisBauUrl = bauOrvalisAtlas; // Baú de Carvalho do Orvalis (ADR 0158 e 0173): atlas de 64 × 16 (4 tiles: frente, lado, topo, fundo)
 export const orvalisCamasUrl = camasAtlas; // camas do Orvalis (ADR 0153): atlas de 64 × 64 (cor × topo/frente)
