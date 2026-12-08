@@ -2,7 +2,7 @@
   "name": "Orvalis",
   "short_name": "Orvalis",
   "lang": "pt-BR",
-  "start_url": "./",
+  "start_url": "./?mundo=orvalis3d",
   "scope": "./",
   "display": "fullscreen",
   "orientation": "landscape",

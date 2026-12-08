@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.277.0 — Landing com botão Jogar (07/12/2026)
+- **ADR 0182.** Landing pixel art com botão **Jogar** (`src/landing/`), só na raiz sem parâmetros: cena montada com os tiles do atlas do jogo, título e rótulo em fonte de bitmap, lago e nuvens animados; o botão leva a `?mundo=orvalis3d`. `start_url` do PWA vai direto ao jogo. Sem mudança de regra, id, save ou rede.
+
 ## Orvalis v0.276.0 — Vidro v2 (moldura fina e miolo transparente) (07/12/2026)
 - **ADR 0181.** Novo vidro 16 × 16 (versão A escolhida): moldura fina, miolo transparente e dois reflexos (`scripts/make-orvalis-vidro.py`); ícone do item 178 passa à lista de 16 px; atlas de terreno, de itens e máscaras regenerados. Sem mudança de regra, id, save ou rede.
 
