@@ -61,6 +61,8 @@ Os 94 PNGs estão em `assets-src/orvalis-voxel/catalogo/` (mapa em `catalogo/LEI
 
 **Seis personagens e tela Personagem na landing (ADR 0183, v0.278.0):** feito personagens e tela de escolha. **Pendências:** usar a skin escolhida no avatar da isométrica (hoje um boneco de caixas provisório) e nos jogadores da sala (campo novo na rede, `TITAN_PROTOCOL_VERSION`, jogo e servidor juntos); aceite no aparelho (toque, paisagem de ~360 px); decidir se há mais de 6 personagens, cores e animação de andar.
 
+**Camas e baús de cerejeira e bétula (ADR 0187, v0.282.0):** feito. **Dependência:** regenerar o pacote da sala (`npm run build:net` + `sync-net` no servidor) para aceitar os ids 446–485. Demais cores de cama esperam corantes; item novo é o 188.
+
 **Sem contorno de mira (ADR 0186, v0.281.0):** feito. **Pendência:** validar no toque/isométrica se falta indicador da célula alvo; se sim, indicador discreto só nessas vistas.
 
 **Camas v2 (ADR 0185, v0.280.0):** feito arte nova. **Pendência (ADR 0116, aguarda aprovação do dono):** camas com estrado de cerejeira e bétula (blocos ≥ 446 com a madeira no id, itens 182–184, receitas com a tábua da madeira + lã/trigo; arte e parâmetro `wood` do modelo já prontos); demais cores esperam corantes.

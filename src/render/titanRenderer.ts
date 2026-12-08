@@ -52,7 +52,7 @@ function pixelTexture(img: HTMLImageElement): THREE.Texture {
   return t;
 }
 /** Linhas do atlas de itens (4 colunas × 11 linhas de 32 px = 44 ids; 41 em uso, ADR 0102). */
-const ITEM_ROWS = 46;
+const ITEM_ROWS = 47;
 /** Brilho próprio da chama da tocha (0–1, antes do tom quente): a tocha também ilumina o que está em volta pelo motor de luz. */
 const TORCH_GLOW = 0.6;
 /** Brilho próprio da fogueira (ADR 0146): a arte tem contorno escuro e vermelhos fundos, então brilha mais que a tocha para a chama ler de dia. */
@@ -430,17 +430,17 @@ export class TitanRenderer {
     const floraMat = new THREE.MeshBasicMaterial({ map: this.hotbarTex, vertexColors: true, fog: true, alphaTest: 0.5, side: THREE.DoubleSide });
     patchDayLight(floraMat, this.ambient, { instGlow: true, instSky: true });
     const flora = (Object.keys(FLORA_CELLS) as ModelKind[]).map((k) => [k, floraModel(k, ITEM_ROWS), floraMat] as [ModelKind, ModelData, THREE.Material]);
-    // Camas do Orvalis (ADR 0153): atlas de 64 × 64 (cor × topo/frente); sem ele (Titã) as malhas existem, vazias, com o atlas de terreno de reserva
+    // Camas do Orvalis (ADR 0153 e 0185): atlas de 64 × 144 (cor × madeira); sem ele (Titã) as malhas existem, vazias, com o atlas de terreno de reserva
     const camtex = new THREE.Texture(extra.camas ?? atlas);
     camtex.colorSpace = THREE.SRGBColorSpace; camtex.magFilter = THREE.NearestFilter; camtex.minFilter = THREE.NearestFilter; camtex.generateMipmaps = false; camtex.flipY = false; camtex.needsUpdate = true;
     const camasmat = new THREE.MeshBasicMaterial({ map: camtex, vertexColors: true, fog: true });
     patchDayLight(camasmat, this.ambient, { instGlow: true, instSky: true });
-    const bauotex = new THREE.Texture(extra.bauO ?? atlas); // Baú de Carvalho do Orvalis (ADR 0173): atlas de 64 × 16
+    const bauotex = new THREE.Texture(extra.bauO ?? atlas); // Baú de Carvalho do Orvalis (ADR 0173 e 0187): atlas de 80 × 48 (3 madeiras)
     bauotex.colorSpace = THREE.SRGBColorSpace; bauotex.magFilter = THREE.NearestFilter; bauotex.minFilter = THREE.NearestFilter; bauotex.generateMipmaps = false; bauotex.flipY = false; bauotex.needsUpdate = true;
     const bauomat = new THREE.MeshBasicMaterial({ map: bauotex, vertexColors: true, fog: true, alphaTest: 0.5 });
     patchDayLight(bauomat, this.ambient, { instGlow: true, instSky: true });
-    const bauO = bauOrvalisModels();
-    const batches: Array<[ModelKind, ModelData, THREE.Material]> = [...flora, ['tocha', tocha.standing, tmat], ['tochaParede', tocha.wall, tmat], ['fogueira', fogueiraModel(ITEM_ROWS), tmat], ['porta', doorModelData(), pmat], ['workbench', titanWorkbenchModel, wmat], ['marco', titanMarcoModel, mmat], ['painel', this.tm.painel, mmat], ['escada', this.tm.escada, emat], ['bau', titanBauModel, bmat], ['bauTampa', this.tm.bauTampa, bmat], ['bauO', bauO.body, bauomat], ['bauOTampa', bauO.lid, bauomat], ['cama', this.tm.cama, camat], ...ORVALIS_BED_KINDS.map((k, c): [ModelKind, ModelData, THREE.Material] => [k, camaOrvalisModel(c), camasmat]), ['braseiro', this.tm.braseiro, brmat], ['braseiroAceso', this.tm.braseiroAceso, brmat], ['degrau', titanDegrauModel, jmat], ['degrauPedra', titanDegrauPedraModel, dmat], ...WOOD_STAIR_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, titanDegrauMadeiraModels[(['carvalho', 'cerejeira', 'betula'] as const)[i]], wdmat]), ...FENCE_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, fenceModelData(i >> 4, i & 15), cemat]), ...GATE_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, gateModelData(i >> 1, (i & 1) === 1), cemat]), ...WOOD_DOOR_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, titanPortaMadeiraModels.portas[(['carvalho', 'cerejeira', 'betula'] as const)[i]], pwmat]), ...TRAPDOOR_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, titanPortaMadeiraModels.alcapoes[(['carvalho', 'cerejeira', 'betula'] as const)[(i / 3) | 0]][(['baixo', 'cima', 'aberto'] as const)[i % 3]], pwmat]), ...MURETA_KINDS.map((k, m): [ModelKind, ModelData, THREE.Material] => [k, wallModelData(m), mumat]), ['cadeira', titanCadeiraModel, jmat]];
+    const bauO = bauOrvalisModels(0), bauC = bauOrvalisModels(1), bauB = bauOrvalisModels(2); // carvalho, cerejeira, bétula: uma linha de 16 px do atlas cada (ADR 0187)
+    const batches: Array<[ModelKind, ModelData, THREE.Material]> = [...flora, ['tocha', tocha.standing, tmat], ['tochaParede', tocha.wall, tmat], ['fogueira', fogueiraModel(ITEM_ROWS), tmat], ['porta', doorModelData(), pmat], ['workbench', titanWorkbenchModel, wmat], ['marco', titanMarcoModel, mmat], ['painel', this.tm.painel, mmat], ['escada', this.tm.escada, emat], ['bau', titanBauModel, bmat], ['bauTampa', this.tm.bauTampa, bmat], ['bauO', bauO.body, bauomat], ['bauOTampa', bauO.lid, bauomat], ['bauC', bauC.body, bauomat], ['bauCTampa', bauC.lid, bauomat], ['bauB', bauB.body, bauomat], ['bauBTampa', bauB.lid, bauomat], ['cama', this.tm.cama, camat], ...ORVALIS_BED_KINDS.map((k, c): [ModelKind, ModelData, THREE.Material] => [k, camaOrvalisModel(c & 1, c >> 1), camasmat]), ['braseiro', this.tm.braseiro, brmat], ['braseiroAceso', this.tm.braseiroAceso, brmat], ['degrau', titanDegrauModel, jmat], ['degrauPedra', titanDegrauPedraModel, dmat], ...WOOD_STAIR_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, titanDegrauMadeiraModels[(['carvalho', 'cerejeira', 'betula'] as const)[i]], wdmat]), ...FENCE_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, fenceModelData(i >> 4, i & 15), cemat]), ...GATE_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, gateModelData(i >> 1, (i & 1) === 1), cemat]), ...WOOD_DOOR_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, titanPortaMadeiraModels.portas[(['carvalho', 'cerejeira', 'betula'] as const)[i]], pwmat]), ...TRAPDOOR_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, titanPortaMadeiraModels.alcapoes[(['carvalho', 'cerejeira', 'betula'] as const)[(i / 3) | 0]][(['baixo', 'cima', 'aberto'] as const)[i % 3]], pwmat]), ...MURETA_KINDS.map((k, m): [ModelKind, ModelData, THREE.Material] => [k, wallModelData(m), mumat]), ['cadeira', titanCadeiraModel, jmat]];
     for (const [kind, model, material] of batches) {
       const mesh = new THREE.InstancedMesh(modelGeometry(model), material, 8);
       mesh.count = 0;
@@ -590,9 +590,9 @@ export class TitanRenderer {
     this.modelSeen = this.volume.modelVersion;
     this.campfireYaw.length = 0; // as matrizes foram refeitas: a fogueira volta a se virar para a câmera no quadro
     const mat = new THREE.Matrix4();
-    for (const kind of ['workbench', 'marco', 'painel', 'escada', 'bau', 'bauO', 'cama', ...ORVALIS_BED_KINDS, 'braseiro', 'braseiroAceso', 'degrau', 'degrauPedra', ...WOOD_STAIR_KINDS, ...FENCE_KINDS, ...GATE_KINDS, ...WOOD_DOOR_KINDS, ...TRAPDOOR_KINDS, ...MURETA_KINDS, 'cadeira', 'porta', 'tocha', 'tochaParede', 'fogueira', ...(Object.keys(FLORA_CELLS) as ModelKindName[])] as const) {
+    for (const kind of ['workbench', 'marco', 'painel', 'escada', 'bau', 'bauO', 'bauC', 'bauB', 'cama', ...ORVALIS_BED_KINDS, 'braseiro', 'braseiroAceso', 'degrau', 'degrauPedra', ...WOOD_STAIR_KINDS, ...FENCE_KINDS, ...GATE_KINDS, ...WOOD_DOOR_KINDS, ...TRAPDOOR_KINDS, ...MURETA_KINDS, 'cadeira', 'porta', 'tocha', 'tochaParede', 'fogueira', ...(Object.keys(FLORA_CELLS) as ModelKindName[])] as const) {
       const cells = this.volume.modelCells(kind);
-      for (const target of kind === 'bau' ? (['bau', 'bauTampa'] as const) : kind === 'bauO' ? (['bauO', 'bauOTampa'] as const) : [kind]) { // a tampa do baú é outra malha nas mesmas células (ADR 0093)
+      for (const target of kind in LID_OF ? [kind, LID_OF[kind as keyof typeof LID_OF]] as ModelKind[] : [kind]) { // a tampa do baú é outra malha nas mesmas células (ADR 0093)
         let mesh = this.modelMeshes[target];
         if (cells.length > mesh.instanceMatrix.count) {
           const n = new THREE.InstancedMesh(mesh.geometry, mesh.material, Math.max(cells.length, mesh.instanceMatrix.count * 2));
@@ -602,10 +602,10 @@ export class TitanRenderer {
           mesh = this.modelMeshes[target] = n;
         }
         const glow = new Float32Array(mesh.instanceMatrix.count * 3), skyI = new Float32Array(mesh.instanceMatrix.count).fill(1);
-        if (target === 'bauTampa' || target === 'bauOTampa') for (const [k, l] of [...this.lidIndex]) if (l.o === (target === 'bauOTampa')) this.lidIndex.delete(k); // cada baú limpa só as tampas do próprio tipo
+        if (isLidKind(target)) for (const [k, l] of [...this.lidIndex]) if (l.lid === target) this.lidIndex.delete(k); // cada baú limpa só as tampas do próprio tipo
         if (isDoorKind(target)) for (const [k, d] of [...this.doorIndex]) if (d.kind === target) this.doorIndex.delete(k);
         cells.forEach(([x, y, z, turn], i) => {
-          if (target === 'bauTampa' || target === 'bauOTampa') { const o = target === 'bauOTampa'; this.lidIndex.set(lidKey(x, y, z), { i, x, y, z, turn, o }); this.setLidMatrix(mesh, i, x, y, z, turn, this.lidAngles.get(lidKey(x, y, z)) ?? 0, o); }
+          if (isLidKind(target)) { this.lidIndex.set(lidKey(x, y, z), { i, x, y, z, turn, lid: target }); this.setLidMatrix(mesh, i, x, y, z, turn, this.lidAngles.get(lidKey(x, y, z)) ?? 0, target); }
           else if (isDoorKind(target)) { // o `turn` leva giro (0–3), abertura (bit 2) e dobradiça à direita (bit 3); a folha parte da abertura que já tinha (ADR 0102)
             const key = lidKey(x, y, z), open = (turn & 4) !== 0, d = { kind: target, i, x, y, z, turn: turn & 3, hingeRight: (turn & 8) !== 0, open };
             this.doorIndex.set(key, d);
@@ -662,12 +662,12 @@ export class TitanRenderer {
 
   // ---- Tampa do baú (ADR 0093) ----
   private readonly lidAngles = new Map<string, number>();
-  private readonly lidIndex = new Map<string, { i: number; x: number; y: number; z: number; turn: number; o: boolean }>(); // `o` = baú de carvalho do Orvalis (ADR 0158)
+  private readonly lidIndex = new Map<string, { i: number; x: number; y: number; z: number; turn: number; lid: ModelKind }>(); // `lid` = a malha da tampa (a do Titã ou a do baú do Orvalis de cada madeira, ADR 0158 e 0187)
   private openChest: string | null = null;
   private lidTime = 0;
   /** Matriz da tampa: a posição do baú, o giro, a dobradiça e a abertura (a frente sobe; a dobradiça fica atrás, em −z). */
-  private setLidMatrix(mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: number, turn: number, angle: number, o = false): void {
-    const [px, py, pz] = o ? bauOrvalisPivot : this.tm.bauTampa.pivot, t = new THREE.Matrix4();
+  private setLidMatrix(mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: number, turn: number, angle: number, lid: ModelKind = 'bauTampa'): void {
+    const [px, py, pz] = lid !== 'bauTampa' ? bauOrvalisPivot : this.tm.bauTampa.pivot, t = new THREE.Matrix4();
     const m = new THREE.Matrix4().makeTranslation(x + 0.5, y, z + 0.5);
     m.multiply(t.makeRotationY(turn * Math.PI / 2)).multiply(t.makeTranslation(px, py, pz)).multiply(t.makeRotationX(-angle));
     mesh.setMatrixAt(i, m);
@@ -686,10 +686,10 @@ export class TitanRenderer {
     if (!this.lidAngles.size) return;
     for (const [key, angle] of [...this.lidAngles]) {
       const open = key === this.openChest, next = stepLid(angle, open, dt), cell = this.lidIndex.get(key);
-      if (cell) this.setLidMatrix(cell.o ? this.modelMeshes.bauOTampa : this.modelMeshes.bauTampa, cell.i, cell.x, cell.y, cell.z, cell.turn, next, cell.o);
+      if (cell) this.setLidMatrix(this.modelMeshes[cell.lid], cell.i, cell.x, cell.y, cell.z, cell.turn, next, cell.lid);
       if (!open && lidIdle(next, false)) this.lidAngles.delete(key); else this.lidAngles.set(key, next);
     }
-    this.modelMeshes.bauTampa.instanceMatrix.needsUpdate = true; this.modelMeshes.bauOTampa.instanceMatrix.needsUpdate = true;
+    for (const k of LID_KINDS) this.modelMeshes[k].instanceMatrix.needsUpdate = true;
   }
 
   /** Mesas desenhadas (diagnóstico e testes de navegador). */
@@ -1439,7 +1439,11 @@ function lanternGeometry(b: LanternBatch, core: boolean): THREE.BufferGeometry {
 }
 
 /** Mesa de Trabalho: sombreado por face (mesmos fatores do terreno) e luz do dia no shader; o brilho de lanterna entra por instância (`iGlow`). UV do glTF (origem no canto superior esquerdo). */
-type ModelKind = ModelKindName | 'bauTampa' | 'bauOTampa';
+type ModelKind = ModelKindName | 'bauTampa' | 'bauOTampa' | 'bauCTampa' | 'bauBTampa';
+/** Cada baú tem a malha da tampa à parte, nas mesmas células (ADR 0093; os baús do Orvalis por madeira, ADR 0187). */
+const LID_OF = { bau: 'bauTampa', bauO: 'bauOTampa', bauC: 'bauCTampa', bauB: 'bauBTampa' } as const;
+const LID_KINDS = Object.values(LID_OF) as ModelKind[];
+const isLidKind = (k: ModelKind): boolean => (LID_KINDS as string[]).includes(k);
 /** Os tipos de modelo que são porta com folha animada (a de junco e as três de madeira, ADR 0141). */
 type DoorKind = 'porta' | (typeof WOOD_DOOR_KINDS)[number];
 const isDoorKind = (k: ModelKind): k is DoorKind => k === 'porta' || (WOOD_DOOR_KINDS as readonly string[]).includes(k);

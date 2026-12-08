@@ -22,9 +22,9 @@ export const REGION_MIN = REGION_LEGACY.min;
 export const REGION_MAX = REGION_LEGACY.max;
 
 /** Ids de bloco (um byte; 0 = ar). */
-export const T = { AIR: 0, SAND: 1, DAMP_SAND: 2, DARK_ROCK: 3, FROST: 4, LAKE: 5, BEDROCK: 6, LANTERN: 7, VEIN_ROCK: 8, VEIN_FROST: 9, WORKBENCH: 10, EMBER: 11, SLAB: 12, WORKBENCH_90: 13, WORKBENCH_180: 14, WORKBENCH_270: 15, SLAB_TOP: 16, SLAB_DOUBLE: 17, MARCO: 18, MARCO_90: 19, MARCO_180: 20, MARCO_270: 21, PAINEL: 22, PAINEL_Z: 23, VEIN_COPPER: 24, BRAZIER: 25, BRAZIER_LIT: 26, CARAPACE: 27, EMBER_VEIN: 28, EMBER_BLOCK: 29, MAT: 30, LADDER: 31, LADDER_90: 32, LADDER_180: 33, LADDER_270: 34, CHEST: 35, CHEST_90: 36, CHEST_180: 37, CHEST_270: 38, BED: 39, BED_90: 40, BED_180: 41, BED_270: 42, BED_HEAD: 43, BED_HEAD_90: 44, BED_HEAD_180: 45, BED_HEAD_270: 46, REED_BLOCK: 47, REED_SLAB: 48, REED_SLAB_TOP: 49, REED_STAIR: 50, REED_STAIR_90: 51, REED_STAIR_180: 52, REED_STAIR_270: 53, REED_CHAIR: 54, REED_CHAIR_90: 55, REED_CHAIR_180: 56, REED_CHAIR_270: 57, DOOR: 58, DOOR_LAST: 89, GRASS: 90, DIRT: 91, STONE: 92, BEACH: 93, LOG_OAK: 94, LEAVES_OAK: 95, LOG_CHERRY: 96, LEAVES_CHERRY: 97, LOG_BIRCH: 98, LEAVES_BIRCH: 99, PLANKS_OAK: 100, PLANKS_CHERRY: 101, PLANKS_BIRCH: 102, CARPENTRY: 103, CARPENTRY_90: 104, CARPENTRY_180: 105, CARPENTRY_270: 106, STONE_SMOOTH: 107, STONE_BRICK: 108, STONE_SLAB: 109, STONE_SLAB_TOP: 110, STONE_STAIR: 111, STONE_STAIR_90: 112, STONE_STAIR_180: 113, STONE_STAIR_270: 114, STONE_WALL: 115, STONE_WALL_LAST: 130, FARMLAND_DRY: 131, FARMLAND_WET: 132, PATH: 133, DIRT_INFERTILE: 134, CLAY_BLOCK: 135, BRICK_BLOCK: 136, FURNACE: 137, FURNACE_90: 138, FURNACE_180: 139, FURNACE_270: 140, FURNACE_LIT: 141, FURNACE_LIT_90: 142, FURNACE_LIT_180: 143, FURNACE_LIT_270: 144, TORCH: 145, TORCH_WALL: 146, TORCH_WALL_90: 147, TORCH_WALL_180: 148, TORCH_WALL_270: 149, COAL_ORE: 150, COAL_BLOCK: 151, MELON: 152, PUMPKIN: 153, SEAGRASS: 154, SEAGRASS_TALL: 155, SEAGRASS_TALL_TOP: 156, KELP: 157, KELP_TOP: 158, DRIED_KELP_BLOCK: 159, CORAL: 160, CORAL_FAN: 170, CORAL_BLOCK: 180, SLAB_OAK: 190, SLAB_OAK_TOP: 191, SLAB_CHERRY: 192, SLAB_CHERRY_TOP: 193, SLAB_BIRCH: 194, SLAB_BIRCH_TOP: 195, STAIR_OAK: 196, STAIR_OAK_270: 199, STAIR_CHERRY: 200, STAIR_BIRCH: 204, STAIR_BIRCH_270: 207, FENCE_OAK: 208, FENCE_BIRCH_LAST: 255, GATE_OAK: 256, GATE_BIRCH_LAST: 279, DOOR_WOOD: 280, DOOR_WOOD_LAST: 375, TRAPDOOR: 376, TRAPDOOR_LAST: 423, CAMPFIRE: 424, GLASS: 425, OBED: 426, OBED_LAST: 441, OCHEST: 442, OCHEST_LAST: 445 } as const;
+export const T = { AIR: 0, SAND: 1, DAMP_SAND: 2, DARK_ROCK: 3, FROST: 4, LAKE: 5, BEDROCK: 6, LANTERN: 7, VEIN_ROCK: 8, VEIN_FROST: 9, WORKBENCH: 10, EMBER: 11, SLAB: 12, WORKBENCH_90: 13, WORKBENCH_180: 14, WORKBENCH_270: 15, SLAB_TOP: 16, SLAB_DOUBLE: 17, MARCO: 18, MARCO_90: 19, MARCO_180: 20, MARCO_270: 21, PAINEL: 22, PAINEL_Z: 23, VEIN_COPPER: 24, BRAZIER: 25, BRAZIER_LIT: 26, CARAPACE: 27, EMBER_VEIN: 28, EMBER_BLOCK: 29, MAT: 30, LADDER: 31, LADDER_90: 32, LADDER_180: 33, LADDER_270: 34, CHEST: 35, CHEST_90: 36, CHEST_180: 37, CHEST_270: 38, BED: 39, BED_90: 40, BED_180: 41, BED_270: 42, BED_HEAD: 43, BED_HEAD_90: 44, BED_HEAD_180: 45, BED_HEAD_270: 46, REED_BLOCK: 47, REED_SLAB: 48, REED_SLAB_TOP: 49, REED_STAIR: 50, REED_STAIR_90: 51, REED_STAIR_180: 52, REED_STAIR_270: 53, REED_CHAIR: 54, REED_CHAIR_90: 55, REED_CHAIR_180: 56, REED_CHAIR_270: 57, DOOR: 58, DOOR_LAST: 89, GRASS: 90, DIRT: 91, STONE: 92, BEACH: 93, LOG_OAK: 94, LEAVES_OAK: 95, LOG_CHERRY: 96, LEAVES_CHERRY: 97, LOG_BIRCH: 98, LEAVES_BIRCH: 99, PLANKS_OAK: 100, PLANKS_CHERRY: 101, PLANKS_BIRCH: 102, CARPENTRY: 103, CARPENTRY_90: 104, CARPENTRY_180: 105, CARPENTRY_270: 106, STONE_SMOOTH: 107, STONE_BRICK: 108, STONE_SLAB: 109, STONE_SLAB_TOP: 110, STONE_STAIR: 111, STONE_STAIR_90: 112, STONE_STAIR_180: 113, STONE_STAIR_270: 114, STONE_WALL: 115, STONE_WALL_LAST: 130, FARMLAND_DRY: 131, FARMLAND_WET: 132, PATH: 133, DIRT_INFERTILE: 134, CLAY_BLOCK: 135, BRICK_BLOCK: 136, FURNACE: 137, FURNACE_90: 138, FURNACE_180: 139, FURNACE_270: 140, FURNACE_LIT: 141, FURNACE_LIT_90: 142, FURNACE_LIT_180: 143, FURNACE_LIT_270: 144, TORCH: 145, TORCH_WALL: 146, TORCH_WALL_90: 147, TORCH_WALL_180: 148, TORCH_WALL_270: 149, COAL_ORE: 150, COAL_BLOCK: 151, MELON: 152, PUMPKIN: 153, SEAGRASS: 154, SEAGRASS_TALL: 155, SEAGRASS_TALL_TOP: 156, KELP: 157, KELP_TOP: 158, DRIED_KELP_BLOCK: 159, CORAL: 160, CORAL_FAN: 170, CORAL_BLOCK: 180, SLAB_OAK: 190, SLAB_OAK_TOP: 191, SLAB_CHERRY: 192, SLAB_CHERRY_TOP: 193, SLAB_BIRCH: 194, SLAB_BIRCH_TOP: 195, STAIR_OAK: 196, STAIR_OAK_270: 199, STAIR_CHERRY: 200, STAIR_BIRCH: 204, STAIR_BIRCH_270: 207, FENCE_OAK: 208, FENCE_BIRCH_LAST: 255, GATE_OAK: 256, GATE_BIRCH_LAST: 279, DOOR_WOOD: 280, DOOR_WOOD_LAST: 375, TRAPDOOR: 376, TRAPDOOR_LAST: 423, CAMPFIRE: 424, GLASS: 425, OBED: 426, OBED_LAST: 441, OCHEST: 442, OCHEST_LAST: 445, OBED_CHERRY: 446, OBED_CHERRY_LAST: 461, OBED_BIRCH: 462, OBED_BIRCH_LAST: 477, OCHEST_CHERRY: 478, OCHEST_CHERRY_LAST: 481, OCHEST_BIRCH: 482, OCHEST_BIRCH_LAST: 485 } as const;
 /** Maior id de bloco (o carregamento do save descarta ids acima disto). */
-export const T_MAX = T.OCHEST_LAST; // 442–445 = Baú de Carvalho do Orvalis (ADR 0158); 426–441 = camas do Orvalis (ADR 0153); 425 = Vidro (ADR 0150); // lajes e degraus de madeira (ADR 0139) fecham a faixa; passa de 255: o mesher guarda as células em `Uint16Array`
+export const T_MAX = T.OCHEST_BIRCH_LAST; // 478–485 = Baús de Cerejeira e Bétula, 446–477 = camas de cerejeira e bétula (ADR 0187); 442–445 = Baú de Carvalho do Orvalis (ADR 0158); 426–441 = camas do Orvalis (ADR 0153); 425 = Vidro (ADR 0150); // lajes e degraus de madeira (ADR 0139) fecham a faixa; passa de 255: o mesher guarda as células em `Uint16Array`
 export type TitanBlock = (typeof T)[keyof typeof T];
 
 export const BLOCK_NAMES: Record<number, string> = { 1: 'Areia ocre', 2: 'Areia úmida', 3: 'Rocha escura', 4: 'Gelo fosco', 5: 'Lago escuro', 6: 'Rocha-mãe', 7: 'Lanterna da margem', 8: 'Rocha com veio', 9: 'Gelo com veio', 10: 'Mesa de Trabalho', 11: 'Brasa de âmbar', 12: 'Laje de rocha', 13: 'Mesa de Trabalho', 14: 'Mesa de Trabalho', 15: 'Mesa de Trabalho', 16: 'Laje de rocha', 17: 'Laje dupla de rocha', 18: 'Marco de Margem', 19: 'Marco de Margem', 20: 'Marco de Margem', 21: 'Marco de Margem', 22: 'Painel de Junco', 23: 'Painel de Junco', 24: 'Veio de Cobre de Duna', 25: 'Braseiro de Rocha', 26: 'Braseiro de Rocha (aceso)', 27: 'Revestimento de Carapaça', 28: 'Veio de Âmbar', 29: 'Bloco de Âmbar Compactado', 30: 'Esteira de Junco', 31: 'Escada de Junco', 32: 'Escada de Junco', 33: 'Escada de Junco', 34: 'Escada de Junco', 35: 'Baú de Rocha e Junco', 36: 'Baú de Rocha e Junco', 37: 'Baú de Rocha e Junco', 38: 'Baú de Rocha e Junco', 39: 'Cama de Junco', 40: 'Cama de Junco', 41: 'Cama de Junco', 42: 'Cama de Junco', 43: 'Cama de Junco', 44: 'Cama de Junco', 45: 'Cama de Junco', 46: 'Cama de Junco', 47: 'Bloco de Junco', 48: 'Laje de Junco', 49: 'Laje de Junco', 50: 'Degrau de Junco', 51: 'Degrau de Junco', 52: 'Degrau de Junco', 53: 'Degrau de Junco', 54: 'Cadeira de Junco', 55: 'Cadeira de Junco', 56: 'Cadeira de Junco', 57: 'Cadeira de Junco' };
@@ -34,8 +34,9 @@ for (let t = 0; t < 4; t++) { BLOCK_NAMES[T.FURNACE + t] = 'Fornalha'; BLOCK_NAM
 for (let id = T.TORCH; id <= T.TORCH_WALL_270; id++) BLOCK_NAMES[id] = 'Tocha';
 BLOCK_NAMES[T.CAMPFIRE] = 'Fogueira'; // ADR 0146
 BLOCK_NAMES[T.GLASS] = 'Vidro'; // ADR 0150
-for (let t = 0; t < 4; t++) BLOCK_NAMES[T.OCHEST + t] = 'Baú de Carvalho'; // ADR 0158
-for (let b = 0; b < 16; b++) BLOCK_NAMES[T.OBED + b] = b < 8 ? 'Cama de Palha' : 'Cama Branca'; // ADR 0153
+const WOOD_LABEL = ['Carvalho', 'Cerejeira', 'Bétula'] as const;
+for (let w = 0; w < 3; w++) for (let t = 0; t < 4; t++) BLOCK_NAMES[[T.OCHEST, T.OCHEST_CHERRY, T.OCHEST_BIRCH][w] + t] = w === 0 ? 'Baú de Carvalho' : `Baú de ${WOOD_LABEL[w]}`; // ADR 0158 e 0187
+for (let w = 0; w < 3; w++) for (let b = 0; b < 16; b++) BLOCK_NAMES[[T.OBED, T.OBED_CHERRY, T.OBED_BIRCH][w] + b] = (b < 8 ? 'Cama de Palha' : 'Cama Branca') + (w === 0 ? '' : ` de ${WOOD_LABEL[w]}`); // ADR 0153 e 0187
 BLOCK_NAMES[T.COAL_ORE] = 'Minério de Carvão'; BLOCK_NAMES[T.COAL_BLOCK] = 'Bloco de Carvão';
 BLOCK_NAMES[T.SEAGRASS] = 'Erva Marinha'; BLOCK_NAMES[T.SEAGRASS_TALL] = 'Erva Marinha Alta'; BLOCK_NAMES[T.SEAGRASS_TALL_TOP] = 'Erva Marinha Alta'; BLOCK_NAMES[T.KELP] = 'Alga'; BLOCK_NAMES[T.KELP_TOP] = 'Alga'; BLOCK_NAMES[T.DRIED_KELP_BLOCK] = 'Bloco de Alga Seca'; // flora marinha (ADR 0135)
 const CORAL_NOMES = ['Tubo', 'Cérebro', 'Bolha', 'Fogo', 'Chifre'];
@@ -348,15 +349,18 @@ export const ladderTurnOf = (nx: number, nz: number): number => (nz > 0 ? 0 : nx
  */
 export const CHEST_HEIGHT = 0.7305;
 /** Baú de Carvalho do Orvalis (ADR 0158): blocos 442–445 com o giro no id; **as perguntas são as do Baú de Rocha e Junco** (`isChest`/`chestTurn`), mais `isOrvalisChest`. */
-export const isOrvalisChest = (id: number): boolean => id >= T.OCHEST && id <= T.OCHEST_LAST;
+export const isOrvalisChest = (id: number): boolean => (id >= T.OCHEST && id <= T.OCHEST_LAST) || (id >= T.OCHEST_CHERRY && id <= T.OCHEST_BIRCH_LAST);
+const OCHEST_BASES = [T.OCHEST, T.OCHEST_CHERRY, T.OCHEST_BIRCH] as const;
+/** Madeira do baú do Orvalis (ADR 0187): 0 carvalho, 1 cerejeira, 2 bétula; −1 nos baús do Titã. O giro continua nos 2 bits de baixo do deslocamento. */
+export const chestWood = (id: number): number => (!isOrvalisChest(id) ? -1 : id >= T.OCHEST_BIRCH ? 2 : id >= T.OCHEST_CHERRY ? 1 : 0);
 export const ORVALIS_CHEST_WIDTH = 1; // o cubo inteiro: duas caixas, corpo 70 % e tampa 30 % (ADR 0173, decisão do dono; a Wiki tem 14/16)
 export const ORVALIS_CHEST_HEIGHT = 1; // corpo `ORVALIS_CHEST_BODY` (0,7) + tampa 0,3
 export const ORVALIS_CHEST_BODY = 0.7; // o corpo é 70 % do cubo; a tampa, os 30 % de cima
 export const chestHeightOf = (id: number): number => (isOrvalisChest(id) ? ORVALIS_CHEST_HEIGHT : CHEST_HEIGHT);
 export const isChest = (id: number): boolean => (id >= T.CHEST && id <= T.CHEST_270) || isOrvalisChest(id);
-export const chestTurn = (id: number): number => (isOrvalisChest(id) ? id - T.OCHEST : id >= T.CHEST && id <= T.CHEST_270 ? id - T.CHEST : 0);
+export const chestTurn = (id: number): number => (isOrvalisChest(id) ? id - OCHEST_BASES[chestWood(id)] : id >= T.CHEST && id <= T.CHEST_270 ? id - T.CHEST : 0);
 export const chestId = (turn: number): number => T.CHEST + (((turn % 4) + 4) % 4);
-export const orvalisChestId = (turn: number): number => T.OCHEST + (((turn % 4) + 4) % 4);
+export const orvalisChestId = (turn: number, wood = 0): number => OCHEST_BASES[wood] + (((turn % 4) + 4) % 4);
 /** Giro (0–3) que deixa a frente do baú voltada para o jogador: o yaw arredondado ao eixo mais próximo (o mesmo do Marco). */
 export const chestTurnFacing = (yaw: number): number => ((Math.round(yaw / (Math.PI / 2)) % 4) + 4) % 4;
 
@@ -370,16 +374,21 @@ export const BED_HEIGHT = 0.4527;
  * Camas do Orvalis (ADR 0153): o mesmo esquema da Cama de Junco, com a **cor no id**: `OBED + cor × 8 + (cabeceira ? 4 : 0) + giro` (cor 0 = palha, 1 = branca; 426–441). `bedColor` = −1 na Cama de Junco.
  * Tudo o que vale para a cama (duas células, quebra, ponto de retorno, dormir) pergunta `isBed`/`isBedFoot`/`isBedHead`, nunca ids soltos.
  */
-export const isOrvalisBed = (id: number): boolean => id >= T.OBED && id <= T.OBED_LAST;
-export const isBedFoot = (id: number): boolean => (id >= T.BED && id <= T.BED_270) || (isOrvalisBed(id) && ((id - T.OBED) & 4) === 0);
-export const isBedHead = (id: number): boolean => (id >= T.BED_HEAD && id <= T.BED_HEAD_270) || (isOrvalisBed(id) && ((id - T.OBED) & 4) !== 0);
+export const isOrvalisBed = (id: number): boolean => (id >= T.OBED && id <= T.OBED_LAST) || (id >= T.OBED_CHERRY && id <= T.OBED_BIRCH_LAST);
+const OBED_BASES = [T.OBED, T.OBED_CHERRY, T.OBED_BIRCH] as const;
+/** Madeira do estrado da cama do Orvalis (ADR 0187): 0 carvalho, 1 cerejeira, 2 bétula; −1 na Cama de Junco. Cada madeira tem 16 ids (cor × 8 + cabeceira × 4 + giro). */
+export const bedWood = (id: number): number => (!isOrvalisBed(id) ? -1 : id >= T.OBED_BIRCH ? 2 : id >= T.OBED_CHERRY ? 1 : 0);
+const bedOff = (id: number): number => id - OBED_BASES[bedWood(id)];
+export const isBedFoot = (id: number): boolean => (id >= T.BED && id <= T.BED_270) || (isOrvalisBed(id) && (bedOff(id) & 4) === 0);
+export const isBedHead = (id: number): boolean => (id >= T.BED_HEAD && id <= T.BED_HEAD_270) || (isOrvalisBed(id) && (bedOff(id) & 4) !== 0);
 export const isBed = (id: number): boolean => (id >= T.BED && id <= T.BED_HEAD_270) || isOrvalisBed(id);
-export const bedTurn = (id: number): number => (isOrvalisBed(id) ? (id - T.OBED) & 3 : isBedFoot(id) ? id - T.BED : isBedHead(id) ? id - T.BED_HEAD : 0);
+export const bedTurn = (id: number): number => (isOrvalisBed(id) ? bedOff(id) & 3 : isBedFoot(id) ? id - T.BED : isBedHead(id) ? id - T.BED_HEAD : 0);
 /** Cor da cama do Orvalis (0 = palha, 1 = branca); −1 na Cama de Junco. */
-export const bedColor = (id: number): number => (isOrvalisBed(id) ? (id - T.OBED) >> 3 : -1);
-export const ORVALIS_BED_KINDS = ['camaPalha', 'camaBranca'] as const;
-export const bedFootId = (turn: number, color = -1): number => (color < 0 ? T.BED : T.OBED + color * 8) + (((turn % 4) + 4) % 4);
-export const bedHeadId = (turn: number, color = -1): number => (color < 0 ? T.BED_HEAD : T.OBED + color * 8 + 4) + (((turn % 4) + 4) % 4);
+export const bedColor = (id: number): number => (isOrvalisBed(id) ? bedOff(id) >> 3 : -1);
+/** Modelos das camas do Orvalis: índice = madeira × 2 + cor (ADR 0187). */
+export const ORVALIS_BED_KINDS = ['camaPalha', 'camaBranca', 'camaPalhaCerejeira', 'camaBrancaCerejeira', 'camaPalhaBetula', 'camaBrancaBetula'] as const;
+export const bedFootId = (turn: number, color = -1, wood = 0): number => (color < 0 ? T.BED : OBED_BASES[wood] + color * 8) + (((turn % 4) + 4) % 4);
+export const bedHeadId = (turn: number, color = -1, wood = 0): number => (color < 0 ? T.BED_HEAD : OBED_BASES[wood] + color * 8 + 4) + (((turn % 4) + 4) % 4);
 /** Giro que estende a cama para **longe** do jogador (a cabeceira no sentido do olhar): o olhar (−sen yaw, −cos yaw) é a frente do giro `yaw / 90° + 2`. */
 export const bedTurnFacing = (yaw: number): number => ((Math.round(yaw / (Math.PI / 2)) + 2) % 4 + 4) % 4;
 /** A outra metade da cama: a cabeceira do pé (uma célula adiante no giro) ou o pé da cabeceira (uma atrás). `[dx, dz]` a somar à célula. */
@@ -406,7 +415,7 @@ export type MuretaKind = (typeof MURETA_KINDS)[number];
 /** Um modelo por coral e por gorgônia, vivos e mortos (ADR 0136): `coral0`–`coral9` (plantas) e `coral10`–`coral19` (leques). */
 export const CORAL_KINDS = ['coral0', 'coral1', 'coral2', 'coral3', 'coral4', 'coral5', 'coral6', 'coral7', 'coral8', 'coral9', 'coral10', 'coral11', 'coral12', 'coral13', 'coral14', 'coral15', 'coral16', 'coral17', 'coral18', 'coral19'] as const;
 export type CoralKind = (typeof CORAL_KINDS)[number];
-export type ModelKindName = 'workbench' | 'marco' | 'painel' | 'escada' | 'bau' | 'bauO' | 'cama' | 'camaPalha' | 'camaBranca' | 'braseiro' | 'braseiroAceso' | 'degrau' | 'degrauPedra' | WoodStairKind | FenceKind | GateKind | WoodDoorKind | TrapdoorKind | MuretaKind | 'cadeira' | 'porta' | 'tocha' | 'tochaParede' | 'fogueira' | 'ervaMarinha' | 'ervaAlta' | 'ervaAltaTopo' | 'alga' | 'algaTopo' | CoralKind;
+export type ModelKindName = 'workbench' | 'marco' | 'painel' | 'escada' | 'bau' | 'bauO' | 'bauC' | 'bauB' | 'cama' | 'camaPalha' | 'camaBranca' | 'camaPalhaCerejeira' | 'camaBrancaCerejeira' | 'camaPalhaBetula' | 'camaBrancaBetula' | 'braseiro' | 'braseiroAceso' | 'degrau' | 'degrauPedra' | WoodStairKind | FenceKind | GateKind | WoodDoorKind | TrapdoorKind | MuretaKind | 'cadeira' | 'porta' | 'tocha' | 'tochaParede' | 'fogueira' | 'ervaMarinha' | 'ervaAlta' | 'ervaAltaTopo' | 'alga' | 'algaTopo' | CoralKind;
 export function modelOf(id: number): { kind: ModelKindName; turn: number } | null {
   if (isWorkbench(id)) return { kind: 'workbench', turn: workbenchTurn(id) };
   if (isMarco(id)) return { kind: 'marco', turn: marcoTurn(id) };
@@ -414,8 +423,8 @@ export function modelOf(id: number): { kind: ModelKindName; turn: number } | nul
   if (isLadder(id)) return { kind: 'escada', turn: ladderTurn(id) };
   if (isCampfire(id)) return { kind: 'fogueira', turn: 0 }; // Fogueira (ADR 0146)
   if (isTorch(id)) return id === T.TORCH ? { kind: 'tocha', turn: 0 } : { kind: 'tochaParede', turn: wallTorchTurn(id) }; // Tocha (ADR 0121)
-  if (isChest(id)) return { kind: isOrvalisChest(id) ? 'bauO' : 'bau', turn: chestTurn(id) }; // Baú de Rocha e Junco (ADR 0089) ou de Carvalho do Orvalis (ADR 0158)
-  if (isBedFoot(id)) return { kind: isOrvalisBed(id) ? ORVALIS_BED_KINDS[bedColor(id)] : 'cama', turn: bedTurn(id) }; // Cama de Junco (ADR 0090) ou do Orvalis (ADR 0153)
+  if (isChest(id)) return { kind: isOrvalisChest(id) ? (['bauO', 'bauC', 'bauB'] as const)[chestWood(id)] : 'bau', turn: chestTurn(id) }; // Baú de Rocha e Junco (ADR 0089) ou de Carvalho do Orvalis (ADR 0158)
+  if (isBedFoot(id)) return { kind: isOrvalisBed(id) ? ORVALIS_BED_KINDS[bedWood(id) * 2 + bedColor(id)] : 'cama', turn: bedTurn(id) }; // Cama de Junco (ADR 0090) ou do Orvalis (ADR 0153)
   if (isReedStair(id)) return { kind: 'degrau', turn: stairTurn(id) };
   if (isWall(id)) return { kind: MURETA_KINDS[wallMask(id)], turn: 0 }; // Mureta de Pedra (ADR 0110): o modelo já é a forma da máscara
   if (isStoneStair(id)) return { kind: 'degrauPedra', turn: stairTurn(id) }; // Degrau de Pedra (ADR 0109): mesma forma, arte do pacote

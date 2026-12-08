@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.282.0 — Camas e baús de cerejeira e bétula (08/12/2026)
+- **ADR 0187.** Camas (palha e branca) e baús nas madeiras cerejeira e bétula: blocos 446–485, itens 182–187 (atlas de itens 4 × 47), receitas como as de carvalho com a tábua da madeira, atlas do baú 80 × 48 e ícones novos. Pacote da sala a regenerar no servidor.
+
 ## Orvalis v0.281.0 — Sem contorno no bloco apontado (08/12/2026)
 - **ADR 0186.** O contorno de linhas na célula/objeto apontado deixou de ser desenhado (`TitanRenderer`); a mira segue definindo o alvo das ações.
 

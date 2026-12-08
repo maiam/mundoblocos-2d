@@ -1,4 +1,4 @@
-import { isCampfire, isFence, isFurnace, isGate, isTorch, isWall, T } from './voxel';
+import { isCampfire, isFence, isFurnace, isGate, isOrvalisBed, isTorch, isWall, T } from './voxel';
 
 /**
  * Regras puras do som do Titã (ADR 0054; sem DOM, testável em Node): qual material soa em cada bloco e o relógio dos passos.
@@ -12,6 +12,7 @@ export function surfaceOf(block: number | undefined): SurfaceMaterial | null {
   if (block !== undefined && (isFence(block) || isGate(block))) return 'rock'; // sem timbre de madeira ainda, como as tábuas (ADR 0140)
   if (block !== undefined && isWall(block)) return 'rock'; // mureta de pedra (ADR 0110)
   if (block !== undefined && isFurnace(block)) return 'rock'; // fornalha do Orvalis (ADR 0120)
+  if (block !== undefined && isOrvalisBed(block)) return 'sand'; // camas do Orvalis de qualquer madeira (ADR 0153 e 0187)
   if (block === T.COAL_ORE || block === T.COAL_BLOCK) return 'rock'; // carvão do Orvalis (ADR 0122)
   if (block !== undefined && (isTorch(block) || isCampfire(block))) return 'sand'; // tocha (ADR 0121): madeira leve, sem timbre próprio ainda
   if (block !== undefined && block >= T.DOOR && block <= T.DOOR_LAST) return 'sand'; // a porta de junco soa como o resto do junco (ADR 0102)
@@ -22,7 +23,8 @@ export function surfaceOf(block: number | undefined): SurfaceMaterial | null {
     case T.SLAB_OAK: case T.SLAB_OAK_TOP: case T.SLAB_CHERRY: case T.SLAB_CHERRY_TOP: case T.SLAB_BIRCH: case T.SLAB_BIRCH_TOP: case T.STAIR_OAK: case T.STAIR_OAK + 1: case T.STAIR_OAK + 2: case T.STAIR_OAK + 3: case T.STAIR_CHERRY: case T.STAIR_CHERRY + 1: case T.STAIR_CHERRY + 2: case T.STAIR_CHERRY + 3: case T.STAIR_BIRCH: case T.STAIR_BIRCH + 1: case T.STAIR_BIRCH + 2: case T.STAIR_BIRCH + 3: case T.STONE_STAIR: case T.STONE_STAIR_90: case T.STONE_STAIR_180: case T.STONE_STAIR_270: case T.STONE_SMOOTH: case T.STONE_BRICK: case T.STONE_SLAB: case T.STONE_SLAB_TOP: case T.STONE: case T.LOG_OAK: case T.LOG_CHERRY: case T.LOG_BIRCH: case T.PLANKS_OAK: case T.PLANKS_CHERRY: case T.PLANKS_BIRCH: case T.CARPENTRY: case T.CARPENTRY_90: case T.CARPENTRY_180: case T.CARPENTRY_270: return 'rock'; // a tora ainda soa como rocha (falta o som de madeira)
     case T.SAND: case T.DAMP_SAND: case T.REED_BLOCK: case T.REED_SLAB: case T.REED_SLAB_TOP: case T.REED_STAIR: case T.REED_STAIR_90: case T.REED_STAIR_180: case T.REED_STAIR_270: case T.REED_CHAIR: case T.REED_CHAIR_90: case T.REED_CHAIR_180: case T.REED_CHAIR_270: case T.PAINEL: case T.PAINEL_Z: case T.MAT: case T.LADDER: case T.LADDER_90: case T.LADDER_180: case T.LADDER_270: return 'sand';
     case T.CHEST: case T.CHEST_90: case T.CHEST_180: case T.CHEST_270: return 'rock';
-    case T.OCHEST: case T.OCHEST + 1: case T.OCHEST + 2: case T.OCHEST + 3: return 'sand'; // Baú de Carvalho (ADR 0158): madeira, sem timbre próprio ainda
+    case T.OCHEST: case T.OCHEST + 1: case T.OCHEST + 2: case T.OCHEST + 3: return 'sand';
+    case T.OCHEST_CHERRY: case T.OCHEST_CHERRY + 1: case T.OCHEST_CHERRY + 2: case T.OCHEST_CHERRY + 3: case T.OCHEST_BIRCH: case T.OCHEST_BIRCH + 1: case T.OCHEST_BIRCH + 2: case T.OCHEST_BIRCH + 3: return 'sand'; // baús de cerejeira e bétula (ADR 0187) // Baú de Carvalho (ADR 0158): madeira, sem timbre próprio ainda
     case T.OBED: case T.OBED + 1: case T.OBED + 2: case T.OBED + 3: case T.OBED + 4: case T.OBED + 5: case T.OBED + 6: case T.OBED + 7: case T.OBED + 8: case T.OBED + 9: case T.OBED + 10: case T.OBED + 11: case T.OBED + 12: case T.OBED + 13: case T.OBED + 14: case T.OBED + 15: return 'sand'; // camas do Orvalis (ADR 0153)
     case T.BED: case T.BED_90: case T.BED_180: case T.BED_270: case T.BED_HEAD: case T.BED_HEAD_90: case T.BED_HEAD_180: case T.BED_HEAD_270: return 'sand'; // o painel é um trançado de junco sobre base de basalto: soa abafado
     case T.MARCO: case T.MARCO_90: case T.MARCO_180: case T.MARCO_270: return 'rock';
