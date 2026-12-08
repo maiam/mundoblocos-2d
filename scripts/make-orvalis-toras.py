@@ -1,8 +1,8 @@
 """Toras de cerejeira e de bétula do Orvalis (16 × 16 px, topo e lateral), no estilo da nova tora de carvalho (v2).
 
 Entrada : nenhuma (a referência do carvalho é só o desenho: 3 tons no topo, 4 na lateral).
-Regras  : TOPO = anéis quadrados concêntricos (distância de Chebyshev ao centro) que alternam escuro / médio-claro, com ruído (7 % dos pixels
-          mudam de anel, para os anéis terem falhas como no carvalho) e a casca de 1 px (médio/claro) por fora; 3 tons. LATERAL = casca em manchas verticais: colunas alternam o tom escuro
+Regras  : TOPO = anéis quadrados concêntricos regulares (distância de Chebyshev à borda: casca, escuro, médio, escuro, médio, escuro, médio, miolo claro),
+          sem deslocar pixels de anel; o ruído só troca o tom dentro do anel (falhas raras no escuro, pontos claros no médio) e a casca de 1 px (médio/claro) por fora; 3 tons. LATERAL = casca em manchas verticais: colunas alternam o tom escuro
           e o médio, com 18 % de inversões, pontos do tom mais escuro (≈ 14 %) e do mais claro (≈ 14 %); 4 tons. Seeds fixas, repetível.
 Saídas  : `--out DIR` (padrão: assets-src/orvalis-voxel/krita-pixelart-16px/) com orvalis_tora_{cerejeira,betula}_{topo,lateral}_v2_16x16.png.
 Depois  : atualizar o manifesto `tiles.json` do pacote, rodar make-titan-atlas32.py (atlas), make-orvalis-voxel-arte.py (ícones) e make-titan-arte32.py.
@@ -27,12 +27,11 @@ def topo(name: str) -> Image.Image:
     im = Image.new('RGBA', (16, 16))
     for y in range(16):
         for x in range(16):
-            r = min(x, y, 15 - x, 15 - y)  # 0 = borda, 7 = centro
-            if rng.random() < 0.07: r = max(0, min(7, r + rng.choice((-1, 1))))
-            if r == 0: t = 2 if rng.random() < 0.55 else 1  # casca: claro/médio
-            elif r in (1, 3, 5): t = 0 if rng.random() < 0.93 else 1  # anel escuro
-            elif r in (2, 4): t = 1 if rng.random() < 0.5 else 2  # anel médio/claro
-            else: t = 1 if rng.random() < 0.75 else 2  # miolo
+            r = min(x, y, 15 - x, 15 - y)  # anel quadrado: 0 = borda, 7 = miolo 2 × 2 (geometria regular, sem deslocar pixels)
+            if r == 0: t = 2 if rng.random() < 0.5 else 1  # casca: médio/claro
+            elif r in (1, 3, 5): t = 0 if rng.random() < 0.94 else 1  # anel escuro contínuo, raras falhas
+            elif r in (2, 4, 6): t = 1 if rng.random() < 0.6 else 2  # anel médio com pontos claros
+            else: t = 2 if rng.random() < 0.7 else 1  # miolo claro
             im.putpixel((x, y), pal[t] + (255,))
     return im
 
