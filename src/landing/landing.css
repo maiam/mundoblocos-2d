@@ -1,0 +1,18 @@
+/* Landing do Orvalis (ADR 0182): pixel art; layout cabe em paisagem de ~360 px de altura e respeita safe-area. */
+body.landing-on { margin: 0; overflow: hidden; background: #5fa8ff; -webkit-tap-highlight-color: transparent; }
+.landing { position: fixed; inset: 0; display: grid; place-items: center; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+.landing-scene { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+.landing-box { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 2.2vh; margin-top: -6vh; text-align: center; }
+.landing-title { margin: 0; line-height: 0; filter: drop-shadow(0 6px 0 #0000002e); }
+.landing-title canvas, .landing-play canvas { display: block; image-rendering: pixelated; }
+.landing-play canvas { filter: drop-shadow(0 2px 0 #00000055); }
+.landing-sub { margin: 0; max-width: min(88vw, 520px); font: 800 clamp(12px, 2.4vh, 17px) / 1.35 Nunito, system-ui, sans-serif; color: #fff; text-shadow: 0 2px 0 #1d3e73, 0 0 8px #1d3e7399; }
+/* Botão em degraus de pixel, como um bloco de grama: topo verde, corpo de terra. */
+.landing-play { position: relative; display: block; padding: 10px 26px 14px; background: #7b5436; text-decoration: none; cursor: pointer; touch-action: manipulation; outline: none;
+  box-shadow: 0 -4px 0 0 #5fbf4a, 0 -8px 0 0 #3e8a33 inset, 4px 0 0 0 #3a2418, -4px 0 0 0 #3a2418, 0 4px 0 0 #3a2418, 0 -8px 0 0 #3a2418, 0 8px 0 0 #00000040; }
+.landing-play::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 12px; background: #5fbf4a; box-shadow: 0 4px 0 #3e8a33; }
+.landing-play canvas { position: relative; margin-top: 8px; }
+.landing-play:hover, .landing-play:focus-visible { filter: brightness(1.12); transform: translateY(-2px); }
+.landing-play:active { transform: translateY(2px); filter: brightness(0.95); }
+.landing-play:focus-visible { box-shadow: 0 -4px 0 0 #5fbf4a, 0 -8px 0 0 #3e8a33 inset, 4px 0 0 0 #fff, -4px 0 0 0 #fff, 0 4px 0 0 #fff, 0 -8px 0 0 #fff, 0 8px 0 0 #00000040; }
+@media (prefers-reduced-motion: reduce) { .landing-play { transition: none; } }

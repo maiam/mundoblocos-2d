@@ -107,3 +107,4 @@ _(cada auditoria entra aqui com a data, a decisão e a ADR ou item do CHANGELOG 
 - **Tábuas v2 de carvalho, cerejeira e bétula** — 07/12/2026: Tábuas v2 de carvalho, cerejeira e bétula (laje, degrau e cerca casam) → v0.274.0 ([ADR 0179](adr/0179-tabuas-v2.md)).
 - **Mesa de Carpintaria v2 (morsa e painel de ferramentas)** — 07/12/2026: Mesa de Carpintaria v2 (versão C) → v0.275.0 ([ADR 0180](adr/0180-mesa-carpintaria-v2.md)).
 - **Vidro v2 (moldura fina e miolo transparente)** — 07/12/2026: Vidro v2 (versão A) → v0.276.0 ([ADR 0181](adr/0181-vidro-v2.md)).
+- **Landing com botão Jogar** — 07/12/2026: Landing com botão Jogar → v0.277.0 ([ADR 0182](adr/0182-landing-jogar.md)).
