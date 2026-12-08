@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { BREAK_GRID, MAX_PARTICLES, MINE_COUNT, PARTICLE_LIFE_MAX, burstBreak, burstMine, particleScale, stepParticles } from './particles';
+import { BREAK_COUNT, MAX_PARTICLES, MINE_COUNT, PARTICLE_LIFE_MAX, burstBreak, burstMine, particleScale, stepParticles } from './particles';
 import { mulberry32 } from '../world/random';
 
 const lit = { sky: 1, glow: 0 };
 describe('partículas de quebra (ADR 0177)', () => {
-  it('a rajada tem 3 × 3 × 3 pedaços dentro do bloco, com recortes dentro da textura', () => {
+  it('a rajada tem 14 pedaços dentro do bloco, com recortes dentro da textura', () => {
     const l = burstBreak(mulberry32(1), { x: 10, y: 5, z: -3 }, 7, lit);
-    expect(l).toHaveLength(BREAK_GRID ** 3);
+    expect(l).toHaveLength(BREAK_COUNT);
     for (const p of l) {
       expect(p.x).toBeGreaterThan(10); expect(p.x).toBeLessThan(11); expect(p.y).toBeGreaterThan(5); expect(p.z).toBeLessThan(-2);
       expect(p.su).toBeGreaterThanOrEqual(0); expect(p.su).toBeLessThan(4); expect(p.tile).toBe(7);

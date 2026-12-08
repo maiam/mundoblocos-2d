@@ -1335,7 +1335,7 @@ export class TitanRenderer {
     this.particles = this.particles.concat(list);
     if (this.particles.length > MAX_PARTICLES) this.particles = this.particles.slice(this.particles.length - MAX_PARTICLES);
   }
-  /** Rajada de 3 × 3 × 3 pedaços da textura do bloco `block` que acabou de sair de `cell` (ADR 0177). */
+  /** Rajada de `BREAK_COUNT` pedaços da textura do bloco `block` que acabou de sair de `cell` (ADR 0177). */
   emitBreak(cell: { x: number; y: number; z: number }, block: number): void {
     this.addParticles(burstBreak(this.partRng, cell, tileForFace(block, 'side', [1, 0, 0]), this.litAt(cell.x, cell.y, cell.z)));
   }
