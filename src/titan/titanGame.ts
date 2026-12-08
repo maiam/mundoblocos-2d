@@ -8,12 +8,13 @@ import { durabilityHue, durabilityRatio, maxDurability } from './wear';
 import { canPlantHeld, canPlantNut, useDoor, chestAt, chestMoveIn, chestTakeOut, useBed, furnaceAt, furnaceMoveIn, furnaceTakeOut, breakOrCollect, collectNearby, dieAndRespawn, eatFromSlot, placeFromSlot } from './actions';
 import { eyesSubmerged } from './underwater';
 import { creatureAim, farejadorPose, KINDS, stepFarejador } from './creature';
-import { attackCooldownOf, attackProgress, ATTACK_REACH, isFallingStrike, knockFrom, MIN_STRIKE_GAP_S, invulnDamage, attackCreature, attackFauna, attackGrunho, tickRespawn } from './combat';
+import { attackCooldownOf, attackProgress, comboStep, ATTACK_REACH, isFallingStrike, knockFrom, MIN_STRIKE_GAP_S, invulnDamage, attackCreature, attackFauna, attackGrunho, tickRespawn } from './combat';
 import { GRUNHO, grunhoAim, grunhoAlive, grunhoPose, stepGrunho } from './grunho';
 import { meetChatter, npcAim, npcPose, stepNpc } from './npc';
 import { npcChatLine, npcGreetLine, npcTalkLine } from './npcSpeech';
 import { BABY_SCALE, FAUNA_KINDS, faunaAim, faunaPose, isBreedFood, maxHp, stepFauna, tickBreeding, type FaunaKind } from './fauna';
 import { feedFaunaFromSlot } from './faunaFeed';
+import { dashActive, newDash, startDash } from './dash';
 import { addExhaustion, canSprint, EXHAUSTION, fallDamage, HUNGER_ENABLED, hurt as hurtVitals, isDead, updatePlayerVitals } from './vitals';
 import { blockedReason, CRAFT_MESSAGES, craft, GROUP_NAMES, previewCells, RECIPES, stationMet, type Group, type Recipe, type Station } from './recipes';
 import { breakTotalMs, DRAG_TOLERANCE_PX, toolAdvantage } from './breaking';
@@ -182,6 +183,8 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
 
   // ---- HUD ----
   const cross = el('div', 'titan-cross', ui);
+  const hitmark = el('div', 'titan-hitmark', ui); // marcador de acerto em X em volta da mira (ADR 0189)
+  const hurtDir = el('div', 'titan-hurtdir', ui); el('i', '', hurtDir); // de onde veio o golpe
   const status = el('div', 'titan-status', ui);
   const seedLine = el('span', '', status);
   seedLine.innerHTML = `${orvalis ? 'Orvalis · Ilha das Florestas' : 'Titã · Margem Silenciosa'} · semente <b>${session.seed}</b> · gerador v${vol.gen.version}`;
@@ -803,6 +806,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     if (e.code === 'KeyE' && playing) toggleFromMenu();
     if (e.code === 'KeyF' && playing && !bagOpen) openStation();
     if (e.code === 'KeyQ' && playing && !bagOpen) eatSelected();
+    if ((e.code === 'KeyC' || e.code === 'ShiftRight') && playing && !bagOpen && !e.repeat) doDash(); // esquiva (ADR 0189)
     if (iso && playing && !bagOpen) { if (e.code === 'KeyZ') rotateIso(1); else if (e.code === 'KeyX') rotateIso(-1); else if (e.code === 'Equal' || e.code === 'NumpadAdd') stepIsoZoom(1); else if (e.code === 'Minus' || e.code === 'NumpadSubtract') stepIsoZoom(-1); } // girar a câmera isométrica
     if (e.code === 'KeyV' && playing && !bagOpen) setIso(!iso); // alternar a vista sem soltar o mouse (V)
     if (e.code === 'Escape' && bagOpen) toggleBag(false);
@@ -883,6 +887,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) b.addEventListener(t, off);
   };
   hold(bJump, () => { input.jump = true; }, () => { input.jump = false; });
+  const bDash = mk('⇢'); bDash.classList.add('jump', 'dash'); bDash.setAttribute('aria-label', 'Esquiva'); bDash.addEventListener('click', () => doDash());
   // área de interação do toque (a tela toda, ADR 0075): a ação acontece **onde o dedo toca** (sem mirar o centro): toque curto coloca, segurar quebra (anel de progresso no dedo), arrastar gira a câmera (zona morta de 10 px: sem girar enquanto ainda pode ser toque)
   let lookId = -1, lx = 0, ly = 0, sx = 0, sy = 0, exceeded = false;
   const setFinger = (e: PointerEvent): void => {
@@ -971,20 +976,40 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   }
   let lastStrikeAt = -1e9; // ms do último golpe (a barra de ataque enche por `attackCooldownOf`, ADR 0188)
   /** Pausa mínima entre golpes e a carga/crítico do golpe (ADR 0188): `null` = cedo demais. */
-  function strikeOpts(): { progress: number; crit: boolean } | null {
+  let combo = 0;
+  function strikeOpts(): { progress: number; crit: boolean; knock: number } | null {
     const nowMs = performance.now(), since = (nowMs - lastStrikeAt) / 1000;
     if (since < MIN_STRIKE_GAP_S) return null;
     lastStrikeAt = nowMs;
-    const b = session.body;
-    return { progress: attackProgress(since, attackCooldownOf(session.inventory.get(session.selected)?.item)), crit: isFallingStrike({ vy: b.vy, onGround: b.onGround, inLiquid: b.inLiquid, onLadder: b.onLadder, sprint: sprintOn }) };
+    const b = session.body, c = comboStep(since, combo); combo = c.combo;
+    return { knock: c.knock, progress: attackProgress(since, attackCooldownOf(session.inventory.get(session.selected)?.item)), crit: isFallingStrike({ vy: b.vy, onGround: b.onGround, inLiquid: b.inLiquid, onLadder: b.onLadder, sprint: sprintOn }) };
+  }
+  /** Marcador de acerto, número de dano flutuante, som e tremor (ADR 0189). */
+  function showHit(h: { damage: number; crit: boolean; dead: boolean }): void {
+    if (h.damage <= 0) return;
+    hitmark.classList.remove('on', 'crit', 'kill'); void hitmark.offsetWidth; hitmark.classList.add('on'); if (h.crit) hitmark.classList.add('crit'); if (h.dead) hitmark.classList.add('kill');
+    const n = el('div', `titan-dmgnum${h.crit ? ' crit' : ''}${h.dead ? ' kill' : ''}`, ui, `${Math.round(h.damage * 10) / 10}${h.crit ? '!' : ''}`);
+    n.style.left = `${50 + (Math.random() - 0.5) * 6}%`; setTimeout(() => n.remove(), 700);
+    gameAudio.playHitMark(h.crit, h.dead); view.shake(h.crit ? 0.02 : 0.01);
+  }
+  const dash = newDash(); let lastDirX = 0, lastDirZ = 0;
+  /** Esquiva (ADR 0189): impulso na direção do movimento (ou para frente), invulnerável por 0,3 s; recarga de 2 s. */
+  function doDash(): void {
+    if (!playing || dying || session.boatRide) return;
+    const moving = lastDirX !== 0 || lastDirZ !== 0, k = startDash(dash, performance.now(), moving ? lastDirX : -Math.sin(session.yaw), moving ? lastDirZ : -Math.cos(session.yaw));
+    if (!k) return;
+    session.body.kx = k.kx; session.body.kz = k.kz; gameAudio.playDash(); view.shake(0.006); playerDirty = true;
   }
   let hurtAtMs = -1e9, lastHurtDmg = 0; // janela de invulnerabilidade do jogador (ADR 0188)
   /** Dano levado com invulnerabilidade de 0,5 s e recuo para longe de `from`; devolve se algo foi aplicado. */
   function takeHit(d: number, fromX?: number, fromZ?: number): boolean {
-    const now = performance.now(), dealt = invulnDamage((now - hurtAtMs) / 1000, lastHurtDmg, d);
+    const now = performance.now();
+    if (dashActive(dash, now)) return false; // a esquiva desvia o golpe (ADR 0189)
+    const dealt = invulnDamage((now - hurtAtMs) / 1000, lastHurtDmg, d);
     if (dealt <= 0) return false;
     hurtAtMs = now; lastHurtDmg = d;
-    hurtVitals(vitals, dealt); onHurt();
+    hurtVitals(vitals, dealt); onHurt(); view.shake(0.03);
+    if (fromX !== undefined && fromZ !== undefined) { const rel = Math.atan2(-(fromX - session.body.x), -(fromZ - session.body.z)) - session.yaw; hurtDir.style.transform = `rotate(${-rel}rad)`; hurtDir.classList.remove('on'); void hurtDir.offsetWidth; hurtDir.classList.add('on'); }
     if (fromX !== undefined && fromZ !== undefined) { const k = knockFrom(fromX, fromZ, session.body.x, session.body.z); session.body.kx = k.kx; session.body.kz = k.kz; if (session.body.onGround) { session.body.vy = Math.max(session.body.vy, 3.2); session.body.onGround = false; } }
     return true;
   }
@@ -1010,11 +1035,12 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       const id = session.creatures[index]?.id;
       if (!id) return false;
       gameAudio.playStrike(); view.swingHand();
-      void client.strike(id, so.crit).then((r) => { if (r.msg) notice(r.msg); refresh(); });
+      void client.strike(id, so.crit).then((r) => { if (r.hit) showHit(r.hit); if (r.msg) notice(r.msg); refresh(); });
       return true;
     }
     const r = attackCreature(session, index, so);
     if (!r.ok) return false;
+    showHit({ damage: r.damage, crit: !!r.crit, dead: r.dead });
     gameAudio.playStrike();
     view.swingHand();
     if (r.broken) gameAudio.playToolBreak();
@@ -1032,11 +1058,12 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       const id = session.fauna[index]?.id;
       if (!id) return false;
       gameAudio.playStrike(); view.swingHand();
-      void client.strikeFauna(id, so.crit).then((r) => { if (r.msg) notice(r.msg); refresh(); });
+      void client.strikeFauna(id, so.crit).then((r) => { if (r.hit) showHit(r.hit); if (r.msg) notice(r.msg); refresh(); });
       return true;
     }
     const r = attackFauna(session, index, so);
     if (!r.ok) return false;
+    showHit({ damage: r.damage, crit: !!r.crit, dead: r.dead });
     gameAudio.playStrike();
     view.swingHand();
     if (r.broken) gameAudio.playToolBreak();
@@ -1054,11 +1081,12 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       const id = session.grunhos[index]?.id;
       if (!id) return false;
       gameAudio.playStrike(); view.swingHand();
-      void client.strikeGrunho(id, so.crit).then((r) => { if (r.msg) notice(r.msg); refresh(); });
+      void client.strikeGrunho(id, so.crit).then((r) => { if (r.hit) showHit(r.hit); if (r.msg) notice(r.msg); refresh(); });
       return true;
     }
     const r = attackGrunho(session, index, 'eu', so);
     if (!r.ok) return false;
+    showHit({ damage: r.damage, crit: !!r.crit, dead: r.dead });
     gameAudio.playStrike(); view.swingHand();
     if (r.broken) gameAudio.playToolBreak();
     if (r.msg) notice(r.msg);
@@ -1233,6 +1261,8 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       const dirX = -Math.sin(session.yaw) * fx + Math.cos(session.yaw) * sx;
       const dirZ = -Math.cos(session.yaw) * fx - Math.sin(session.yaw) * sx;
       const moved = dirX !== 0 || dirZ !== 0;
+      if (moved) { lastDirX = dirX; lastDirZ = dirZ; } else { lastDirX = 0; lastDirZ = 0; }
+      bDash.classList.toggle('cooling', now < dash.readyAt);
       if (iso && moved) facing = Math.atan2(-dirX, -dirZ); // o boneco olha para onde anda
       let px = b.x, pz = b.z;
       const wasOnGround = b.onGround;

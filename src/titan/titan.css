@@ -211,3 +211,21 @@ body.titan-iso .titan-cross { display: none; }
 .titan-bookview .titan-center { min-height: 0; }
 .titan-bookview .titan-rgrid { flex: 1 1 auto; }
 .titan-bookview .titan-right { width: auto; padding: 4px 6px; background: var(--basalt-dim), var(--basalt); border: 1px solid #3a2f3d; overflow-y: auto; touch-action: pan-y; justify-content: flex-start; }
+
+/* Combate rápido (ADR 0189): marcador de acerto, números de dano, direção do golpe levado e botão de esquiva */
+.titan-hitmark { position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; opacity: 0; pointer-events: none; background: linear-gradient(45deg, transparent 44%, #fff 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #fff 44% 56%, transparent 56%); }
+.titan-hitmark.crit { background: linear-gradient(45deg, transparent 44%, #ffd24a 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #ffd24a 44% 56%, transparent 56%); }
+.titan-hitmark.kill { background: linear-gradient(45deg, transparent 44%, #e0392b 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #e0392b 44% 56%, transparent 56%); }
+.titan-hitmark.on { animation: titan-hitmark 0.28s ease-out; }
+@keyframes titan-hitmark { from { opacity: 1; transform: scale(0.7); } to { opacity: 0; transform: scale(1.25); } }
+.titan-dmgnum { position: absolute; top: 42%; transform: translateX(-50%); pointer-events: none; font: 700 18px system-ui, sans-serif; color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; animation: titan-dmgnum 0.7s ease-out forwards; }
+.titan-dmgnum.crit { color: #ffd24a; font-size: 24px; }
+.titan-dmgnum.kill { color: #ff6b5c; }
+@keyframes titan-dmgnum { from { opacity: 1; margin-top: 0; } to { opacity: 0; margin-top: -48px; } }
+.titan-hurtdir { position: absolute; top: 50%; left: 50%; width: 140px; height: 140px; margin: -70px 0 0 -70px; opacity: 0; pointer-events: none; }
+.titan-hurtdir i { position: absolute; top: 0; left: 50%; width: 36px; height: 14px; margin-left: -18px; background: radial-gradient(ellipse at 50% 100%, #e0392bdd, transparent 70%); }
+.titan-hurtdir.on { animation: titan-hurtdir 0.7s ease-out; }
+@keyframes titan-hurtdir { from { opacity: 1; } to { opacity: 0; } }
+.titan-acts .titan-btn.dash { font-size: 24px; }
+.titan-acts .titan-btn.dash.cooling { opacity: 0.45; }
+body.titan-iso .titan-hitmark, body.titan-iso .titan-hurtdir { display: none; }

@@ -32,9 +32,9 @@ describe('regras da Wiki (ADR 0166)', () => {
   });
 
   it('combate (ADR 0170): pausa por ferramenta e dano da Wiki', () => {
-    expect(attackCooldownOf(null)).toBe(FIST_COOLDOWN_S); expect(FIST_COOLDOWN_S).toBe(0.25);
-    expect(attackCooldownOf(Item.ESPADA_PEDRA)).toBe(0.6); expect(attackCooldownOf(Item.MACHADO_MADEIRA)).toBe(1.25);
-    expect(attackCooldownOf(Item.PICARETA_PEDRA)).toBe(0.8); expect(attackCooldownOf(Item.ENXADA_PEDRA)).toBe(0.5);
+    expect(attackCooldownOf(null)).toBe(FIST_COOLDOWN_S); expect(FIST_COOLDOWN_S).toBe(0.2);
+    expect(attackCooldownOf(Item.ESPADA_PEDRA)).toBe(0.35); expect(attackCooldownOf(Item.MACHADO_MADEIRA)).toBe(0.8);
+    expect(attackCooldownOf(Item.PICARETA_PEDRA)).toBe(0.5); expect(attackCooldownOf(Item.ENXADA_PEDRA)).toBe(0.35);
     expect([Item.ESPADA_MADEIRA, Item.ESPADA_PEDRA, Item.MACHADO_MADEIRA, Item.MACHADO_PEDRA, Item.PICARETA_MADEIRA, Item.PICARETA_PEDRA].map(damageOf)).toEqual([4, 5, 7, 9, 2, 3]);
   });
 });

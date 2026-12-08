@@ -39,3 +39,26 @@ describe('combate: carga, crítico, invulnerabilidade e recuo (ADR 0188)', () =>
     expect(calls).toBeLessThan(60); expect(stepBody).toBeDefined();
   });
 });
+
+import { comboStep, COMBO_KNOCK, COMBO_WINDOW_S, attackCooldownOf } from './combat';
+import { dashActive, dashReady, DASH_COOLDOWN_S, newDash, startDash } from './dash';
+import { GRUNHO } from './grunho';
+
+describe('combate rápido (ADR 0189)', () => {
+  it('pausas curtas: espada 0,35 s, punho 0,2 s, machado 0,8 s; o Grunho bate mais rápido', () => {
+    expect(attackCooldownOf(Item.ESPADA_PEDRA)).toBe(0.35); expect(attackCooldownOf(null)).toBe(0.2); expect(attackCooldownOf(Item.MACHADO_PEDRA)).toBe(0.8);
+    expect(GRUNHO.hitIntervalS).toBe(1); expect(GRUNHO.hitAtS).toBeLessThan(GRUNHO.swingS);
+  });
+  it('combo: o 3º golpe seguido empurra mais e zera; passar da janela recomeça', () => {
+    const a = comboStep(0.3, 0), b = comboStep(0.3, a.combo), c = comboStep(0.3, b.combo);
+    expect([a.knock, b.knock, c.knock]).toEqual([1, 1, COMBO_KNOCK]); expect(c.combo).toBe(0);
+    expect(comboStep(COMBO_WINDOW_S + 0.1, 2).combo).toBe(1);
+  });
+  it('esquiva: impulso na direção, invulnerável um instante, recarga de 2 s e sem direção não vale', () => {
+    const d = newDash(), k = startDash(d, 1000, 0, -2)!;
+    expect(k.kz).toBeLessThan(0); expect(Math.abs(k.kx)).toBeLessThan(1e-9);
+    expect(dashActive(d, 1100)).toBe(true); expect(dashActive(d, 1400)).toBe(false);
+    expect(startDash(d, 2000, 1, 0)).toBeNull(); expect(dashReady(d, 1000 + DASH_COOLDOWN_S * 1000)).toBe(true);
+    expect(startDash(newDash(), 0, 0, 0)).toBeNull();
+  });
+});

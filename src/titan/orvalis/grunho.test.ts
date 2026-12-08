@@ -40,17 +40,17 @@ describe('Grunho: comportamento', () => {
     expect(Math.hypot(g.body.x - g.home.x, g.body.z - g.home.z)).toBeLessThanOrEqual(GRUNHO.wanderRadius + 0.6); expect(g.phase).toBe('wander');
   });
 
-  it('avisa a 12 m (não a 13), persegue correndo e golpeia: acerta 3 a cada 1,5 s', async () => {
+  it('avisa a 12 m (não a 13), persegue correndo e golpeia: acerta 3 a cada 1 s (ADR 0189)', async () => {
     const { s, cx, cz, y } = await arena(), far = mk('g:t:1', cx, y, cz, cx, cz);
     run(far, s, 5, [{ id: 'p', x: cx + 13, y, z: cz }]); expect(far.phase).toBe('wander'); // a 13 m, não o vê
     const g = mk('g:t:2', cx, y, cz, cx, cz), p = { id: 'p', x: cx + 11.5, y, z: cz };
     run(g, s, 0.2, [p]); expect(g.phase).toBe('chase'); expect(g.target).toBe('p');
     const x0 = g.body.x; run(g, s, 1, [p]); expect(g.body.x - x0).toBeGreaterThan(1.5); expect(g.body.x - x0).toBeLessThan(3.5); // corre a ~3 m/s, bem menos que o jogador (4,3)
-    // parado a 1 m: golpes com 1,5 s de intervalo (0 → 0,3; 1,5 → 1,8; 3 → 3,3; 4,5 → 4,8)
+    // parado a 1 m: golpes com 1 s de intervalo (acerta em 0,22 s de cada golpe)
     const h = mk('g:t:3', cx, y, cz, cx, cz), q = { id: 'p', x: h.body.x + 1, y, z: h.body.z };
     let hits = 0; const times: number[] = [];
     for (let t = 0; t < 6; t += 0.05) { const e = stepGrunho(h, s.volume, 0.05, [q]); if (e.hits.length) { hits++; times.push(Math.round(t * 100) / 100); expect(e.hits[0]).toMatchObject({ target: 'p', damage: 3 }); } }
-    expect(hits).toBe(4); expect(times[1] - times[0]).toBeGreaterThanOrEqual(1.45); expect(times[1] - times[0]).toBeLessThanOrEqual(1.6);
+    expect(hits).toBe(6); expect(times[1] - times[0]).toBeGreaterThanOrEqual(0.95); expect(times[1] - times[0]).toBeLessThanOrEqual(1.1);
   });
 
   it('o golpe só acerta se o alvo ainda está ao alcance quando a clava desce', async () => {
@@ -107,7 +107,7 @@ describe('Grunho: dano, morte e volta', () => {
     const g = mk('g:t:10', 10, 70, 10, 10, 10);
     const still = grunhoPose(g, false); expect(still.legs[0]).toBeCloseTo(0); expect(still.legs[1]).toBeCloseTo(0);
     const walk = grunhoPose(g, true); expect(walk.legs[0]).toBeCloseTo(-walk.legs[1]);
-    g.swing = 0.1; const up = grunhoPose(g, false).armR; g.swing = 0.3; const down = grunhoPose(g, false).armR; g.swing = 0.5; const end = grunhoPose(g, false).armR;
+    g.swing = 0.08; const up = grunhoPose(g, false).armR; g.swing = 0.22; const down = grunhoPose(g, false).armR; g.swing = 0.4; const end = grunhoPose(g, false).armR;
     expect(up).toBeGreaterThan(0.2); expect(down).toBeLessThan(-1.5); expect(Math.abs(end)).toBeLessThan(0.05);
   });
 });

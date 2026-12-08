@@ -184,10 +184,10 @@ export function stepFauna(f: Fauna, vol: TitanVolume, dt: number): { moving: boo
 }
 
 /** Golpe levado: tira vida, entra em fuga (de onde veio o golpe) e devolve se morreu. */
-export function hurtFauna(f: Fauna, damage: number, fromX: number, fromZ: number): { dead: boolean; dealt: number } {
+export function hurtFauna(f: Fauna, damage: number, fromX: number, fromZ: number, knock = 1): { dead: boolean; dealt: number } {
   const dealt = invulnDamage(f.hurt, f.lastDmg ?? 0, damage);
   if (dealt <= 0) return { dead: false, dealt: 0 }; // janela de invulnerabilidade (ADR 0188)
-  f.lastDmg = damage; knockMob(f.body, fromX, fromZ);
+  f.lastDmg = damage; knockMob(f.body, fromX, fromZ, knock);
   f.hp = Math.max(0, f.hp - dealt);
   f.hurt = 0; f.phase = 'panic'; f.t = 0; f.from = { x: fromX, z: fromZ };
   return { dead: f.hp <= 0, dealt };

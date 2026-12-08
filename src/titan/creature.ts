@@ -180,10 +180,10 @@ export function stepFarejador(f: Farejador, vol: TitanVolume, player: { x: numbe
 }
 
 /** Golpe levado (ADR 0069): tira vida, provoca (investe mesmo fora do alcance de visão por `aggro` s) e interrompe a pausa de uma investida que errou. Devolve se morreu. */
-export function hurtFarejador(f: Farejador, damage: number, fromX?: number, fromZ?: number): { dead: boolean; dealt: number } {
+export function hurtFarejador(f: Farejador, damage: number, fromX?: number, fromZ?: number, knock = 1): { dead: boolean; dealt: number } {
   const dealt = invulnDamage(f.hurt, f.lastDmg ?? 0, damage);
   if (dealt <= 0) return { dead: false, dealt: 0 }; // dentro da janela de invulnerabilidade (ADR 0188)
-  f.lastDmg = damage; knockMob(f.body, fromX, fromZ);
+  f.lastDmg = damage; knockMob(f.body, fromX, fromZ, knock);
   f.hp = Math.max(0, f.hp - dealt);
   f.hurt = 0; f.aggro = 8; f.cooldown = 0;
   return { dead: f.hp <= 0, dealt };

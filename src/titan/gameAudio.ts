@@ -278,6 +278,19 @@ export class GameSoundSynthesizer {
     });
   }
 
+  /** Marcador de acerto (ADR 0189): estalo agudo curto; o crítico soa mais alto e o abate fecha com um tom grave. */
+  playHitMark(crit: boolean, dead: boolean): void {
+    this.safe((now) => {
+      this.tone(now, crit ? 1500 : 1000, crit ? 1900 : 1200, 0.05, 'square', crit ? 0.16 : 0.1, 5000);
+      if (dead) this.tone(now + 0.04, 260, 120, 0.16, 'triangle', 0.22);
+    });
+  }
+
+  /** Esquiva (ADR 0189): sopro curto. */
+  playDash(): void {
+    this.safe((now) => { this.burst(now, 0.18, 1800, 0.6, 0.25, 'bandpass', 0.01); });
+  }
+
   /** Ferramenta quebrou (ADR 0067): estalo seco, estilhaços e um tom que cai. */
   playToolBreak(): void {
     this.safe((now) => {
