@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.274.0 — Tábuas v2 de carvalho, cerejeira e bétula (07/12/2026)
+- **ADR 0179.** Novas tábuas 16 × 16 das três madeiras: 4 faixas horizontais com emendas escalonadas e quase sem ruído (`scripts/make-orvalis-tabuas.py`); lajes e degraus de madeira e a textura da Cerca/Portão passam a casar com o bloco; atlas de terreno, ícones, tiras e atlas de itens regenerados. Sem mudança de regra, id, save ou rede.
+
 ## Orvalis v0.273.0 — Toras v2 de cerejeira e bétula (07/12/2026)
 - **ADR 0178.** Novas texturas 16 × 16 das toras de cerejeira e de bétula (topo com anéis quadrados concêntricos regulares, lateral em manchas verticais, no estilo da tora de carvalho v2), por `scripts/make-orvalis-toras.py`; atlas de terreno (32 e 8 px), ícones e atlas de itens regenerados. Sem mudança de regra, id, save ou rede.
 

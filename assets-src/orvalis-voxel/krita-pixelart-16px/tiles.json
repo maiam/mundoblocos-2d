@@ -11,5 +11,14 @@
   "tora-carvalho-topo": "orvalis_tora_carvalho_topo_v2_16x16.png",
   "tora-carvalho-lateral": "orvalis_tora_carvalho_v2_16x16.png",
   "tora-cerejeira-topo": "orvalis_tora_cerejeira_topo_v2_16x16.png",
-  "tora-cerejeira-lateral": "orvalis_tora_cerejeira_lateral_v2_16x16.png"
+  "tora-cerejeira-lateral": "orvalis_tora_cerejeira_lateral_v2_16x16.png",
+  "tabua-carvalho": "orvalis_tabua_carvalho_v2_16x16.png",
+  "laje-carvalho-topo": "orvalis_laje_carvalho_topo_v2_16x16.png",
+  "laje-carvalho-face": "orvalis_laje_carvalho_face_v2_16x8.png",
+  "tabua-cerejeira": "orvalis_tabua_cerejeira_v2_16x16.png",
+  "laje-cerejeira-topo": "orvalis_laje_cerejeira_topo_v2_16x16.png",
+  "laje-cerejeira-face": "orvalis_laje_cerejeira_face_v2_16x8.png",
+  "tabua-betula": "orvalis_tabua_betula_v2_16x16.png",
+  "laje-betula-topo": "orvalis_laje_betula_topo_v2_16x16.png",
+  "laje-betula-face": "orvalis_laje_betula_face_v2_16x8.png"
 }
