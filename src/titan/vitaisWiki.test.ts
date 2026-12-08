@@ -31,8 +31,8 @@ describe('Corrida e fome', () => {
 
 describe('Dano que cansa', () => {
   it('`hurt` tira vida e soma 0,1 de exaustão; `damage` sozinho (inanição, afogamento) não', () => {
-    const v = newVitals(); hurt(v, 4, true); expect(v.health).toBe(MAX_HEALTH - 4); expect(v.exhaustion).toBeCloseTo(0.1, 5);
+    const v = newVitals(); v.shield = 0; hurt(v, 4, true); expect(v.health).toBe(MAX_HEALTH - 4); expect(v.exhaustion).toBeCloseTo(0.1, 5);
     const z = newVitals(); hurt(z, 0, true); expect(z.exhaustion).toBe(0); expect(z.health).toBe(MAX_HEALTH);
-    const off = newVitals(); hurt(off, 2, false); expect(off.health).toBe(MAX_HEALTH - 2); expect(off.exhaustion).toBe(0);
+    const off = newVitals(); off.shield = 0; hurt(off, 2, false); expect(off.health).toBe(MAX_HEALTH - 2); expect(off.exhaustion).toBe(0);
   });
 });
