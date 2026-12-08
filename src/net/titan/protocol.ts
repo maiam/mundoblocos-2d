@@ -103,7 +103,7 @@ export type TitanServerMessage =
   /** A boia de pesca de quem recebe: lançada (`b`, `bite` = o peixe fisgou), recolhida (`null`); `e` = o evento que causou a mensagem (ADR 0138, entrega C). */
   | { t: 'bobber'; b: { x: number; y: number; z: number; bite: 0 | 1 } | null; e?: 'bite' | 'lost' }
   /** Levou um golpe de Farejador: o aparelho tira a vida. */
-  | { t: 'hurt'; damage: number; kind: 'pequeno' | 'grande' | 'grunho'; /** De onde veio o golpe (recuo do jogador, ADR 0188). */ fx?: number; fz?: number }
+  | { t: 'hurt'; damage: number; kind: 'pequeno' | 'grande' | 'grunho'; /** De onde veio o golpe (recuo do jogador, ADR 0188). */ fx?: number; fz?: number; /** Escala do recuo (1 = o comum; a investida do Grunho, ADR 0194). */ kn?: number }
   /** Conteúdo novo de um baú (`x,y,z`) ou de todos os braseiros com estado. */
   | { t: 'chest'; key: string; data: unknown }
   | { t: 'furnaces'; data: Record<string, unknown> }

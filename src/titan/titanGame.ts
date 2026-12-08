@@ -8,7 +8,7 @@ import { durabilityHue, durabilityRatio, maxDurability } from './wear';
 import { canPlantHeld, canPlantNut, useDoor, chestAt, chestMoveIn, chestTakeOut, useBed, furnaceAt, furnaceMoveIn, furnaceTakeOut, breakOrCollect, collectNearby, dieAndRespawn, eatFromSlot, placeFromSlot } from './actions';
 import { eyesSubmerged } from './underwater';
 import { creatureAim, farejadorPose, KINDS, stepFarejador } from './creature';
-import { attackCooldownOf, attackProgress, comboStep, ATTACK_REACH, isFallingStrike, knockFrom, MIN_STRIKE_GAP_S, invulnDamage, attackCreature, attackFauna, attackGrunho, tickArrows, tickRespawn } from './combat';
+import { attackCooldownOf, attackProgress, comboStep, ATTACK_REACH, isFallingStrike, knockFrom, KNOCK_SPEED, MIN_STRIKE_GAP_S, invulnDamage, attackCreature, attackFauna, attackGrunho, tickArrows, tickRespawn } from './combat';
 import { GRUNHO, grunhoAim, grunhoAlive, grunhoPose, stepGrunho } from './grunho';
 import { meetChatter, npcAim, npcPose, stepNpc } from './npc';
 import { npcChatLine, npcGreetLine, npcTalkLine } from './npcSpeech';
@@ -1033,7 +1033,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   }
   let hurtAtMs = -1e9, lastHurtDmg = 0; // janela de invulnerabilidade do jogador (ADR 0188)
   /** Dano levado com invulnerabilidade de 0,5 s e recuo para longe de `from`; devolve se algo foi aplicado. */
-  function takeHit(d: number, fromX?: number, fromZ?: number): boolean {
+  function takeHit(d: number, fromX?: number, fromZ?: number, knock = 1): boolean {
     const now = performance.now();
     if (dashActive(dash, now)) return false; // a esquiva desvia o golpe (ADR 0189)
     const dealt = invulnDamage((now - hurtAtMs) / 1000, lastHurtDmg, d);
@@ -1041,7 +1041,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     hurtAtMs = now; lastHurtDmg = d;
     const absorbed = hurtVitals(vitals, dealt); onHurt(absorbed >= dealt); view.shake(absorbed >= dealt ? 0.015 : 0.03); // escudo que segura tudo: flash azul e tremor menor (ADR 0191)
     if (fromX !== undefined && fromZ !== undefined) { const rel = Math.atan2(-(fromX - session.body.x), -(fromZ - session.body.z)) - session.yaw; hurtDir.style.transform = `rotate(${-rel}rad)`; hurtDir.classList.remove('on'); void hurtDir.offsetWidth; hurtDir.classList.add('on'); }
-    if (fromX !== undefined && fromZ !== undefined) { const k = knockFrom(fromX, fromZ, session.body.x, session.body.z); session.body.kx = k.kx; session.body.kz = k.kz; if (session.body.onGround) { session.body.vy = Math.max(session.body.vy, 3.2); session.body.onGround = false; } }
+    if (fromX !== undefined && fromZ !== undefined) { const k = knockFrom(fromX, fromZ, session.body.x, session.body.z, KNOCK_SPEED * knock); session.body.kx = k.kx; session.body.kz = k.kz; if (session.body.onGround) { session.body.vy = Math.max(session.body.vy, 3.2); session.body.onGround = false; } }
     return true;
   }
   let boatsDrawn = false;
@@ -1205,7 +1205,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       onBag: () => { if (inited) { gameAudio.playItemPickup(); refresh(); } },
       onPlayers: () => { view.setRemotePlayers([...client!.remotes.values()]); paintRoomBtn(); },
       onHitmark: (d, c, k) => showHit({ damage: d, crit: c, dead: k }),
-      onHurt: (d, kind, fx, fz) => { if (!takeHit(d, fx, fz)) return; notice(kind === 'grunho' ? 'O Grunho te acertou com a clava.' : kind === 'grande' ? 'O Farejador grande te acertou: 2 corações.' : 'O Farejador pequeno te acertou.'); },
+      onHurt: (d, kind, fx, fz, kn) => { if (!takeHit(d, fx, fz, kn)) return; notice(kind === 'grunho' ? 'O Grunho te acertou com a clava.' : kind === 'grande' ? 'O Farejador grande te acertou: 2 corações.' : 'O Farejador pequeno te acertou.'); },
       onRespawn: () => { dying = false; airTop = session.body.y; wasAir = false; steps.reset(); view.setItems(visibleItems(session)); paintVitals(false); refresh(); },
       onBobber: (e) => { view.setItems(visibleItems(session)); if (e === 'bite') { notice('Fisgou! Toque para recolher'); gameAudio.playWaterPour(); } else if (e === 'lost') notice('A linha se soltou'); },
       onBoats: () => { view.setBoats(session.boats); },
@@ -1375,7 +1375,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       if (active && !client) for (const g of near) {
         const ev = stepGrunho(g, vol, dt, [{ id: 'eu', x: b.x, y: b.y, z: b.z }]);
         gmoving.set(g.id, ev.moving);
-        for (const h of ev.hits) { if (takeHit(h.damage, g.body.x, g.body.z)) notice('O Grunho te acertou com a clava.'); }
+        for (const h of ev.hits) { if (takeHit(h.damage, g.body.x, g.body.z, h.knock)) notice('O Grunho te acertou com a clava.'); }
       }
       const drawn = near.filter(grunhoAlive).slice(0, 40); grunhosShown = drawn.length > 0;
       view.setGrunhos(drawn.map((g) => ({ x: g.body.x, y: g.body.y, z: g.body.z, yaw: g.yaw, pose: grunhoPose(g, gmoving.get(g.id) ?? Math.hypot(g.body.vx, g.body.vz) > 0.05) })));

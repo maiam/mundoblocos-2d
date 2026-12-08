@@ -52,3 +52,16 @@ describe('investida do Grunho', () => {
     expect(g.body.x - startX).toBeGreaterThan(2.2); expect(g.body.x - startX).toBeLessThan(2.8);
   });
 });
+
+describe('recuo da investida', () => {
+  it('o acerto da investida leva recuo maior que o comum (ADR 0194)', async () => {
+    const { vol, g, x0, z0, y } = await arena();
+    expect(GRUNHO.lungeKnock).toBeGreaterThan(1);
+    g.strikes = 2; g.phase = 'chase'; g.cooldown = 0; g.target = 'p';
+    const tg = { id: 'p', x: x0 + 1.2, y, z: z0 };
+    const hs: Array<{ damage: number; knock?: number }> = [];
+    for (let i = 0; i < 200; i++) for (const h of stepGrunho(g, vol, 0.02, [tg]).hits) hs.push(h);
+    expect(hs.find((h) => h.damage === GRUNHO.lungeDamage)?.knock).toBe(GRUNHO.lungeKnock);
+    expect(hs.filter((h) => h.damage === GRUNHO.damage).every((h) => h.knock === undefined)).toBe(true);
+  });
+});

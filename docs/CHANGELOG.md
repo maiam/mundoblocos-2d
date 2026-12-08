@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.289.0 — Recuo da investida (08/12/2026)
+- **ADR 0194.** O acerto da investida do Grunho empurra o jogador 1,8× o recuo comum (`GRUNHO.lungeKnock`; `kn` opcional em `hurt`). Protocolo segue 15. Pacote da sala a sincronizar.
+
 ## Orvalis v0.288.0 — Investida do Grunho (08/12/2026)
 - **ADR 0193.** A cada 3º ataque o Grunho avisa 0,3 s e salta ~2,4 m, causando 4 de dano; dá para esquivar. `WireGrunho.lu` opcional; protocolo segue 15. Pacote da sala a sincronizar no servidor.
 
