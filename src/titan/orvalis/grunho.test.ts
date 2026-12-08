@@ -78,8 +78,8 @@ describe('Grunho: comportamento', () => {
 describe('Grunho: dano, morte e volta', () => {
   it('ferido, persegue quem bateu; abatido, não se mexe nem acerta nem aparece na mira e volta em 10 min com a vida cheia', async () => {
     const { s, cx, cz, y } = await arena(), g = mk('g:t:7', cx + 2, y, cz, cx, cz);
-    expect(hurtGrunho(g, 5, 'p')).toEqual({ dead: false }); expect(g.hp).toBe(15); expect(g.phase).toBe('chase'); expect(g.target).toBe('p');
-    expect(hurtGrunho(g, 15, 'p')).toEqual({ dead: true }); expect(g.phase).toBe('dead'); expect(grunhoAlive(g)).toBe(false);
+    expect(hurtGrunho(g, 5, 'p')).toMatchObject({ dead: false, dealt: 5 }); expect(g.hp).toBe(15); expect(g.phase).toBe('chase'); expect(g.target).toBe('p');
+    g.hurt = 99; expect(hurtGrunho(g, 15, 'p')).toMatchObject({ dead: true }); expect(g.phase).toBe('dead'); expect(grunhoAlive(g)).toBe(false);
     expect(grunhoAim([g], cx + 2.5, y + 1, cz + 0.5 - 3, 0, 0, 1, 10)).toBeNull();
     expect(run(g, s, 30, [{ id: 'p', x: g.body.x + 1, y, z: g.body.z }])).toBe(0);
     run(g, s, GRUNHO.respawnS - 30 + 0.1, []); expect(g.phase).toBe('wander'); expect(g.hp).toBe(20); expect(g.body.x).toBeCloseTo(g.home.x, 1);
@@ -96,9 +96,9 @@ describe('Grunho: dano, morte e volta', () => {
   it('golpe do jogador: dano pela arma na mão (espada de pedra 5 → 4 golpes), gasta a arma e o goblin passa a perseguir', async () => {
     const s = await open(); hold(s, Item.ESPADA_PEDRA);
     s.grunhos = [mk('g:t:9', 10, 70, 10, 10, 10)];
-    for (let i = 0; i < 3; i++) { const r = attackGrunho(s, 0, 'p'); expect(r).toMatchObject({ ok: true, damage: 5, dead: false }); }
+    for (let i = 0; i < 3; i++) { s.grunhos[0].hurt = 99; const r = attackGrunho(s, 0, 'p'); expect(r).toMatchObject({ ok: true, damage: 5, dead: false }); }
     expect(s.grunhos[0].hp).toBe(5); expect(s.grunhos[0].target).toBe('p'); expect(s.inventory.get(s.selected)?.wear).toBe(3);
-    const last = attackGrunho(s, 0, 'p'); expect(last.dead).toBe(true); expect(last.msg).toContain('Grunho abatido'); expect(s.grunhos[0].phase).toBe('dead');
+    s.grunhos[0].hurt = 99; const last = attackGrunho(s, 0, 'p'); expect(last.dead).toBe(true); expect(last.msg).toContain('Grunho abatido'); expect(s.grunhos[0].phase).toBe('dead');
     expect(attackGrunho(s, 0, 'p').ok).toBe(false); // já abatido
     expect(attackGrunho(s, 5).ok).toBe(false); // índice que não existe
   });
