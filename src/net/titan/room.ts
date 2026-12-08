@@ -440,7 +440,7 @@ export class TitanRoom {
         if (g.phase === 'wander' && !targets.some((t) => Math.hypot(g.body.x - t.x, g.body.z - t.z) <= TITAN_GRUNHO_SIM_RADIUS)) continue;
         const ev = stepGrunho(g, w.volume, dt, targets);
         this.grunhoMoving.set(g.id, ev.moving);
-        for (const h of ev.hits) out.push({ to: Number(h.target), msg: { t: 'hurt', damage: h.damage, kind: 'grunho', fx: g.body.x, fz: g.body.z } });
+        for (const h of ev.hits) out.push({ to: Number(h.target), msg: { t: 'hurt', damage: h.damage, kind: 'grunho', fx: g.body.x, fz: g.body.z, ...(h.knock && h.knock !== 1 ? { kn: h.knock } : {}) } });
       }
     }
     if (list.length && w.npcs.length) { // NPCs (ADR 0152): simulam perto de algum jogador; não sofrem dano nem são alvo do Grunho

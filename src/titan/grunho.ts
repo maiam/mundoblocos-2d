@@ -30,7 +30,7 @@ export const GRUNHO = {
   /** Chance de soltar a Clava de Madeira ao ser abatido (ADR 0148; o sorteio é da seed, do goblin e do instante). */
   dropChance: 0.25,
   /** Investida (ADR 0193): a cada `lungeEvery`-ésimo ataque seguido ele avisa `lungeWindupS` s (braços para o alto), salta `lungeSpeed` m/s por `lungeS` s (~2,5 m) e acerta `lungeDamage` se chega a `lungeHitReach` m. Começa a até `lungeTrigger` m do alvo. */
-  lungeEvery: 3, lungeWindupS: 0.3, lungeS: 0.25, lungeSpeed: 11, lungeDamage: 4, lungeHitReach: 1.4, lungeTrigger: 3.5,
+  lungeEvery: 3, lungeWindupS: 0.3, lungeS: 0.25, lungeSpeed: 11, lungeDamage: 4, lungeHitReach: 1.4, lungeTrigger: 3.5, lungeKnock: 1.8,
 } as const;
 
 const WALK_REF = 4.3; // a caminhada do jogador (physics.ts): o `stepBody` lê a entrada como fração dela
@@ -75,7 +75,7 @@ export interface Grunho {
 
 export interface GrunhoSpec { id: string; x: number; y: number; z: number; campX: number; campZ: number }
 export interface GrunhoTarget { id: string; x: number; y: number; z: number }
-export interface GrunhoHit { target: string; damage: number; dx: number; dz: number }
+export interface GrunhoHit { target: string; damage: number; dx: number; dz: number; /** Escala do recuo no jogador (ausente = 1; a investida usa `lungeKnock`). */ knock?: number }
 
 export function newGrunho(sp: GrunhoSpec, seed: number): Grunho {
   const hx = sp.x + 0.5, hz = sp.z + 0.5, cx = sp.campX + 0.5, cz = sp.campZ + 0.5;
@@ -144,7 +144,7 @@ export function stepGrunho(g: Grunho, vol: TitanVolume, dt: number, targets: rea
       face(tg.x, tg.z); const dx = tg.x - b.x, dz = tg.z - b.z, d = Math.hypot(dx, dz) || 1;
       b.kx = (dx / d) * GRUNHO.lungeSpeed; b.kz = (dz / d) * GRUNHO.lungeSpeed;
     } else if (g.lunge < GRUNHO.lungeWindupS && tg) face(tg.x, tg.z);
-    if (g.lunge >= GRUNHO.lungeWindupS && !g.lungeHit && tg && dist2(tg.x, tg.z, b.x, b.z) <= GRUNHO.lungeHitReach && Math.abs(tg.y - b.y) < 1.6) { g.lungeHit = true; hits.push({ target: tg.id, damage: GRUNHO.lungeDamage, dx: tg.x - b.x, dz: tg.z - b.z }); }
+    if (g.lunge >= GRUNHO.lungeWindupS && !g.lungeHit && tg && dist2(tg.x, tg.z, b.x, b.z) <= GRUNHO.lungeHitReach && Math.abs(tg.y - b.y) < 1.6) { g.lungeHit = true; hits.push({ target: tg.id, damage: GRUNHO.lungeDamage, dx: tg.x - b.x, dz: tg.z - b.z, knock: GRUNHO.lungeKnock }); }
     if (g.lunge >= GRUNHO.lungeWindupS + GRUNHO.lungeS) { g.lunge = -1; g.cooldown = GRUNHO.hitIntervalS; }
   }
   if (g.phase === 'chase' && best) {

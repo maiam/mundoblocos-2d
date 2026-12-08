@@ -29,7 +29,7 @@ export interface TitanClientEvents {
   /** Um Farejador acertou este jogador (o aparelho tira a vida). */
   /** Acerto de flecha do próprio jogador (ADR 0190). */
   onHitmark?: (damage: number, headshot: boolean, dead: boolean) => void;
-  onHurt?: (damage: number, kind: 'pequeno' | 'grande' | 'grunho', fromX?: number, fromZ?: number) => void;
+  onHurt?: (damage: number, kind: 'pequeno' | 'grande' | 'grunho', fromX?: number, fromZ?: number, knock?: number) => void;
   /** Renasceu depois de morrer (posição e vida já trocadas na sessão). */
   onRespawn?: () => void;
   /** Baús ou braseiros mudaram (outro jogador mexeu, ou o braseiro andou). */
@@ -281,7 +281,7 @@ export class TitanClient {
       case 'bobber': if (this.session) { this.session.fishing = m.b ? { x: m.b.x, y: m.b.y, z: m.b.z, phase: m.b.bite ? 'bite' : 'wait', t: 0 } : null; this.events.onBobber?.(m.e); } return;
       case 'hitmark': this.events.onHitmark?.(m.d, !!m.c, !!m.k); return;
       case 'arrows': if (this.session) this.session.arrows = m.list.map((a) => ({ ...a, age: 0, owner: '', dmg: 0 })); return;
-      case 'hurt': this.events.onHurt?.(m.damage, m.kind, m.fx, m.fz); return;
+      case 'hurt': this.events.onHurt?.(m.damage, m.kind, m.fx, m.fz, m.kn); return;
       case 'chest': if (this.session) { { const [cx, cy, cz] = m.key.split(',').map(Number); this.session.chests.set(m.key, chestFromData(m.data, chestSlotsOf(this.session.volume.get(cx, cy, cz)))); } this.events.onContainers?.(); } return;
       case 'furnaces': {
         if (!this.session) return;
