@@ -6,10 +6,10 @@
   "folhas-betula": "orvalis_folhas_betula_proc_16x16.png",
   "folhas-carvalho": "orvalis_folhas_carvalho_proc_16x16.png",
   "folhas-cerejeira": "orvalis_folhas_cerejeira_proc_16x16.png",
-  "tora-betula-topo": "orvalis_betula_tora_topo_16x16.png",
-  "tora-betula-lateral": "orvalis_betula_tora_lateral_16x16.png",
+  "tora-betula-topo": "orvalis_tora_betula_topo_v2_16x16.png",
+  "tora-betula-lateral": "orvalis_tora_betula_lateral_v2_16x16.png",
   "tora-carvalho-topo": "orvalis_tora_carvalho_topo_v2_16x16.png",
   "tora-carvalho-lateral": "orvalis_tora_carvalho_v2_16x16.png",
-  "tora-cerejeira-topo": "orvalis_tora_cerejeira_topo_16x16.png",
-  "tora-cerejeira-lateral": "orvalis_tora_cerejeira_lateral_16x16.png"
+  "tora-cerejeira-topo": "orvalis_tora_cerejeira_topo_v2_16x16.png",
+  "tora-cerejeira-lateral": "orvalis_tora_cerejeira_lateral_v2_16x16.png"
 }

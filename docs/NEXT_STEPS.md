@@ -49,6 +49,8 @@ Os 94 PNGs estão em `assets-src/orvalis-voxel/catalogo/` (mapa em `catalogo/LEI
 
 **Partículas de quebra de bloco (ADR 0177, v0.271.0):** feito partículas de quebra. **Pendências:** aceite em aparelho (tamanho 0,12 m, gravidade 20, vida 0,5–1 s, 14 pedaços, 2 por golpe — calibrar); partículas da quebra de **outros jogadores** na sala (a edição de rede não leva o bloco antigo); partículas de colocar/andar/dano ficam fora.
 
+**Toras v2 de cerejeira e bétula (ADR 0178, v0.273.0):** feito toras v2 de cerejeira e bétula. **Pendências:** aceite no aparelho (contraste do topo da bétula); os PNGs de 16 px antigos das toras seguem em disco sem uso (limpar numa próxima faxina).
+
 **Folhas (ADR 0167, v0.261.0):** feito o decaimento e a enxada. **Pendências:** drops do decaimento (muda, graveto, maçã; exigem itens), tesoura (#38), folha posta na posição de uma gerada (hoje decai; bit por célula se o dono quiser), olhar no jogo: cortar uma árvore e ver as folhas sumirem em ~1–2 min.
 
 **Auditoria da Wiki (ADR 0166, v0.260.0):** feitas #12, #15, #20 (e #13, #17, #27 auditadas). **Pendências:** (1) pilha de **1 para bote e cama do Orvalis** (Wiki), exige migrar saves que têm pilhas maiores (`fromData`/`chestFromData`/furnace rejeitam acima do limite e `room()` ficaria negativo); (2) velocidade terminal 78 m/s da Wiki (hoje 20; revisar colisão por passo); (3) confirmar os números na Wiki oficial (nenhuma página foi aberta nesta sessão); (4) jogar com o alcance de 4,5 no celular e dizer se incomoda (a isométrica fica com 6); (5) auditorias seguintes: #11, #14, #19, #22, #24, #25.
