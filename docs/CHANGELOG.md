@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.272.0 — Menos partículas de quebra (08/12/2026)
+- **ADR 0177 (ajuste).** Pedido do dono: reduzir a quantidade, sobretudo na conclusão da quebra. Rajada final de 64 → **14 pedaços** em pontos sorteados (`BREAK_COUNT`; a grade `BREAK_GRID` saiu) e golpes ao minerar de 3 → **2** (`MINE_COUNT`); tamanho, vida, gravidade e luz iguais. Só cliente.
+
 ## Orvalis v0.271.0 — Partículas de quebra de bloco (07/12/2026)
 - **ADR 0177.** Efeito de quebrar: rajada de 64 pedaços (4 × 4 × 4) com recortes da textura do bloco ao concluir a quebra e 3 pedaços por golpe enquanto se minera; gravidade, quique, vida de 0,5–1 s, luz do céu/bloco; módulo puro `titan/particles.ts` + malha dinâmica no `TitanRenderer`. Só cliente (sem protocolo/save/servidor). Números adaptados (a Wiki não os dá), a confirmar no aparelho. 5 testes novos.
 

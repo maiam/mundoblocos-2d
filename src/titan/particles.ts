@@ -3,8 +3,8 @@
  * A Wiki só diz que a partícula `block` usa um pedaço aleatório da textura do bloco quebrado e colide com sólidos;
  * contagem, tamanho, vida e gravidade abaixo são adaptações do Orvalis (a confirmar no aparelho). Só execução: fora do save e da rede.
  */
-export const BREAK_GRID = 4; // 4 × 4 × 4 = 64 pedaços por bloco quebrado
-export const MINE_COUNT = 3; // pedaços por golpe enquanto se minera
+export const BREAK_COUNT = 14; // pedaços na rajada final (64 na v0.271.0, 27 na primeira redução; o dono pediu metade da conclusão) por bloco quebrado
+export const MINE_COUNT = 2; // pedaços por golpe enquanto se minera
 export const PARTICLE_SIZE = 0.12; // lado do quadrado, em metros (a textura do bloco tem 1 m)
 export const PARTICLE_LIFE_MIN = 0.5;
 export const PARTICLE_LIFE_MAX = 1;
@@ -28,11 +28,11 @@ type Rng = () => number;
 type Cell = { x: number; y: number; z: number };
 export interface Lit { sky: number; glow: number }
 
-/** Rajada final: 4 × 4 × 4 pedaços saindo de dentro do bloco, para fora e um pouco para cima. */
+/** Rajada final: `BREAK_COUNT` pedaços saindo de pontos sorteados dentro do bloco, para fora e um pouco para cima. */
 export function burstBreak(rng: Rng, cell: Cell, tile: number, lit: Lit): Particle[] {
   const out: Particle[] = [];
-  for (let i = 0; i < BREAK_GRID; i++) for (let j = 0; j < BREAK_GRID; j++) for (let k = 0; k < BREAK_GRID; k++) {
-    const lx = (i + 0.5) / BREAK_GRID, ly = (j + 0.5) / BREAK_GRID, lz = (k + 0.5) / BREAK_GRID;
+  for (let i = 0; i < BREAK_COUNT; i++) {
+    const lx = 0.1 + rng() * 0.8, ly = 0.1 + rng() * 0.8, lz = 0.1 + rng() * 0.8;
     out.push({
       x: cell.x + lx, y: cell.y + ly, z: cell.z + lz,
       vx: (lx - 0.5) * 4 + (rng() - 0.5) * 1.2, vy: (ly - 0.5) * 2 + 1 + rng() * 1.5, vz: (lz - 0.5) * 4 + (rng() - 0.5) * 1.2,

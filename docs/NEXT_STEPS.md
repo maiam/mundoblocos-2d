@@ -47,7 +47,7 @@ Os 94 PNGs estão em `assets-src/orvalis-voxel/catalogo/` (mapa em `catalogo/LEI
 
 **Limpeza de assets e scripts sem uso (ADR 0176, v0.270.0):** feito a limpeza de assets. **Pendências:** `make-titan-arte32.py` ainda cita `titan-hotbar-sprites-16px.webp` (inexistente); decidir se os scripts em desuso do Grunho (`-ficha`, `-prancha-provisoria`) saem; reescrever o histórico git (843 MB) só por decisão do dono.
 
-**Partículas de quebra de bloco (ADR 0177, v0.271.0):** feito partículas de quebra. **Pendências:** aceite em aparelho (tamanho 0,12 m, gravidade 20, vida 0,5–1 s, 64 pedaços — calibrar); partículas da quebra de **outros jogadores** na sala (a edição de rede não leva o bloco antigo); partículas de colocar/andar/dano ficam fora.
+**Partículas de quebra de bloco (ADR 0177, v0.271.0):** feito partículas de quebra. **Pendências:** aceite em aparelho (tamanho 0,12 m, gravidade 20, vida 0,5–1 s, 14 pedaços, 2 por golpe — calibrar); partículas da quebra de **outros jogadores** na sala (a edição de rede não leva o bloco antigo); partículas de colocar/andar/dano ficam fora.
 
 **Folhas (ADR 0167, v0.261.0):** feito o decaimento e a enxada. **Pendências:** drops do decaimento (muda, graveto, maçã; exigem itens), tesoura (#38), folha posta na posição de uma gerada (hoje decai; bit por célula se o dono quiser), olhar no jogo: cortar uma árvore e ver as folhas sumirem em ~1–2 min.
 
