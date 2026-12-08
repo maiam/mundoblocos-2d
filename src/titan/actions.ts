@@ -638,6 +638,13 @@ function spillBlock(s: TitanSession, item: number, count: number, x: number, y: 
   s.dropsRev++;
 }
 
+/** A flecha que erra e crava num bloco (ADR 0192) cai como item solto na última célula livre dela, com atraso de coleta e relógio de vida como o drop de bloco. */
+export function dropArrow(s: TitanSession, x: number, y: number, z: number): void {
+  const cx = Math.floor(x), cy = Math.floor(y), cz = Math.floor(z);
+  if (cy < -64 || cy > 319) return;
+  spillBlock(s, Item.FLECHA, 1, cx, cy, cz);
+}
+
 /**
  * Fusão (ADR 0131, adaptação da caixa 0,5 × 0,25 × 0,5 da Wiki ao um-item-por-célula): dois itens **iguais**, sem desgaste, **repousando na mesma célula** e da mesma classe de sumiço viram uma entrada só,
  * se a soma couber na pilha máxima. Fica o de menos idade (mais tempo restante, como a Wiki) e o maior atraso de coleta. Devolve se algo se fundiu.

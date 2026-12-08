@@ -61,6 +61,8 @@ Os 94 PNGs estão em `assets-src/orvalis-voxel/catalogo/` (mapa em `catalogo/LEI
 
 **Seis personagens e tela Personagem na landing (ADR 0183, v0.278.0):** feito personagens e tela de escolha. **Pendências:** usar a skin escolhida no avatar da isométrica (hoje um boneco de caixas provisório) e nos jogadores da sala (campo novo na rede, `TITAN_PROTOCOL_VERSION`, jogo e servidor juntos); aceite no aparelho (toque, paisagem de ~360 px); decidir se há mais de 6 personagens, cores e animação de andar.
 
+**Polimento do combate (ADR 0192, v0.287.0):** feito (grude de mira, clarão de dano, flecha recolhível), sem dependência no servidor. **Pendente:** conferir no aparelho o grude (3° é bom?); clarão no Farejador e dourado no crítico; **próximo: investida do Grunho (v0.288.0, protocolo 16 possível) e então sincronizar o pacote do servidor.**
+
 **Escudo e troca (F4, ADR 0191, v0.286.0):** feito, sem dependência no servidor. **Pendente:** conferir no aparelho o ritmo do escudo (5 s/2 por s) e a troca; sobram do combate rápido: grude de mira, variação de golpe do Grunho, flash do mob ferido, flechas recolhíveis; blocos C (armadura de couro) e D (escudo de bloqueio) seguem adiados.
 
 **Arco e flechas F3 (ADR 0190, v0.285.0):** feito. **Dependência:** `build:net` + `sync-net` no servidor (protocolo 15). **Pendente:** conferir no aparelho a carga, a mira com queda e o tiro na cabeça; flechas cravadas/recolhíveis; **F4** (escudo regenerável, troca instantânea de arma) com ADR próprio.

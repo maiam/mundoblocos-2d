@@ -15,13 +15,13 @@ import { npcChatLine, npcGreetLine, npcTalkLine } from './npcSpeech';
 import { BABY_SCALE, FAUNA_KINDS, faunaAim, faunaPose, isBreedFood, maxHp, stepFauna, tickBreeding, type FaunaKind } from './fauna';
 import { feedFaunaFromSlot } from './faunaFeed';
 import { dashActive, newDash, startDash } from './dash';
-import { bowProgress } from './arrow';
+import { arrowTargets, bowProgress } from './arrow';
 import { addExhaustion, canSprint, EXHAUSTION, fallDamage, HUNGER_ENABLED, hurt as hurtVitals, isDead, SHIELD_MAX, updatePlayerVitals } from './vitals';
 import { blockedReason, CRAFT_MESSAGES, craft, GROUP_NAMES, previewCells, RECIPES, stationMet, type Group, type Recipe, type Station } from './recipes';
 import { breakTotalMs, DRAG_TOLERANCE_PX, toolAdvantage } from './breaking';
 import { gameAudio, HIT_INTERVAL_MS } from './gameAudio';
 import { FootstepClock, surfaceOf } from './sounds';
-import { BLOCK_REACH, rayThrough } from './aim';
+import { BLOCK_REACH, rayThrough, stickyDir } from './aim';
 import { tickLeaves } from './leaves';
 import { isoCamera, isoQuarterOf, isoRay, isoYawOf, ISO_RAY_MAX, ISO_REACH, ISO_ZOOMS, stepIsoYaw } from './iso';
 import { type GestureTarget, InteractionGesture } from './gesture';
@@ -945,12 +945,18 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       target = raycast(vol, o.x, o.y, o.z, dx, dy, dz, reach, session.items, coarse ? LANTERN_PAD_TOUCH : LANTERN_PAD_MOUSE, aimsLiquid(session.inventory.get(session.selected)?.item)); // balde ou vara na mão: a mira acerta o líquido (ADR 0091, 0133); cheio, é por ele que se olha a cavidade
       if (iso && target && Math.hypot(target.x + 0.5 - eye.x, target.y + 0.5 - eye.y, target.z + 0.5 - eye.z) - 0.5 > ISO_REACH) target = null; // longe demais para alcançar
       const blockDist = target ? Math.max(0, Math.hypot(target.x + 0.5 - o.x, target.y + 0.5 - o.y, target.z + 0.5 - o.z) - 0.5) : Infinity;
-      aimCreature = creatureAim(session.creatures, o.x, o.y, o.z, dx, dy, dz, creatureReach, blockDist);
+      // grude de mira (ADR 0192, só 1ª pessoa): se o raio exato não acerta mob algum, o golpe segue o centro do alvo vivo que está a menos de 3° do eixo
+      let mdx = dx, mdy = dy, mdz = dz, mBlock = blockDist;
+      if (!iso && !(creatureAim(session.creatures, o.x, o.y, o.z, dx, dy, dz, creatureReach, blockDist) || (session.fauna.length && faunaAim(session.fauna, o.x, o.y, o.z, dx, dy, dz, creatureReach, blockDist)) || (session.grunhos.length && grunhoAim(session.grunhos, o.x, o.y, o.z, dx, dy, dz, creatureReach, blockDist)))) {
+        const sd = stickyDir(o, dx, dy, dz, arrowTargets(session).map((t) => t.box), creatureReach);
+        if (sd) { [mdx, mdy, mdz] = sd; const sb = raycast(vol, o.x, o.y, o.z, mdx, mdy, mdz, reach, session.items, coarse ? LANTERN_PAD_TOUCH : LANTERN_PAD_MOUSE); mBlock = sb ? Math.max(0, Math.hypot(sb.x + 0.5 - o.x, sb.y + 0.5 - o.y, sb.z + 0.5 - o.z) - 0.5) : Infinity; }
+      }
+      aimCreature = creatureAim(session.creatures, o.x, o.y, o.z, mdx, mdy, mdz, creatureReach, mBlock);
       if (iso && aimCreature) { const c = session.creatures[aimCreature.index]; if (!c || Math.hypot(c.body.x - b.x, c.body.y - b.y, c.body.z - b.z) > ATTACK_REACH) aimCreature = null; } // animal na mira: mais perto que o bloco apontado (ADR 0069)
-      aimFauna = session.fauna.length ? faunaAim(session.fauna, o.x, o.y, o.z, dx, dy, dz, creatureReach, blockDist) : null; // fauna de fazenda: a caixa de acerto da Wiki (ADR 0124)
+      aimFauna = session.fauna.length ? faunaAim(session.fauna, o.x, o.y, o.z, mdx, mdy, mdz, creatureReach, mBlock) : null; // fauna de fazenda: a caixa de acerto da Wiki (ADR 0124)
       if (iso && aimFauna) { const c = session.fauna[aimFauna.index]; if (!c || Math.hypot(c.body.x - b.x, c.body.y - b.y, c.body.z - b.z) > ATTACK_REACH) aimFauna = null; }
       if (aimCreature && aimFauna) { if (aimFauna.dist < aimCreature.dist) aimCreature = null; else aimFauna = null; } // vence o mais perto
-      aimGrunho = session.grunhos.length ? grunhoAim(session.grunhos, o.x, o.y, o.z, dx, dy, dz, creatureReach, blockDist) : null; // Grunho (ADR 0147): a caixa de acerto dele
+      aimGrunho = session.grunhos.length ? grunhoAim(session.grunhos, o.x, o.y, o.z, mdx, mdy, mdz, creatureReach, mBlock) : null; // Grunho (ADR 0147): a caixa de acerto dele
       if (aimGrunho) { const dBest = Math.min(aimCreature?.dist ?? Infinity, aimFauna?.dist ?? Infinity); if (aimGrunho.dist < dBest) { aimCreature = null; aimFauna = null; } else aimGrunho = null; } // vence o mais perto
       aimNpc = session.npcs.length ? npcAim(session.npcs, o.x, o.y, o.z, dx, dy, dz, creatureReach, blockDist) : null; // NPC da aldeia (ADR 0152): a caixa de toque dele
       if (aimNpc) { const dBest = Math.min(aimCreature?.dist ?? Infinity, aimFauna?.dist ?? Infinity, aimGrunho?.dist ?? Infinity); if (aimNpc.dist < dBest) { aimCreature = null; aimFauna = null; aimGrunho = null; } else aimNpc = null; } // vence o mais perto

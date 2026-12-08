@@ -2,7 +2,7 @@ import { creatureSpecs, hurtFarejador, KINDS, newFromSpec, type Farejador, type 
 import { arrowTargets, HEADSHOT_MULT, stepArrow } from './arrow';
 import { Item, ITEM_NAMES, toolOf } from './items';
 import type { TitanSession } from './session';
-import { restDrop, wearHeldTool } from './actions';
+import { dropArrow, restDrop, wearHeldTool } from './actions';
 import { FAUNA_KINDS, faunaLoot, hurtFauna } from './fauna';
 import { grunhoAlive, grunhoDrops, hurtGrunho } from './grunho';
 
@@ -152,6 +152,7 @@ export function tickArrows(s: TitanSession, dt: number, viewOf: (owner: string) 
   s.arrows = s.arrows.filter((a) => {
     const r = stepArrow(a, dt, s.volume, arrowTargets(s));
     if (r.state === 'fly') return true;
+    if (r.state === 'block') dropArrow(s, a.x, a.y, a.z); // errou e cravou: a flecha vira item solto recolhível (ADR 0192); a que acerta mob ou some pelo tempo não
     if (r.state === 'hit' && r.target) {
       const who = viewOf(a.owner) ?? s, dmg = a.dmg * (r.headshot ? HEADSHOT_MULT : 1), o: StrikeOpts = { damage: dmg, crit: !!r.headshot, ranged: true, knock: 0.5 };
       const res = r.target.kind === 'fauna' ? attackFauna(who, r.target.index, o) : r.target.kind === 'grunho' ? attackGrunho(who, r.target.index, a.owner, o) : attackCreature(who, r.target.index, o);

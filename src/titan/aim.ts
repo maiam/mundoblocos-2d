@@ -20,3 +20,22 @@ export function rayThrough(yaw: number, pitch: number, ndcX: number, ndcY: numbe
   const m = Math.hypot(dx, dy, dz);
   return [dx / m, dy / m, dz / m];
 }
+
+/** Grude de mira (ADR 0192, adaptação do Orvalis; a Wiki não tem): se o raio erra o mob por menos que `STICKY_CONE_DEG`, a ação de golpe segue o centro do alvo vivo mais perto do eixo. */
+export const STICKY_CONE_DEG = 3;
+/**
+ * Direção (unitária) até o centro da caixa que está dentro do cone do raio `(dx, dy, dz)` a partir de `o`, até `reach` m; o menor ângulo vence. `null` se nenhuma. Puro.
+ * Só serve para golpe em mob: colocar e quebrar bloco usam sempre o raio exato.
+ */
+export function stickyDir(o: { x: number; y: number; z: number }, dx: number, dy: number, dz: number, boxes: ReadonlyArray<{ x0: number; y0: number; z0: number; x1: number; y1: number; z1: number }>, reach: number, coneDeg: number = STICKY_CONE_DEG): [number, number, number] | null {
+  const cosMin = Math.cos((coneDeg * Math.PI) / 180);
+  let best: { cos: number; dir: [number, number, number] } | null = null;
+  for (const b of boxes) {
+    const lx = (b.x0 + b.x1) / 2 - o.x, ly = (b.y0 + b.y1) / 2 - o.y, lz = (b.z0 + b.z1) / 2 - o.z, m = Math.hypot(lx, ly, lz);
+    if (m < 1e-6 || m > reach) continue;
+    const cos = (lx * dx + ly * dy + lz * dz) / m;
+    if (cos < cosMin || (best && cos <= best.cos)) continue;
+    best = { cos, dir: [lx / m, ly / m, lz / m] };
+  }
+  return best ? best.dir : null;
+}
