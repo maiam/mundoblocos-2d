@@ -109,3 +109,4 @@ _(cada auditoria entra aqui com a data, a decisão e a ADR ou item do CHANGELOG 
 - **Vidro v2 (moldura fina e miolo transparente)** — 07/12/2026: Vidro v2 (versão A) → v0.276.0 ([ADR 0181](adr/0181-vidro-v2.md)).
 - **Landing com botão Jogar** — 07/12/2026: Landing com botão Jogar → v0.277.0 ([ADR 0182](adr/0182-landing-jogar.md)).
 - **Seis personagens e tela Personagem na landing** — 07/12/2026: Seis personagens e tela Personagem → v0.278.0 ([ADR 0183](adr/0183-personagens.md)).
+- **Avatar da isométrica com o personagem escolhido** — 07/12/2026: Avatar da isométrica com o personagem escolhido → v0.279.0 ([ADR 0184](adr/0184-avatar-personagem.md)).
