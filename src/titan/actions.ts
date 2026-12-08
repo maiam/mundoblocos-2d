@@ -1,5 +1,5 @@
 import { hoeResult, shovelResult } from './soil';
-import { blockOfItem, dropCountOf, foodOf, isBoatItem, isBucket, isHoe, isPick, isShovel, Item, ITEM_NAMES, itemOfBlock, maxStack } from './items';
+import { bedItemOf, blockOfItem, dropCountOf, foodOf, isBoatItem, isBucket, isHoe, isPick, isShovel, Item, ITEM_NAMES, itemOfBlock, maxStack } from './items';
 import type { Drop } from './save';
 import { newBobber, rollFish } from './fishing';
 import { watchCoral } from './coral';
@@ -11,7 +11,7 @@ import { accepts, type FurnaceSlot, type FurnaceState, furnaceKey, newFurnace, r
 import { canSleep, tickFrac, WAKE_TICKS } from './sky';
 import { clearWeather, hasWeather } from './weather';
 import { grunhoNearBed } from './grunho';
-import { orvalisChestId, isCoralBlock, isCoralFan, isCoralPlant, isWaterPlant, carpentryId, carpentryTurnFacing, furnaceId, isFurnace, isLeaves, isWallTorch, wallTorchId, wallTorchTurn, blockBoxes, doorId, doorRight, doorToggled, doorTurn, isDoor, isDoorHingeRight, isDoorOpen, isDoorUpper, BED_HEIGHT, bedFootId, bedHeadId, bedPartnerOffset, bedTurn, bedTurnFacing, bedColor, blockSpan, chestId, chestTurnFacing, isBed, isBedFoot, isBrazier, isChest, isFull, isLadder, isMat, isSlabBottom, isWoodStair, woodOf, woodStairId, gateId, gateTurn, isGate, isGateOpen, isSolid as isSolidBlock, doorFamily, isTrapdoor, isTrapdoorOpen, trapdoorId, trapdoorToggled, stairId, chairId, ladderFacing, ladderId, ladderTurn, ladderTurnOf, isCopperVein, isAmberVein, isSolid, isVein, LAKE_LAST_Y, marcoId, marcoTurnFacing, panelIdFacing, T, workbenchId, workbenchTurnFacing, Y_MIN } from './voxel';
+import { orvalisChestId, isOrvalisChest, chestWood, bedWood, isCoralBlock, isCoralFan, isCoralPlant, isWaterPlant, carpentryId, carpentryTurnFacing, furnaceId, isFurnace, isLeaves, isWallTorch, wallTorchId, wallTorchTurn, blockBoxes, doorId, doorRight, doorToggled, doorTurn, isDoor, isDoorHingeRight, isDoorOpen, isDoorUpper, BED_HEIGHT, bedFootId, bedHeadId, bedPartnerOffset, bedTurn, bedTurnFacing, bedColor, blockSpan, chestId, chestTurnFacing, isBed, isBedFoot, isBrazier, isChest, isFull, isLadder, isMat, isSlabBottom, isWoodStair, woodOf, woodStairId, gateId, gateTurn, isGate, isGateOpen, isSolid as isSolidBlock, doorFamily, isTrapdoor, isTrapdoorOpen, trapdoorId, trapdoorToggled, stairId, chairId, ladderFacing, ladderId, ladderTurn, ladderTurnOf, isCopperVein, isAmberVein, isSolid, isVein, LAKE_LAST_Y, marcoId, marcoTurnFacing, panelIdFacing, T, workbenchId, workbenchTurnFacing, Y_MIN } from './voxel';
 import { BODY_HALF, BODY_HEIGHT, canPlaceAt, newBody, type Hit } from './physics';
 import type { TitanSession } from './session';
 import { eat, revive } from './vitals';
@@ -227,7 +227,7 @@ function releaseMat(s: TitanSession, x: number, y: number, z: number): void {
 }
 
 /** Coloca a cama de Junco (ADR 0090): o pé na célula apontada e a cabeceira uma adiante, no sentido do olhar; as duas precisam estar livres e sobre piso firme. */
-function placeBed(s: TitanSession, hit: Hit, slot: number, color = -1): ActionResult {
+function placeBed(s: TitanSession, hit: Hit, slot: number, color = -1, wood = 0): ActionResult {
   const x = hit.x + hit.nx, y = hit.y + hit.ny, z = hit.z + hit.nz, turn = bedTurnFacing(s.yaw), [fx, fz] = ladderFacing(turn), hx = x + fx, hz = z + fz;
   const occupied = s.items; // só as lascas legadas barram; o item solto é deslocado (ADR 0098)
   for (const [cx, cz] of [[x, z], [hx, hz]]) {
@@ -236,8 +236,8 @@ function placeBed(s: TitanSession, hit: Hit, slot: number, color = -1): ActionRe
   }
   const plan = planDisplace(s, [[x, y, z], [hx, y, hz]]); // item solto nas células da cama vai para o lado (ADR 0098)
   if (!plan) return { ok: false, msg: 'Há um item no local e não há espaço ao lado para ele' };
-  if (!s.volume.place(x, y, z, bedFootId(turn, color))) return { ok: false };
-  if (!s.volume.place(hx, y, hz, bedHeadId(turn, color))) { s.volume.remove(x, y, z); return { ok: false }; }
+  if (!s.volume.place(x, y, z, bedFootId(turn, color, wood))) return { ok: false };
+  if (!s.volume.place(hx, y, hz, bedHeadId(turn, color, wood))) { s.volume.remove(x, y, z); return { ok: false }; }
   applyDisplace(s, plan);
   s.inventory.consume(slot);
   return { ok: true };
@@ -251,7 +251,7 @@ function breakBed(s: TitanSession, x: number, y: number, z: number): ActionResul
   s.volume.remove(x, y, z);
   if (isBed(s.volume.get(px, y, pz)) && bedTurn(s.volume.get(px, y, pz)) === bedTurn(id)) s.volume.remove(px, y, pz);
   const fx = isBedFoot(id) ? x : px, fz = isBedFoot(id) ? z : pz;
-  spillBlock(s, color < 0 ? Item.CAMA : Item.CAMA_PALHA + color, 1, fx, y, fz); // a cama devolvida é a da mesma cor (ADR 0153)
+  spillBlock(s, color < 0 ? Item.CAMA : bedItemOf(bedWood(id), color), 1, fx, y, fz); // a cama devolvida é a da mesma cor e madeira (ADR 0153 e 0187)
   return { ok: true };
 }
 
@@ -787,7 +787,7 @@ function placeFromSlotCore(s: TitanSession, hit: Hit, slot: number): ActionResul
   let block = blockOfItem(stack.item);
   if (block === null) return { ok: false, msg: 'Este item não se coloca' };
   if (isDoor(block)) return placeDoor(s, hit, slot, doorFamily(block)); // a porta ocupa duas células na vertical (ADR 0102)
-  if (isBedFoot(block)) return placeBed(s, hit, slot, bedColor(block)); // a cama ocupa duas células (ADR 0090)
+  if (isBedFoot(block)) return placeBed(s, hit, slot, bedColor(block), Math.max(0, bedWood(block))); // a cama ocupa duas células (ADR 0090)
   if (block === T.LADDER) { // escada (ADR 0088): prende-se à lateral de um cubo inteiro e a frente aponta para fora dele
     if (hit.ny !== 0 || hit.item) return { ok: false, msg: 'A escada se prende à lateral de um bloco' };
     if (!isFull(s.volume.get(hit.x, hit.y, hit.z))) return { ok: false, msg: 'A escada precisa de um bloco inteiro atrás' };
@@ -812,7 +812,7 @@ function placeFromSlotCore(s: TitanSession, hit: Hit, slot: number): ActionResul
   else if (block === T.REED_CHAIR) block = chairId(marcoTurnFacing(s.yaw));
   else if (block === T.FURNACE) block = furnaceId(carpentryTurnFacing(s.yaw), false); // a frente da Fornalha fica voltada para o jogador, sempre apagada (ADR 0120)
   else if (block === T.CARPENTRY) block = carpentryId(carpentryTurnFacing(s.yaw)); // a frente da Mesa de Carpintaria fica voltada para o jogador (ADR 0107)
-  else if (block === T.OCHEST) block = orvalisChestId(chestTurnFacing(s.yaw)); // o Baú de Carvalho do Orvalis (ADR 0158): o mesmo giro
+  else if (isOrvalisChest(block)) block = orvalisChestId(chestTurnFacing(s.yaw), chestWood(block)); // o Baú de Carvalho do Orvalis (ADR 0158): o mesmo giro
   else if (block === T.CHEST) block = chestId(chestTurnFacing(s.yaw)); // a frente do baú (o fecho) fica voltada para o jogador (ADR 0089)
   if (isSlabBottom(block)) { // laje (ADR 0056; a de junco, ADR 0100; a de pedra, ADR 0108): inferior, superior ou fusão em laje dupla conforme a face e a altura clicadas
     const r = resolveSlabPlacement(s.volume.get(hit.x, hit.y, hit.z), hit.ny, hit.hy, block);

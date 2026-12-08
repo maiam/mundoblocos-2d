@@ -2,9 +2,9 @@
 
 Saídas : src/assets/orvalis-camas.webp  64 × 144, WebP sem perdas: coluna = cor do colchão (0 palha, 1 branca; 32 px cada), linha = madeira do estrado (0 carvalho, 1 cerejeira, 2 bétula; 48 px cada).
          Cada célula de 32 × 48: topo (0,0,16,32: travesseiro na cabeceira, em cima), lado (0,32,32,8), cabeceira (0,40,16,8), pé (16,40,16,8).
-         assets-src/orvalis-voxel/assets32/orvalis_cama_{palha,branca}_icone_32x32.png  (ícone isométrico, estrado de carvalho; lidos por `arte32/itens.json`, itens 179 e 180)
+         assets-src/orvalis-voxel/assets32/orvalis_cama_{palha,branca}_icone_32x32.png  (ícone isométrico, estrado de carvalho; lidos por `arte32/itens.json`, itens 179 e 180) e os de cerejeira e bétula
 Desenho: o topo é todo colchão (a madeira só aparece nas laterais, na paleta das tábuas v2: ADR 0179); palha = lençol liso (estilo A), branca = colcha acolchoada de lã (estilo B).
-         As madeiras de cerejeira e bétula estão no atlas, mas só o carvalho tem bloco e item (variantes por madeira dependem de aprovação, ADR 0116).
+         Cerejeira e bétula (ADR 0187) têm bloco e item próprios: ícones `orvalis_cama_{cor}_{madeira}_icone_32x32.png` (itens 182–185).
 Determinístico. Nunca edite os PNGs/WebP à mão: mude este script e regenere.  Uso: python3 scripts/make-orvalis-cama.py [--previa DIR]   (precisa do Pillow)
 """
 import sys
@@ -169,7 +169,8 @@ def previa(dirp):
 if __name__ == '__main__':
     build_atlas().save('src/assets/orvalis-camas.webp', 'WEBP', lossless=True, method=6)
     for color in COLOR_ORDER:
-        icon(cell(color, 'carvalho')).save(f'{A32}orvalis_cama_{color}_icone_32x32.png')
+        for wood in WOOD_ORDER:  # carvalho = itens 179–180; cerejeira e bétula = itens 182–185 (ADR 0187)
+            icon(cell(color, wood)).save(f'{A32}orvalis_cama_{color}{"" if wood == "carvalho" else "_" + wood}_icone_32x32.png')
     if '--previa' in sys.argv:
         previa(sys.argv[sys.argv.index('--previa') + 1])
     print('ok')
