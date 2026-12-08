@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.280.0 — Camas v2 (08/12/2026)
+- **ADR 0185.** Textura das camas redesenhada em código (`scripts/make-orvalis-cama.py`, no lugar de `make-orvalis-camas.py`): um retângulo por face, palha lisa e branca acolchoada; atlas 64 × 144 com estrados de carvalho, cerejeira e bétula (só o carvalho é jogável; as outras madeiras aguardam aprovação de regra, ADR 0116); ícones 179/180 novos. Colisão, ids e regras iguais.
+
 ## Orvalis v0.279.0 — Avatar da isométrica com o personagem escolhido (07/12/2026)
 - **ADR 0184.** O avatar da vista isométrica passa a usar o personagem escolhido na landing: corpo voxel de 6 peças com a skin dele (`render/personagemModel.ts`), balanço de braços e pernas ao andar e silhueta atrás do terreno mantida. Sem mudança de regra, save, id ou rede.
 

@@ -1,3 +1,5 @@
+> **Arte substituída pelo ADR 0185 (v0.280.0):** atlas 64 × 144 e `make-orvalis-cama.py`; o restante vale.
+
 # ADR 0153 — Camas do Orvalis: palha e branca, com fabricação (auditoria #55, v0.234.0)
 
 **Estado:** aceita (28/11/2026). Ciclo da ADR 0116 cumprido: o dono aprovou **palha + branca**, **receita da Wiki** (3 Lã + 3 tábuas; palha com 3 trigos no lugar da lã), **2 células** e **as regras de dormir do jogo + Grunho por perto**. **Ressalva de fonte:** a `minecraft.wiki` não abriu; números de espelhos, a confirmar.
