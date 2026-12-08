@@ -38,7 +38,7 @@ describe('Baú de Carvalho do Orvalis (ADR 0158): bloco e item', () => {
       expect(isChest(id) && isOrvalisChest(id)).toBe(true); expect(chestTurn(id)).toBe(t); expect(isSolid(id)).toBe(true); expect(isFull(id)).toBe(false); expect(blocksLight(id)).toBe(false);
       expect(blockSpan(id)).toEqual([0, ORVALIS_CHEST_HEIGHT]); expect(modelOf(id)).toEqual({ kind: 'bauO', turn: t }); expect(itemOfBlock(id)).toBe(Item.BAU_CARVALHO); expect(chestSlotsOf(id)).toBe(27);
     }
-    expect(blockOfItem(Item.BAU_CARVALHO)).toBe(T.OCHEST); expect(Item.BAU_CARVALHO).toBe(181); expect(isItem(181) && !isItem(188)).toBe(true); expect(ITEM_NAMES[181]).toBe('Baú de Carvalho');
+    expect(blockOfItem(Item.BAU_CARVALHO)).toBe(T.OCHEST); expect(Item.BAU_CARVALHO).toBe(181); expect(isItem(181) && !isItem(190)).toBe(true); expect(ITEM_NAMES[181]).toBe('Baú de Carvalho');
     expect(chestSlotsOf(T.CHEST)).toBe(CHEST_SLOTS); expect(ORVALIS_CHEST_SLOTS).toBe(27); expect(isOrvalisChest(T.CHEST)).toBe(false);
     const b0 = modelBox(T.OCHEST, 10, 5, 10); expect(b0[3] - b0[0]).toBeCloseTo(ORVALIS_CHEST_WIDTH, 6); expect(b0[4] - b0[1]).toBeCloseTo(ORVALIS_CHEST_HEIGHT, 6);
   });

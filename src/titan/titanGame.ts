@@ -8,13 +8,14 @@ import { durabilityHue, durabilityRatio, maxDurability } from './wear';
 import { canPlantHeld, canPlantNut, useDoor, chestAt, chestMoveIn, chestTakeOut, useBed, furnaceAt, furnaceMoveIn, furnaceTakeOut, breakOrCollect, collectNearby, dieAndRespawn, eatFromSlot, placeFromSlot } from './actions';
 import { eyesSubmerged } from './underwater';
 import { creatureAim, farejadorPose, KINDS, stepFarejador } from './creature';
-import { attackCooldownOf, attackProgress, comboStep, ATTACK_REACH, isFallingStrike, knockFrom, MIN_STRIKE_GAP_S, invulnDamage, attackCreature, attackFauna, attackGrunho, tickRespawn } from './combat';
+import { attackCooldownOf, attackProgress, comboStep, ATTACK_REACH, isFallingStrike, knockFrom, MIN_STRIKE_GAP_S, invulnDamage, attackCreature, attackFauna, attackGrunho, tickArrows, tickRespawn } from './combat';
 import { GRUNHO, grunhoAim, grunhoAlive, grunhoPose, stepGrunho } from './grunho';
 import { meetChatter, npcAim, npcPose, stepNpc } from './npc';
 import { npcChatLine, npcGreetLine, npcTalkLine } from './npcSpeech';
 import { BABY_SCALE, FAUNA_KINDS, faunaAim, faunaPose, isBreedFood, maxHp, stepFauna, tickBreeding, type FaunaKind } from './fauna';
 import { feedFaunaFromSlot } from './faunaFeed';
 import { dashActive, newDash, startDash } from './dash';
+import { bowProgress } from './arrow';
 import { addExhaustion, canSprint, EXHAUSTION, fallDamage, HUNGER_ENABLED, hurt as hurtVitals, isDead, updatePlayerVitals } from './vitals';
 import { blockedReason, CRAFT_MESSAGES, craft, GROUP_NAMES, previewCells, RECIPES, stationMet, type Group, type Recipe, type Station } from './recipes';
 import { breakTotalMs, DRAG_TOLERANCE_PX, toolAdvantage } from './breaking';
@@ -27,9 +28,9 @@ import { type GestureTarget, InteractionGesture } from './gesture';
 import { loadPersonagem } from '../landing/personagens';
 import { BENCH_OUT, BENCH_SLOTS, BENCH_START, HOTBAR, SLOTS } from './inventory';
 import { CHEST_SLOTS, ORVALIS_CHEST_SLOTS } from './chest';
-import { aimsLiquid, isBoatItem, blockOfItem, foodOf, isBucket, Item, ITEM_NAMES } from './items';
+import { aimsLiquid, isBoatItem, isBow, blockOfItem, foodOf, isBucket, Item, ITEM_NAMES } from './items';
 import { stepFishing } from './fishing';
-import { dismountBoat, mountBoat } from './actions';
+import { dismountBoat, mountBoat, shootBow } from './actions';
 import { stepCoral } from './coral';
 import { BOAT_NAMES, BOAT_REACH, boatAim, boatSeat, stepBoat } from './boat';
 import { LANTERN_PAD_MOUSE, LANTERN_PAD_TOUCH } from './lantern';
@@ -184,6 +185,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   // ---- HUD ----
   const cross = el('div', 'titan-cross', ui);
   const hitmark = el('div', 'titan-hitmark', ui); // marcador de acerto em X em volta da mira (ADR 0189)
+  const bowBar = el('div', 'titan-bowbar', ui); el('i', '', bowBar); bowBar.hidden = true; // carga do arco (ADR 0190)
   const hurtDir = el('div', 'titan-hurtdir', ui); el('i', '', hurtDir); // de onde veio o golpe
   const status = el('div', 'titan-status', ui);
   const seedLine = el('span', '', status);
@@ -833,6 +835,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     if ((!document.pointerLockElement && !(iso && !coarse && playing)) || bagOpen || e.button !== 0) return;
     if (iso) { mouseNdc(e); isoDown = { x: e.clientX, y: e.clientY }; computeAim(); } // o alvo é o que está sob o mouse agora
     mouseAcc = 0;
+    if (tryShoot()) return; // com o arco na mão o toque dispara (ADR 0190)
     gesture.press('mouse', e.timeStamp, toTarget(target)); // o tempo vem do evento (monotônico), não do quadro
   });
   window.addEventListener('mouseup', (e) => { if (e.button === 0) gesture.release('mouse', e.timeStamp, toTarget(target)); });
@@ -900,7 +903,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     lookId = e.pointerId; lookPad.setPointerCapture(e.pointerId);
     lx = sx = e.clientX; ly = sy = e.clientY;
     setFinger(e); computeAim(); // o alvo é o que está sob o dedo agora, não o do quadro anterior
-    gesture.press(e.pointerId, e.timeStamp, toTarget(target));
+    if (!tryShoot()) gesture.press(e.pointerId, e.timeStamp, toTarget(target));
     exceeded = gesture.state === 'CAMERA_DRAG'; // sem alvo sob o dedo o gesto é só câmera, sem zona morta
     touchRing.hidden = !fingerMode(); touchRing.style.setProperty('--p', '0');
   });
@@ -924,6 +927,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   /** Toque (ADR 0075): ponto da tela sob o dedo em −1…1 (`null` = sem dedo: no toque não há alvo nem mira central). */
   let fingerNdc: { x: number; y: number } | null = null;
   /** Recalcula o alvo (bloco, lasca ou animal) e o rótulo: no PC e no tablet sem dedo, o raio do centro da tela; no toque (ADR 0075), o raio que passa pelo dedo, e sem dedo nada. */
+  let aimRay: [number, number, number] | null = null;
   function computeAim(): void {
     const act = playing && !bagOpen, b = session.body, eye = { x: b.x, y: b.y + EYE_HEIGHT, z: b.z };
     // isométrica (ADR 0106): o raio é paralelo ao olhar da câmera e passa pelo ponto do mouse ou do dedo; começa perto do plano do jogador e só vale a até `ISO_REACH` dos olhos dele
@@ -933,6 +937,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     else if (iso) {
       if (fingerNdc) { const r = isoRay(isoCamera([b.x, b.y + 0.9, b.z], session.yaw, canvas.clientWidth || 2, canvas.clientHeight || 1, true, isoZoom), fingerNdc.x, fingerNdc.y); o = { x: r.origin[0], y: r.origin[1], z: r.origin[2] }; ray = [r.dir[0], r.dir[1], r.dir[2]]; reach = creatureReach = ISO_RAY_MAX; } else ray = null;
     } else ray = fingerMode() ? (fingerNdc ? rayThrough(session.yaw, session.pitch, fingerNdc.x, fingerNdc.y, (canvas.clientWidth || 2) / (canvas.clientHeight || 1), view.fov) : null) : lookVector(session.yaw, session.pitch);
+    aimRay = ray;
     if (!ray) { target = null; aimCreature = null; aimFauna = null; aimGrunho = null; aimNpc = null; } else {
       const [dx, dy, dz] = ray;
       target = raycast(vol, o.x, o.y, o.z, dx, dy, dz, reach, session.items, coarse ? LANTERN_PAD_TOUCH : LANTERN_PAD_MOUSE, aimsLiquid(session.inventory.get(session.selected)?.item)); // balde ou vara na mão: a mira acerta o líquido (ADR 0091, 0133); cheio, é por ele que se olha a cavidade
@@ -991,6 +996,24 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     const n = el('div', `titan-dmgnum${h.crit ? ' crit' : ''}${h.dead ? ' kill' : ''}`, ui, `${Math.round(h.damage * 10) / 10}${h.crit ? '!' : ''}`);
     n.style.left = `${50 + (Math.random() - 0.5) * 6}%`; setTimeout(() => n.remove(), 700);
     gameAudio.playHitMark(h.crit, h.dead); view.shake(h.crit ? 0.02 : 0.01);
+  }
+  /** Disparo do arco (ADR 0190): toque dispara na direção da mira; a carga é o tempo desde o último disparo (a barra sob a mira). Devolve se o toque foi do arco (então não vira colocar/quebrar). */
+  let lastShotMs = -1e9, arrowSeq = 0;
+  function tryShoot(): boolean {
+    const held = session.inventory.get(session.selected)?.item;
+    if (!playing || bagOpen || !isBow(held)) return false;
+    if (iso) { notice('O arco só na 1ª pessoa'); return true; }
+    const now = performance.now(), since = (now - lastShotMs) / 1000, ray = aimRay ?? lookVector(session.yaw, session.pitch);
+    if (client) {
+      if (bowProgress(since) < 0.15) return true;
+      lastShotMs = now; gameAudio.playBowShot(); view.swingHand();
+      void client.shoot(ray[0], ray[1], ray[2]).then((r) => { if (!r.ok && r.msg) notice(r.msg); refresh(); });
+      return true;
+    }
+    const r = shootBow(session, { x: ray[0], y: ray[1], z: ray[2] }, since, 'eu', `a:eu:${arrowSeq++}`);
+    if (!r.ok) { if (r.msg) notice(r.msg); return true; }
+    lastShotMs = now; gameAudio.playBowShot(); view.swingHand(); if (r.msg) notice(r.msg); onEdited(); refresh();
+    return true;
   }
   const dash = newDash(); let lastDirX = 0, lastDirZ = 0;
   /** Esquiva (ADR 0189): impulso na direção do movimento (ou para frente), invulnerável por 0,3 s; recarga de 2 s. */
@@ -1173,6 +1196,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       onWorld: () => { view.setItems(visibleItems(session)); view.setReeds(standingReeds(session)); view.setNuts(standingNuts(session)); view.setCrops(standingCrops(session)); },
       onBag: () => { if (inited) { gameAudio.playItemPickup(); refresh(); } },
       onPlayers: () => { view.setRemotePlayers([...client!.remotes.values()]); paintRoomBtn(); },
+      onHitmark: (d, c, k) => showHit({ damage: d, crit: c, dead: k }),
       onHurt: (d, kind, fx, fz) => { if (!takeHit(d, fx, fz)) return; notice(kind === 'grunho' ? 'O Grunho te acertou com a clava.' : kind === 'grande' ? 'O Farejador grande te acertou: 2 corações.' : 'O Farejador pequeno te acertou.'); },
       onRespawn: () => { dying = false; airTop = session.body.y; wasAir = false; steps.reset(); view.setItems(visibleItems(session)); paintVitals(false); refresh(); },
       onBobber: (e) => { view.setItems(visibleItems(session)); if (e === 'bite') { notice('Fisgou! Toque para recolher'); gameAudio.playWaterPour(); } else if (e === 'lost') notice('A linha se soltou'); },
@@ -1387,6 +1411,9 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     if (autoEdit && now > nextAuto) { nextAuto = now + 120; autoEditStep(session, spots, autoStep++); } // estresse de luz + malha (só na cena de teste)
     const eye = { x: b.x, y: b.y + EYE_HEIGHT + (b.stepSmooth ?? 0), z: b.z }; // só a câmera desliza ao subir degrau (ADR 0103); a mira segue a física
     computeAim();
+    if (!client && session.arrows.length) { for (const h of tickArrows(session, dt)) showHit({ damage: h.damage, crit: h.headshot, dead: h.dead }); view.setItems(visibleItems(session)); } // flechas do jogo solo (ADR 0190); na sala são da sala
+    view.setArrows(session.arrows);
+    { const heldNow = session.inventory.get(session.selected)?.item, show = isBow(heldNow) && !iso; bowBar.hidden = !show; if (show) bowBar.style.setProperty('--p', String(bowProgress((now - lastShotMs) / 1000))); }
     if (fingerMode()) { // anel no dedo: enche enquanto quebra (ADR 0075)
       touchRing.classList.toggle('on', gesture.state === 'ARMED' || gesture.state === 'BREAKING' || gesture.state === 'ATTACKING');
       touchRing.style.setProperty('--p', String(gesture.progress));

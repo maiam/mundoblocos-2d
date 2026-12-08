@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.285.0 — Arco e flechas (08/12/2026)
+- **ADR 0190.** Arco de Madeira (188) e Flecha (189): carga pelo tempo desde o último disparo, projétil com gravidade (`titan/arrow.ts`), tiro na cabeça +50 %, flecha some ao bater; sala simula as flechas (**protocolo 15**: ação `shoot`, mensagens `arrows` e `hitmark`); barra de carga, som e marcador de acerto; atlas de itens 4 × 48. Pacote da sala a regenerar (`build:net` + `sync-net`).
+
 ## Orvalis v0.284.0 — Combate rápido (08/12/2026)
 - **ADR 0189.** Pausas de golpe menores (espada 0,35 s), combo com recuo forte no 3º golpe, esquiva (C/Shift direito/botão ⇢, 0,3 s invulnerável, recarga 2 s), Grunho mais rápido, marcador de acerto, números de dano, tremor de câmera e indicador de direção do golpe levado. **Protocolo 14** (`applied.hit`): regenerar o pacote do servidor.
 

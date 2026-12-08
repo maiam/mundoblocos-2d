@@ -52,7 +52,7 @@ function pixelTexture(img: HTMLImageElement): THREE.Texture {
   return t;
 }
 /** Linhas do atlas de itens (4 colunas × 11 linhas de 32 px = 44 ids; 41 em uso, ADR 0102). */
-const ITEM_ROWS = 47;
+const ITEM_ROWS = 48;
 /** Brilho próprio da chama da tocha (0–1, antes do tom quente): a tocha também ilumina o que está em volta pelo motor de luz. */
 const TORCH_GLOW = 0.6;
 /** Brilho próprio da fogueira (ADR 0146): a arte tem contorno escuro e vermelhos fundos, então brilha mais que a tocha para a chama ler de dia. */
@@ -859,6 +859,18 @@ export class TitanRenderer {
   setGrunhos(list: readonly GrunhoItem[]): void { this.grunho?.set(list); }
   /** NPCs da aldeia (ADR 0152): pés, giro e pose de cada um visível (a lista vazia esconde todos). */
   setNpcs(groups: Readonly<Record<string, readonly GrunhoItem[]>>): void { for (const [def, view] of Object.entries(this.npcs)) view.set(groups[def] ?? []); }
+  /** Flechas em voo (ADR 0190): uma haste fina por flecha, virada para a velocidade; o conjunto é reaproveitado entre quadros. */
+  setArrows(list: ReadonlyArray<{ x: number; y: number; z: number; vx: number; vy: number; vz: number }>): void {
+    if (!this.arrowGeo) { this.arrowGeo = new THREE.BoxGeometry(0.05, 0.05, 0.8); this.arrowMat = new THREE.MeshBasicMaterial({ color: 0xd9c9a0, fog: true }); }
+    while (this.arrowMeshes.length < list.length) { const m = new THREE.Mesh(this.arrowGeo, this.arrowMat!); m.frustumCulled = false; this.scene.add(m); this.arrowMeshes.push(m); }
+    this.arrowMeshes.forEach((m, i) => {
+      const a = list[i]; m.visible = !!a;
+      if (!a) return;
+      m.position.set(a.x, a.y, a.z); m.lookAt(a.x + a.vx, a.y + a.vy, a.z + a.vz);
+    });
+  }
+  private arrowGeo: THREE.BoxGeometry | null = null; private arrowMat: THREE.MeshBasicMaterial | null = null; private arrowMeshes: THREE.Mesh[] = [];
+
   /** Desenha os botes (madeira, posição e giro); a luz do dia é a do resto do mundo (ADR 0137). */
   setBoats(list: readonly BoatDraw[]): void {
     if (!this.boatView) {

@@ -13,6 +13,7 @@ export const MAX_DURABILITY: Readonly<Record<number, number>> = {
   [Item.PICARETA_MADEIRA]: 59, [Item.MACHADO_MADEIRA]: 59, [Item.PA_MADEIRA]: 59, [Item.ENXADA_MADEIRA]: 59,
   [Item.VARA_PESCA]: 64, // Wiki (Java): 64 usos, 1 por captura (ADR 0133)
   [Item.PICARETA_PEDRA]: 131, [Item.MACHADO_PEDRA]: 131, [Item.PA_PEDRA]: 131, [Item.ENXADA_PEDRA]: 131,
+  [Item.ARCO]: 385, // Wiki: 385 usos, 1 por disparo (ADR 0190)
   [Item.CLAVA_MADEIRA]: 59, [Item.ESPADA_MADEIRA]: 59, [Item.ESPADA_PEDRA]: 131, // espadas do Orvalis (ADR 0145): como as outras ferramentas de madeira e pedra
 };
 export const maxDurability = (item: number): number | null => MAX_DURABILITY[item] ?? null;

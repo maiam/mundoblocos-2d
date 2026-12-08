@@ -27,6 +27,8 @@ export interface TitanClientEvents {
   /** Lista de jogadores remotos mudou. */
   onPlayers?: () => void;
   /** Um Farejador acertou este jogador (o aparelho tira a vida). */
+  /** Acerto de flecha do próprio jogador (ADR 0190). */
+  onHitmark?: (damage: number, headshot: boolean, dead: boolean) => void;
   onHurt?: (damage: number, kind: 'pequeno' | 'grande' | 'grunho', fromX?: number, fromZ?: number) => void;
   /** Renasceu depois de morrer (posição e vida já trocadas na sessão). */
   onRespawn?: () => void;
@@ -114,6 +116,8 @@ export class TitanClient {
   /** Golpe no animal de fazenda `id` com o item da mão; ou alimentá-lo com a comida da mão (ADR 0138). */
   strikeFauna(id: string, crit = false): Promise<ApplyResult> { return this.act({ k: 'strikeFauna', id, ...(crit ? { c: 1 as const } : {}) }); }
   /** Golpe num Grunho (ADR 0147): o servidor confere alcance e pausa, aplica o dano e solta a Clava, se sair. */
+  /** Disparo do arco na direção do olhar (ADR 0190). */
+  shoot(dx: number, dy: number, dz: number): Promise<ApplyResult> { return this.act({ k: 'shoot', dx, dy, dz }); }
   strikeGrunho(id: string, crit = false): Promise<ApplyResult> { return this.act({ k: 'strikeGrunho', id, ...(crit ? { c: 1 as const } : {}) }); }
   feedFauna(id: string): Promise<ApplyResult> { return this.act({ k: 'feedFauna', id }); }
   /** Embarca no bote `id` e desembarca (a sala confere o alcance e se o bote está vazio; ADR 0138, entrega C). */
@@ -275,6 +279,8 @@ export class TitanClient {
       case 'npcs': this.mirrorNpcs(m.list); return;
       case 'boats': this.mirrorBoats(m.list); return;
       case 'bobber': if (this.session) { this.session.fishing = m.b ? { x: m.b.x, y: m.b.y, z: m.b.z, phase: m.b.bite ? 'bite' : 'wait', t: 0 } : null; this.events.onBobber?.(m.e); } return;
+      case 'hitmark': this.events.onHitmark?.(m.d, !!m.c, !!m.k); return;
+      case 'arrows': if (this.session) this.session.arrows = m.list.map((a) => ({ ...a, age: 0, owner: '', dmg: 0 })); return;
       case 'hurt': this.events.onHurt?.(m.damage, m.kind, m.fx, m.fz); return;
       case 'chest': if (this.session) { { const [cx, cy, cz] = m.key.split(',').map(Number); this.session.chests.set(m.key, chestFromData(m.data, chestSlotsOf(this.session.volume.get(cx, cy, cz)))); } this.events.onContainers?.(); } return;
       case 'furnaces': {
