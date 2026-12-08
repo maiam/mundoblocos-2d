@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.275.0 — Mesa de Carpintaria v2 (morsa e painel de ferramentas) (07/12/2026)
+- **ADR 0180.** Nova textura 16 × 16 da Mesa de Carpintaria (versão C escolhida): morsa e régua no topo, painel de ferramentas nos lados (`scripts/make-orvalis-mesa.py`); ícone, atlas de terreno e de itens regenerados. Sem mudança de regra, id, save ou rede.
+
 ## Orvalis v0.274.0 — Tábuas v2 de carvalho, cerejeira e bétula (07/12/2026)
 - **ADR 0179.** Novas tábuas 16 × 16 das três madeiras: 4 faixas horizontais com emendas escalonadas e quase sem ruído (`scripts/make-orvalis-tabuas.py`); lajes e degraus de madeira e a textura da Cerca/Portão passam a casar com o bloco; atlas de terreno, ícones, tiras e atlas de itens regenerados. Sem mudança de regra, id, save ou rede.
 

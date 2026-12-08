@@ -20,5 +20,8 @@
   "laje-cerejeira-face": "orvalis_laje_cerejeira_face_v2_16x8.png",
   "tabua-betula": "orvalis_tabua_betula_v2_16x16.png",
   "laje-betula-topo": "orvalis_laje_betula_topo_v2_16x16.png",
-  "laje-betula-face": "orvalis_laje_betula_face_v2_16x8.png"
+  "laje-betula-face": "orvalis_laje_betula_face_v2_16x8.png",
+  "mesa-topo": "orvalis_mesa_carpintaria_topo_v2_16x16.png",
+  "mesa-lateral": "orvalis_mesa_carpintaria_lateral_v2_16x16.png",
+  "mesa-frente": "orvalis_mesa_carpintaria_frente_v2_16x16.png"
 }

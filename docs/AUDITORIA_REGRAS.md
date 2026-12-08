@@ -105,3 +105,4 @@ _(cada auditoria entra aqui com a data, a decisão e a ADR ou item do CHANGELOG 
 - **Partículas de quebra de bloco** — 07/12/2026: Partículas de quebra de bloco (números adaptados) → v0.271.0 ([ADR 0177](adr/0177-particulas-de-quebra.md)).
 - **Toras v2 de cerejeira e bétula** — 07/12/2026: Toras v2 de cerejeira e bétula → v0.273.0 ([ADR 0178](adr/0178-toras-v2-cerejeira-betula.md)).
 - **Tábuas v2 de carvalho, cerejeira e bétula** — 07/12/2026: Tábuas v2 de carvalho, cerejeira e bétula (laje, degrau e cerca casam) → v0.274.0 ([ADR 0179](adr/0179-tabuas-v2.md)).
+- **Mesa de Carpintaria v2 (morsa e painel de ferramentas)** — 07/12/2026: Mesa de Carpintaria v2 (versão C) → v0.275.0 ([ADR 0180](adr/0180-mesa-carpintaria-v2.md)).
