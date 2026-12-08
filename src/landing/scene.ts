@@ -1,5 +1,6 @@
 import tilesCfg from '../titan/tiles.json';
 import { textMask } from './pixelFont';
+import { EYES, FRONT, PERSONAGENS, SKIN_SIZE } from './personagens';
 
 /**
  * Cena pixel art da landing (ADR 0182): uma ilha em corte lateral montada **com os tiles do próprio atlas de terreno do jogo** (grama, terra, pedra, areia, toras e folhas),
@@ -98,4 +99,29 @@ export function paintText(canvas: HTMLCanvasElement, text: string, faceHi: strin
     if (near && !at(x, y)) { c.fillStyle = outline; c.fillRect(x + 1, y + 1, 1, 1); }
   }
   for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (at(x, y)) { c.fillStyle = y < 3 ? faceHi : y < 5 ? faceHi : faceLo; if (y === 6) c.fillStyle = faceLo; c.fillRect(x + 1, y + 1, 1, 1); }
+}
+
+/** Quadro do personagem (ADR 0183): céu, colinas, nuvem e um chão de grama (tiles do jogo); o boneco de frente a 2×, respirando e piscando. 64 × 96 px lógicos. */
+export const FRAME_W = 64, FRAME_H = 96;
+export function createFrame(canvas: HTMLCanvasElement, atlas: HTMLImageElement, skins: HTMLImageElement): { draw(t: number, index: number): void } {
+  canvas.width = FRAME_W; canvas.height = FRAME_H;
+  const ctx = canvas.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+  const rect = (c: string, x: number, y: number, w: number, h: number): void => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+  const gi = (tilesCfg.tiles as string[]).indexOf('orvalis/grama-lateral'), gs = atlas.naturalWidth / (tilesCfg.cols * PITCH);
+  return {
+    draw(t, index) {
+      const band = Math.ceil(FRAME_H / SKY.length);
+      SKY.forEach((c, i) => rect(c, 0, i * band, FRAME_W, band + 1));
+      for (let x = 0; x < FRAME_W; x++) { const y = 64 - Math.round(Math.sin(x * 0.11 + 1) * 5 + Math.sin(x * 0.27) * 2); rect('#8fb7d9', x, y, 1, 24); }
+      for (let x = 0; x < FRAME_W; x++) { const y = 72 - Math.round(Math.sin(x * 0.17 + 4) * 4); rect('#6fa6a0', x, y, 1, 16); }
+      const cx = ((t * 0.006) % (FRAME_W + 24)) - 18; rect('#fff', cx + 3, 14, 8, 2); rect('#fff', cx, 16, 14, 2); rect('#e7f1ff', cx, 18, 14, 1);
+      for (let c = 0; c < FRAME_W / BLOCK; c++) ctx.drawImage(atlas, ((gi % tilesCfg.cols) * PITCH + tilesCfg.pad) * gs, (((gi / tilesCfg.cols) | 0) * PITCH + tilesCfg.pad) * gs, tilesCfg.tile * gs, tilesCfg.tile * gs, c * BLOCK, FRAME_H - BLOCK, BLOCK, BLOCK);
+      rect('#00000033', 14, FRAME_H - BLOCK - 1, 36, 2); // sombra sob os pés
+      const bob = Math.floor(t / 700) % 2 === 0 ? 0 : 1, ks = skins.naturalHeight / (SKIN_SIZE * PERSONAGENS.length); // ks: escala do arquivo (1 = 64 px por skin)
+      const oy = index * SKIN_SIZE * ks, X = 16, Y = FRAME_H - BLOCK - 64 + bob; // boneco 2×: 32 × 64
+      for (const [sx, sy, w, h, dx, dy] of FRONT) ctx.drawImage(skins, sx * ks, oy + sy * ks, w * ks, h * ks, X + dx * 2, Y + dy * 2, w * 2, h * 2);
+      if (Math.floor(t / 120) % 28 === 0) for (const [ex, ey, ew, eh] of EYES) rect(PERSONAGENS[index].pele, X + ex * 2, Y + ey * 2, ew * 2, eh * 2); // pisca a cada ~3,4 s
+    },
+  };
 }
