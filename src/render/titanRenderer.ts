@@ -5,7 +5,7 @@ import { FOV_DEG, SPRINT_FOV_DEG } from '../titan/aim';
 import { DIP_SINGLE, EquipAnim, HandAnim, type HandKind } from './heldPose';
 import { extrudeMask, itemMask } from '../titan/extrude';
 import { heldBlockTiles, heldCategory } from '../titan/heldKinds';
-import { orvalisBoatUrls, titanFarejadorRigUrl, EMPTY_TITA_MODELS, type TitaModels, titanMarcoModel, titanBauModel, titanDegrauPedraModel, titanDegrauMadeiraModels, titanPortaMadeiraModels, orvalisFazendaModelos, orvalisGrunhoModelos, orvalisBentoModelos, orvalisAmeliaModelos, titanDegrauModel, titanCadeiraModel, titanWorkbenchModel, type LanternBatch, type ModelData } from './art/titan';
+import { orvalisBoatUrls, titanFarejadorRigUrl, EMPTY_TITA_MODELS, type TitaModels, titanMarcoModel, titanBauModel, titanDegrauPedraModel, titanDegrauMadeiraModels, titanPortaMadeiraModels, orvalisFazendaModelos, orvalisGrunhoModelos, orvalisBentoModelos, orvalisAmeliaModelos, orvalisPersonagensUrl, titanDegrauModel, titanCadeiraModel, titanWorkbenchModel, type LanternBatch, type ModelData } from './art/titan';
 import type { Box } from '../titan/lantern';
 import { meshSection, tileUV, warm, type MeshData } from '../titan/mesher';
 import { EYE_HEIGHT } from '../titan/physics';
@@ -27,6 +27,7 @@ import { eyeDepth, eyesSubmerged, stepUnderwater, underwaterFar, UNDERWATER_FOG_
 import { fenceModelData, gateModelData } from './cercaModel';
 import { bauOrvalisModels, bauOrvalisPivot } from './bauOrvalisModel';
 import { camaOrvalisModel } from './camaOrvalisModel';
+import { PARTS, partData, PX } from './personagemModel';
 import { burstBreak, burstMine, stepParticles, particleScale, MAX_PARTICLES, PARTICLE_SIZE, TEXTURE_SUB, type Particle } from '../titan/particles';
 import { DOOR_THICK, ORVALIS_BED_KINDS, TRAPDOOR_KINDS, WOOD_DOOR_KINDS, FENCE_KINDS, GATE_KINDS, MURETA_KINDS, WOOD_STAIR_KINDS, type ModelKindName, T, isSolid, tileForFace } from '../titan/voxel';
 import { wallModelData } from './muretaModel';
@@ -186,8 +187,13 @@ export class TitanRenderer {
   private atlasTexIso: THREE.Texture | null = null;
   private liquidTexIso: THREE.Texture | null = null;
   private bufW = 1; private bufH = 1;
-  /** Boneco provisório do jogador (só na isométrica) e a silhueta que aparece por trás do terreno. */
+  /** Personagem escolhido (ADR 0184): corpo do jogador na isométrica e a silhueta que aparece por trás do terreno. */
   private avatar: THREE.Group | null = null;
+  private avatarLimbs: Partial<Record<string, THREE.Group>> = {};
+  private charIndex = 0; // linha da skin no atlas empilhado
+  private skinMat: THREE.MeshBasicMaterial | null = null;
+  private avatarPrev: { x: number; z: number } | null = null;
+  private avatarAmp = 0; private avatarPhase = 0; // balanço de braços e pernas ao andar
   private readonly itemMats: Record<number, THREE.SpriteMaterial> = {};
 
   constructor(private readonly canvas: HTMLCanvasElement, private readonly volume: TitanVolume, atlas: HTMLImageElement, hotbarAtlas: HTMLImageElement, cracksAtlas: HTMLImageElement, lanternAtlas: HTMLImageElement, extra: { workbenchAtlas: HTMLImageElement; escadaAtlas: HTMLImageElement; bauAtlas: HTMLImageElement; camaAtlas: HTMLImageElement; braseiroAtlas: HTMLImageElement; juncoTile: HTMLImageElement; degrauPedra: HTMLImageElement; degrauMadeira: HTMLImageElement; cercaMadeira: HTMLImageElement; portaMadeira: HTMLImageElement; muretaPedra: HTMLImageElement; horta: HTMLImageElement; porta: HTMLImageElement; reed: HTMLImageElement; cultivo: HTMLImageElement; lake: HTMLImageElement; margemAtlas: HTMLImageElement; nozAtlas: HTMLImageElement; farejadorAtlas: HTMLImageElement; /** Fauna de fazenda do Orvalis (ADR 0124): um atlas UV de 64 × 64 por animal. */ fazenda?: Record<FaunaKind, HTMLImageElement>; grunho?: HTMLImageElement; bento?: HTMLImageElement; amelia?: HTMLImageElement; camas?: HTMLImageElement; bauO?: HTMLImageElement; /** Texturas de 8 px da vista isométrica (atlas de terreno e água; ADR 0106). */ iso?: { atlas: HTMLImageElement; lake: HTMLImageElement }; /** Modelos só do Titã (ADR 0163); ausentes no Orvalis. */ models?: TitaModels }, private readonly perf: TitanPerf | null = null) {
@@ -1052,22 +1058,43 @@ export class TitanRenderer {
     c.rotation.set(-ISO_PITCH, yaw, 0);
   }
 
-  /** Boneco provisório (0,6 × 1,8 m: corpo, cabeça e nariz na frente) e, por trás do terreno, a mesma figura em silhueta azul translúcida (só onde o teste de profundidade falha). */
+  /** Personagem escolhido (ADR 0184): o corpo da isométrica usa a skin dele (`personagemModel.ts`); atrás do terreno aparece a mesma figura em silhueta azul translúcida (só onde o teste de profundidade falha). */
   private buildAvatar(): THREE.Group {
+    if (!this.skinMat) {
+      this.skinMat = new THREE.MeshBasicMaterial({ vertexColors: true, alphaTest: 0.5, fog: false });
+      const img = new Image();
+      img.onload = () => { if (this.skinMat) { this.skinMat.map = pixelTexture(img); this.skinMat.needsUpdate = true; } };
+      img.src = orvalisPersonagensUrl;
+    }
     const g = new THREE.Group();
-    const parts: Array<[THREE.BoxGeometry, number, [number, number, number]]> = [
-      [new THREE.BoxGeometry(0.5, 0.9, 0.3), 0xd9623b, [0, 0.75, 0]], [new THREE.BoxGeometry(0.4, 0.4, 0.4), 0xe8c9a0, [0, 1.5, 0]], [new THREE.BoxGeometry(0.1, 0.1, 0.1), 0x222222, [0, 1.5, -0.25]], [new THREE.BoxGeometry(0.46, 0.3, 0.3), 0x3b4a8c, [0, 0.15, 0]],
-    ];
-    for (const [geo, color, [x, y, z]] of parts) {
-      const solid = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, fog: false }));
-      solid.position.set(x, y, z);
-      const ghost = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x7fd0ff, transparent: true, opacity: 0.6, depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false }));
-      ghost.position.set(x, y, z); ghost.renderOrder = 10;
-      g.add(solid, ghost);
+    this.avatarLimbs = {};
+    const ghostMat = new THREE.MeshBasicMaterial({ color: 0x7fd0ff, transparent: true, opacity: 0.6, depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false });
+    for (const spec of PARTS) {
+      const d = partData(spec, this.charIndex), geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(d.pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(d.uv, 2));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(d.col, 3));
+      geo.setIndex(d.idx);
+      const pivot = new THREE.Group(); pivot.position.set(spec.x * PX, spec.y * PX, 0);
+      const solid = new THREE.Mesh(geo, this.skinMat), ghost = new THREE.Mesh(geo, ghostMat);
+      ghost.renderOrder = 10;
+      pivot.add(solid, ghost); g.add(pivot);
+      this.avatarLimbs[spec.name] = pivot;
     }
     g.visible = false;
     this.scene.add(g);
     return g;
+  }
+
+  /** Escolhe o personagem (índice em `landing/personagens.ts`); refaz o corpo se ele já existe. */
+  setCharacter(index: number): void {
+    if (index === this.charIndex) return;
+    this.charIndex = index;
+    const old = this.avatar;
+    if (!old) return;
+    this.scene.remove(old);
+    old.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.material === this.skinMat) m.geometry.dispose(); });
+    this.avatar = this.buildAvatar(); this.avatar.visible = old.visible;
   }
 
   /** Onde o ponto do mundo `(x, y, z)` cai na tela, em px CSS do canvas (câmera da vista atual); `null` se estiver atrás da câmera. Para testes de navegador e diagnóstico. */
@@ -1084,6 +1111,15 @@ export class TitanRenderer {
     if (!this.avatar) return;
     this.avatar.position.set(x, y, z);
     this.avatar.rotation.y = yaw;
+    const moved = this.avatarPrev ? Math.hypot(x - this.avatarPrev.x, z - this.avatarPrev.z) : 0; // balanço ao andar: a fase anda com a distância percorrida
+    this.avatarPrev = { x, z };
+    this.avatarPhase += Math.min(moved, 0.5) * 6;
+    this.avatarAmp += ((moved > 0.002 ? 1 : 0) - this.avatarAmp) * 0.25;
+    const sw = Math.sin(this.avatarPhase) * 0.7 * this.avatarAmp, L = this.avatarLimbs;
+    if (L.armR) L.armR.rotation.x = sw;
+    if (L.armL) L.armL.rotation.x = -sw;
+    if (L.legR) L.legR.rotation.x = -sw;
+    if (L.legL) L.legL.rotation.x = sw;
   }
 
   /** Fragmentos de superfície ainda no mundo (sprites do atlas da hotbar: rocha = índice 4, gelo = 5). Chamar de novo depois de uma coleta. */

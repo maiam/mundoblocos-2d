@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.279.0 — Avatar da isométrica com o personagem escolhido (07/12/2026)
+- **ADR 0184.** O avatar da vista isométrica passa a usar o personagem escolhido na landing: corpo voxel de 6 peças com a skin dele (`render/personagemModel.ts`), balanço de braços e pernas ao andar e silhueta atrás do terreno mantida. Sem mudança de regra, save, id ou rede.
+
 ## Orvalis v0.278.0 — Seis personagens e tela Personagem na landing (07/12/2026)
 - **ADR 0183.** Seis personagens (3 mulheres, 3 homens) como skins 64 × 64 (`scripts/make-orvalis-personagens.py`, atlas `orvalis-personagens.webp`) e a tela **Personagem** na landing: nomes à esquerda, quadro à direita, escolha lembrada neste aparelho. Fonte de bitmap completa (A–Z). Sem mudança de regra, id, save ou rede.
 

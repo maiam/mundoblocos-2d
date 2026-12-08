@@ -23,6 +23,7 @@ import { BLOCK_REACH, rayThrough } from './aim';
 import { tickLeaves } from './leaves';
 import { isoCamera, isoQuarterOf, isoRay, isoYawOf, ISO_RAY_MAX, ISO_REACH, ISO_ZOOMS, stepIsoYaw } from './iso';
 import { type GestureTarget, InteractionGesture } from './gesture';
+import { loadPersonagem } from '../landing/personagens';
 import { BENCH_OUT, BENCH_SLOTS, BENCH_START, HOTBAR, SLOTS } from './inventory';
 import { CHEST_SLOTS, ORVALIS_CHEST_SLOTS } from './chest';
 import { aimsLiquid, isBoatItem, blockOfItem, foodOf, isBucket, Item, ITEM_NAMES } from './items';
@@ -161,6 +162,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   const bauOImg = orvalis ? await loadImage(orvalisBauUrl) : undefined; // o Baú de Carvalho do Orvalis (ADR 0158)
   const models = orvalis ? undefined : (await import('../render/art/titanModelos')).titaModels; // ~2 MB de JSON só do Titã: import dinâmico (ADR 0163)
   const view = new TitanRenderer(canvas, vol, atlas, hotbarAtlas, cracksAtlas, lanternAtlas, { models, workbenchAtlas, escadaAtlas: escadaImg, bauAtlas: bauImg, camaAtlas: camaImg, braseiroAtlas: braseiroImg, juncoTile: juncoImg, degrauPedra: degrauPedraImg, degrauMadeira: degrauMadeiraImg, cercaMadeira: cercaMadeiraImg, portaMadeira: portaMadeiraImg, muretaPedra: muretaPedraImg, horta: hortaImg, porta: portaImg, reed: reedImg, cultivo: cultivoImg, lake: lakeImg, margemAtlas: margemImg, nozAtlas: nozImg, farejadorAtlas: farejadorImg, fazenda, grunho: grunhoImg, bento: bentoImg, amelia: ameliaImg, camas: camasImg, bauO: bauOImg, iso: { atlas: atlas8Img, lake: lake8Img } }, perf);
+  view.setCharacter(loadPersonagem()); // personagem escolhido na landing (ADR 0184): corpo da vista isométrica
   if (import.meta.env.DEV) (window as unknown as { __titan: unknown }).__titan = { session, view }; // só no dev (como o window.__game do mundo 2.5D): testes de navegador
   if (orvalis) view.setPalette('orvalis');
   view.setRelief(q.get('relevo') === '1'); // relevo do terreno (ADR 0156): experimento, ligado só por ?relevo=1
