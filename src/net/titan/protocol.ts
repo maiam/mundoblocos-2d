@@ -8,7 +8,7 @@ import type { VoxelWorld } from '../../titan/terrain';
  * Protocolo das salas do Titã (ADR 0104): paralelo ao do mundo principal (`net/protocol.ts`), porque o Titã tem motor próprio (`TitanVolume`).
  * Compartilhado com o servidor (`build:net`): sem DOM. Mudou uma mensagem de forma incompatível → suba `TITAN_PROTOCOL_VERSION` e o servidor junto.
  */
-export const TITAN_PROTOCOL_VERSION = 14; // 14 (ADR 0189): `applied` leva `hit` (dano, crítico e abate do golpe, para o marcador de acerto) — cliente e servidor juntos; 13 (ADR 0188): golpes levam `c` (crítico declarado) e `hurt` leva `fx`/`fz` (de onde veio, para o recuo) — cliente e servidor juntos; 12 (ADR 0161): mensagem `crops` (as plantas da sala mudam ao vivo para todos) — cliente e servidor juntos; 11: o inventário online autoritativo; 10 (ADR 0155): o roteiro do dia dos NPCs (fases `meet`, `talk` e `sleep` em `npcs`) e a Costa v103 (camas na Casa 2) — cliente e servidor juntos; 9 (ADR 0152): os NPCs da aldeia (mensagem `npcs`, o Bento Barrodoce) — cliente e servidor juntos; 8 (ADR 0149): a Costa v102 (casas e celeiro) — o cliente antigo não conhece o gerador 102; 7 (ADR 0147): o Grunho (mob inimigo da sala 102): mensagem `grunhos` (os próximos de cada jogador), ação `strikeGrunho`, `hurt` com `kind: 'grunho'`, e a Costa v101 (acampamentos) — cliente e servidor juntos; 6 (ADR 0142): a sala 102 vira a Aldeia da Costa (gerador `COSTA_GENERATOR_VERSION` 100 no `welcome`): o cliente antigo não a abre; 5 (ADR 0138 C): // 4 (ADR 0138, entrega B): fauna de fazenda do Orvalis pela sala (mensagem `fauna`, ações `strikeFauna` e `feedFauna`); 5 (entrega C): pesca (`bobber`) e botes (`boats`, `boat`, ações `mountBoat` e `dismountBoat`)
+export const TITAN_PROTOCOL_VERSION = 15; // 15 (ADR 0190): ação `shoot` (disparo do arco), mensagens `arrows` (flechas em voo, a todos) e `hitmark` (acerto de flecha, ao dono) — cliente e servidor juntos; 14 (ADR 0189): `applied` leva `hit` (dano, crítico e abate do golpe, para o marcador de acerto) — cliente e servidor juntos; 13 (ADR 0188): golpes levam `c` (crítico declarado) e `hurt` leva `fx`/`fz` (de onde veio, para o recuo) — cliente e servidor juntos; 12 (ADR 0161): mensagem `crops` (as plantas da sala mudam ao vivo para todos) — cliente e servidor juntos; 11: o inventário online autoritativo; 10 (ADR 0155): o roteiro do dia dos NPCs (fases `meet`, `talk` e `sleep` em `npcs`) e a Costa v103 (camas na Casa 2) — cliente e servidor juntos; 9 (ADR 0152): os NPCs da aldeia (mensagem `npcs`, o Bento Barrodoce) — cliente e servidor juntos; 8 (ADR 0149): a Costa v102 (casas e celeiro) — o cliente antigo não conhece o gerador 102; 7 (ADR 0147): o Grunho (mob inimigo da sala 102): mensagem `grunhos` (os próximos de cada jogador), ação `strikeGrunho`, `hurt` com `kind: 'grunho'`, e a Costa v101 (acampamentos) — cliente e servidor juntos; 6 (ADR 0142): a sala 102 vira a Aldeia da Costa (gerador `COSTA_GENERATOR_VERSION` 100 no `welcome`): o cliente antigo não a abre; 5 (ADR 0138 C): // 4 (ADR 0138, entrega B): fauna de fazenda do Orvalis pela sala (mensagem `fauna`, ações `strikeFauna` e `feedFauna`); 5 (entrega C): pesca (`bobber`) e botes (`boats`, `boat`, ações `mountBoat` e `dismountBoat`)
 export const TITAN_MAX_PLAYERS = 10;
 export const TITAN_NAME_MIN = 2, TITAN_NAME_MAX = 16;
 /** Salas fixas do Titã (ids acima dos do mundo principal, que usam 1…). Cooperativas de sobrevivência: vida, fome, ar e morte valem. */
@@ -38,6 +38,8 @@ export type TitanAction =
   /** Fauna de fazenda do Orvalis (ADR 0138): golpe no animal `id` com o item da mão; ou alimentá-lo com a comida da mão (a sala escolhe pelo item selecionado). */
   | { k: 'strikeFauna'; id: string; c?: 1 }
   | { k: 'strikeGrunho'; id: string; c?: 1 }
+  /** Disparo do arco na direção `(dx, dy, dz)` (ADR 0190): a sala confere o arco na mão, a flecha na mochila e a carga pelo tempo desde o último disparo. */
+  | { k: 'shoot'; dx: number; dy: number; dz: number }
   | { k: 'feedFauna'; id: string }
   /** Botes do Orvalis (ADR 0138, entrega C): embarcar no bote `id` (ao alcance e vazio) e desembarcar. */
   | { k: 'mountBoat'; id: string }
@@ -65,6 +67,7 @@ export type TitanClientMessage =
 
 export type Edit = [number, number, number, number];
 /** Farejador na rede: o que o aparelho precisa para desenhar, animar e mirar. */
+export interface WireArrow { id: string; x: number; y: number; z: number; vx: number; vy: number; vz: number }
 export interface WireCreature { id: string; kind: 'pequeno' | 'grande'; x: number; y: number; z: number; vx: number; vz: number; yaw: number; phase: 'wander' | 'charge' | 'stunned' | 'return'; t: number; hp: number; hurt: number; clock: number; aggro: number }
 /** Bote na rede (ADR 0138, entrega C): `k` = madeira (0–2), `r` = giro, `d` = id do jogador que pilota (0 = vazio). */
 export interface WireBoat { id: string; k: number; x: number; y: number; z: number; r: number; d: number }
@@ -93,6 +96,10 @@ export type TitanServerMessage =
   | { t: 'npcs'; list: WireNpc[] }
   /** Todos os botes da sala (a cada mudança, no máximo 10×/s; ADR 0138, entrega C). */
   | { t: 'boats'; list: WireBoat[] }
+  /** Flechas em voo (ADR 0190), a todos: posição e velocidade para o aparelho desenhar. */
+  | { t: 'arrows'; list: WireArrow[] }
+  /** Acerto de flecha, a quem atirou (ADR 0190): dano `d`, tiro na cabeça `c`, abate `k`. */
+  | { t: 'hitmark'; d: number; c?: 1; k?: 1 }
   /** A boia de pesca de quem recebe: lançada (`b`, `bite` = o peixe fisgou), recolhida (`null`); `e` = o evento que causou a mensagem (ADR 0138, entrega C). */
   | { t: 'bobber'; b: { x: number; y: number; z: number; bite: 0 | 1 } | null; e?: 'bite' | 'lost' }
   /** Levou um golpe de Farejador: o aparelho tira a vida. */
@@ -160,6 +167,7 @@ export function parseTitanAction(v: unknown): TitanAction | null {
     return null;
   }
   if (a.k === 'strike') return typeof o.id === 'string' && o.id.length > 0 && o.id.length <= 20 ? { k: 'strike', id: o.id, ...(o.c === 1 ? { c: 1 as const } : {}) } : null;
+  if (a.k === 'shoot') { const f = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 1.5; const q = v as { dx?: unknown; dy?: unknown; dz?: unknown }; return f(q.dx) && f(q.dy) && f(q.dz) ? { k: 'shoot', dx: q.dx, dy: q.dy, dz: q.dz } : null; }
   if (a.k === 'dismountBoat') return { k: 'dismountBoat' };
   if (a.k === 'mountBoat') return typeof o.id === 'string' && o.id.length > 0 && o.id.length <= 20 ? { k: 'mountBoat', id: o.id } : null;
   if (a.k === 'strikeFauna' || a.k === 'feedFauna' || a.k === 'strikeGrunho') return typeof o.id === 'string' && o.id.length > 0 && o.id.length <= 40 ? { k: a.k, id: o.id, ...(a.k !== 'feedFauna' && o.c === 1 ? { c: 1 as const } : {}) } : null;

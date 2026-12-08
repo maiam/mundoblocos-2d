@@ -1,4 +1,5 @@
-import { dismountBoat, mountBoat, breakOrCollect, chestAt, chestMoveIn, chestTakeOut, collectNearby, dieAndRespawn, eatFromSlot, furnaceMoveIn, furnaceTakeOut, placeFromSlot, useBed, useDoor, type ActionResult } from '../../titan/actions';
+import { dismountBoat, mountBoat, breakOrCollect, chestAt, chestMoveIn, chestTakeOut, collectNearby, dieAndRespawn, eatFromSlot, shootBow, furnaceMoveIn, furnaceTakeOut, placeFromSlot, useBed, useDoor, type ActionResult } from '../../titan/actions';
+import { tickArrows } from '../../titan/combat';
 import { ATTACK_REACH, attackCooldownOf, attackProgress, comboStep, MIN_STRIKE_GAP_S, attackCreature, attackFauna, attackGrunho, tickRespawn } from '../../titan/combat';
 import { type Fauna, newFauna, stepFauna, tickBreeding } from '../../titan/fauna';
 import { grunhoAlive, grunhoNearBed, stepGrunho, type Grunho } from '../../titan/grunho';
@@ -50,7 +51,7 @@ export const TITAN_FAUNA_SIM_RADIUS = 48, TITAN_FAUNA_SHOW_RADIUS = 64, TITAN_FA
 /** Distância máxima do olho ao centro do animal para um golpe valer (alcance do jogo + folga de rede). */
 export const TITAN_STRIKE_REACH = ATTACK_REACH + 2;
 
-interface Player { id: number; name: string; view: TitanSession; moved: boolean; /** Última vez (relógio da sala) que golpeou um animal. */ struckAt: number; /** Golpes seguidos do combo (ADR 0189). */ combo: number; /** Cama onde deitou esperando a noite passar (`null` = acordado). */ bed: { x: number; y: number; z: number } | null; /** Última mensagem `boat` de quem pilota (relógio da sala), para conferir a velocidade. */ lastBoatAt: number }
+interface Player { id: number; name: string; view: TitanSession; moved: boolean; /** Última vez (relógio da sala) que golpeou um animal. */ struckAt: number; /** Último disparo do arco (relógio da sala, ADR 0190). */ shotAt: number; /** Golpes seguidos do combo (ADR 0189). */ combo: number; /** Cama onde deitou esperando a noite passar (`null` = acordado). */ bed: { x: number; y: number; z: number } | null; /** Última mensagem `boat` de quem pilota (relógio da sala), para conferir a velocidade. */ lastBoatAt: number }
 interface SavedPlayer { x: number; y: number; z: number; yaw: number; pitch: number; sel: number; bag: unknown; vitals: VitalsData; spawn: { x: number; y: number; z: number } | null; known: string[] }
 export interface TitanRoomSnapshot { v: number; header: TitanHeader; chunks: ChunkRecord[]; players: Record<string, SavedPlayer>; /** 1 = a fauna do cabeçalho é a da sala (ADR 0138, entrega B); ausente = arquivo antigo, a fauna volta à da seed. */ fauna?: 1; /** Bolsas dos NPCs por `id` (ADR 0160, Fase 2); ausente = arquivo antigo, cada NPC volta ao `kit`. */ npcBags?: Record<string, InventoryData> }
 
@@ -82,6 +83,8 @@ export class TitanRoom {
   /** Assinatura das plantas na última conferência (ADR 0161): `null` até a primeira, que só a guarda (quem entrou já recebeu as plantas no `welcome`). */
   private cropsSig: string | null = null;
   private clock = 0;
+  private arrowSeq = 0;
+  private hadArrows = false;
   private timeDirty = false;
   private sinceFauna = 0;
   private lastBoatsSig = '[]';
@@ -127,7 +130,7 @@ export class TitanRoom {
       body: newBody(sv?.x ?? a.x, sv?.y ?? a.y, sv?.z ?? a.z), yaw: sv?.yaw ?? a.yaw, pitch: sv?.pitch ?? -0.12, selected: sv?.sel ?? 0, inventory,
       vitals: sv ? vitalsFromData(sv.vitals) : newVitals(), spawn: sv?.spawn ?? null, known: new Set(sv?.known ?? []), fishing: null, boatRide: null, // a pesca e o bote em que se está são de cada jogador (ADR 0138, entrega C)
     });
-    const p: Player = { id: this.nextId++, name, view, moved: false, struckAt: -1e9, combo: 0, bed: null, lastBoatAt: -1e9 };
+    const p: Player = { id: this.nextId++, name, view, moved: false, struckAt: -1e9, shotAt: -1e9, combo: 0, bed: null, lastBoatAt: -1e9 };
     this.players.set(p.id, p);
     const header = headerOf(this.world);
     delete header.fauna; // a fauna chega pela mensagem `fauna`, só a de perto (ADR 0138)
@@ -210,6 +213,7 @@ export class TitanRoom {
         case 'mountBoat': r = this.occupied(p, a.id) ? { ok: false, msg: 'Bote ocupado' } : mountBoat(v, a.id); if (r.ok) p.lastBoatAt = this.clock; break;
         case 'dismountBoat': dismountBoat(v); r = { ok: true }; break;
         case 'strikeFauna': r = this.strikeFauna(p, a.id, a.c === 1); break;
+        case 'shoot': { const since = this.clock - p.shotAt, r0 = shootBow(v, { x: a.dx, y: a.dy, z: a.dz }, since, String(p.id), `a:${p.id}:${this.arrowSeq++}`); if (r0.ok) p.shotAt = this.clock; r = r0; break; }
         case 'strikeGrunho': r = this.strikeGrunho(p, a.id, a.c === 1); break;
         case 'feedFauna': r = this.feedFauna(p, a.id); break;
         case 'die': r = this.die(p, out); break;
@@ -405,6 +409,14 @@ export class TitanRoom {
         const ev = stepFarejador(f, w.volume, { x: near.view.body.x, y: near.view.body.y, z: near.view.body.z }, dt);
         if (ev.hit) out.push({ to: near.id, msg: { t: 'hurt', damage: ev.damage, kind: f.kind, fx: f.body.x, fz: f.body.z } });
       }
+    }
+    if (w.arrows.length || this.hadArrows) { // flechas (ADR 0190): a sala as simula; quem atirou recebe o marcador de acerto
+      const hits = tickArrows(w, dt, (owner) => this.players.get(Number(owner))?.view ?? null);
+      for (const h of hits) out.push({ to: Number(h.owner), msg: { t: 'hitmark', d: Math.round(h.damage * 10) / 10, ...(h.headshot ? { c: 1 as const } : {}), ...(h.dead ? { k: 1 as const } : {}) } });
+      if (hits.length) { this.sinceFauna = TITAN_FAUNA_EVERY; this.sinceGrunhos = TITAN_GRUNHO_EVERY; this.sinceCreatures = TITAN_CREATURES_EVERY; }
+      const r2 = (n: number): number => Math.round(n * 100) / 100;
+      out.push({ to: 'all', msg: { t: 'arrows', list: w.arrows.map((a) => ({ id: a.id, x: r2(a.x), y: r2(a.y), z: r2(a.z), vx: r2(a.vx), vy: r2(a.vy), vz: r2(a.vz) })) } });
+      this.hadArrows = w.arrows.length > 0;
     }
     for (const p of list) { // pesca (ADR 0133, 0138): a espera e a fisgada correm no servidor; só o dono recebe a boia
       if (!p.view.fishing) continue;

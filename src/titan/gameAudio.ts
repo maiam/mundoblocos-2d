@@ -286,6 +286,14 @@ export class GameSoundSynthesizer {
     });
   }
 
+  /** Disparo do arco (ADR 0190): estalo de corda e sopro da flecha. */
+  playBowShot(): void {
+    this.safe((now) => {
+      this.tone(now, 320, 140, 0.07, 'triangle', 0.28);
+      this.burst(now + 0.02, 0.16, 2400, 0.7, 0.18, 'bandpass', 0.005);
+    });
+  }
+
   /** Esquiva (ADR 0189): sopro curto. */
   playDash(): void {
     this.safe((now) => { this.burst(now, 0.18, 1800, 0.6, 0.25, 'bandpass', 0.01); });

@@ -1,5 +1,5 @@
 import { hoeResult, shovelResult } from './soil';
-import { bedItemOf, blockOfItem, dropCountOf, foodOf, isBoatItem, isBucket, isHoe, isPick, isShovel, Item, ITEM_NAMES, itemOfBlock, maxStack } from './items';
+import { bedItemOf, blockOfItem, dropCountOf, foodOf, isBoatItem, isBow, isBucket, isHoe, isPick, isShovel, Item, ITEM_NAMES, itemOfBlock, maxStack } from './items';
 import type { Drop } from './save';
 import { newBobber, rollFish } from './fishing';
 import { watchCoral } from './coral';
@@ -12,7 +12,8 @@ import { canSleep, tickFrac, WAKE_TICKS } from './sky';
 import { clearWeather, hasWeather } from './weather';
 import { grunhoNearBed } from './grunho';
 import { orvalisChestId, isOrvalisChest, chestWood, bedWood, isCoralBlock, isCoralFan, isCoralPlant, isWaterPlant, carpentryId, carpentryTurnFacing, furnaceId, isFurnace, isLeaves, isWallTorch, wallTorchId, wallTorchTurn, blockBoxes, doorId, doorRight, doorToggled, doorTurn, isDoor, isDoorHingeRight, isDoorOpen, isDoorUpper, BED_HEIGHT, bedFootId, bedHeadId, bedPartnerOffset, bedTurn, bedTurnFacing, bedColor, blockSpan, chestId, chestTurnFacing, isBed, isBedFoot, isBrazier, isChest, isFull, isLadder, isMat, isSlabBottom, isWoodStair, woodOf, woodStairId, gateId, gateTurn, isGate, isGateOpen, isSolid as isSolidBlock, doorFamily, isTrapdoor, isTrapdoorOpen, trapdoorId, trapdoorToggled, stairId, chairId, ladderFacing, ladderId, ladderTurn, ladderTurnOf, isCopperVein, isAmberVein, isSolid, isVein, LAKE_LAST_Y, marcoId, marcoTurnFacing, panelIdFacing, T, workbenchId, workbenchTurnFacing, Y_MIN } from './voxel';
-import { BODY_HALF, BODY_HEIGHT, canPlaceAt, newBody, type Hit } from './physics';
+import { BODY_HALF, BODY_HEIGHT, canPlaceAt, EYE_HEIGHT, newBody, type Hit } from './physics';
+import { BOW_MIN_PROGRESS, bowPower, bowProgress, newArrow } from './arrow';
 import type { TitanSession } from './session';
 import { eat, revive } from './vitals';
 import { wearCost, type WearAction } from './wear';
@@ -861,3 +862,20 @@ export function dieAndRespawn(s: TitanSession): number {
   return stacks.length;
 }
 
+
+/**
+ * Disparo do arco (ADR 0190): precisa do arco na mão e de uma Flecha na mochila; a força vem do tempo desde o último disparo (`bowPower`/`bowProgress`), gasta 1 flecha e 1 de durabilidade. A flecha
+ * entra em `s.arrows` (quem simula é o jogo solo ou a sala). `sinceS` = segundos desde o último disparo de quem atira.
+ */
+export function shootBow(s: TitanSession, dir: { x: number; y: number; z: number }, sinceS: number, owner: string, id: string): ActionResult {
+  const held = s.inventory.get(s.selected);
+  if (!held || !isBow(held.item)) return { ok: false };
+  const p = bowProgress(sinceS);
+  if (p < BOW_MIN_PROGRESS) return { ok: false };
+  let slot = -1; for (let i = 0; i < SLOTS; i++) if (s.inventory.get(i)?.item === Item.FLECHA) { slot = i; break; }
+  if (slot < 0) return { ok: false, msg: 'Sem flechas' };
+  s.inventory.consume(slot);
+  const w = wearHeldTool(s, { type: 'use' });
+  s.arrows.push(newArrow(id, owner, s.body.x + dir.x * 0.6, s.body.y + EYE_HEIGHT + dir.y * 0.6, s.body.z + dir.z * 0.6, dir.x, dir.y, dir.z, bowPower(p)));
+  return { ok: true, ...(w.broken ? { broken: true, msg: `${w.name} quebrou` } : {}) };
+}

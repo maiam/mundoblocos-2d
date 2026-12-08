@@ -61,6 +61,8 @@ Os 94 PNGs estão em `assets-src/orvalis-voxel/catalogo/` (mapa em `catalogo/LEI
 
 **Seis personagens e tela Personagem na landing (ADR 0183, v0.278.0):** feito personagens e tela de escolha. **Pendências:** usar a skin escolhida no avatar da isométrica (hoje um boneco de caixas provisório) e nos jogadores da sala (campo novo na rede, `TITAN_PROTOCOL_VERSION`, jogo e servidor juntos); aceite no aparelho (toque, paisagem de ~360 px); decidir se há mais de 6 personagens, cores e animação de andar.
 
+**Arco e flechas F3 (ADR 0190, v0.285.0):** feito. **Dependência:** `build:net` + `sync-net` no servidor (protocolo 15). **Pendente:** conferir no aparelho a carga, a mira com queda e o tiro na cabeça; flechas cravadas/recolhíveis; **F4** (escudo regenerável, troca instantânea de arma) com ADR próprio.
+
 **Combate rápido F1+F2 (ADR 0189, v0.284.0):** feito. **Dependência:** `build:net` + `sync-net` no servidor (protocolo 14). **Pendente:** conferir no aparelho o ritmo, a esquiva e o tremor (ajuste em `attackCooldownOf`, `DASH_*`, `COMBO_*`, `shake`); grude de mira, variação de golpe do Grunho e flash do mob; **F3** (arco e projéteis na sala) e **F4** (escudo regenerável, troca instantânea) aguardam o ADR próprio.
 
 **Combate A+B (ADR 0188, v0.283.0):** feito. **Dependência:** `npm run build:net` + `sync-net` no `orvalis-servidor` (protocolo 13; servidor antigo é recusado). **Pendente:** flash/som próprio do Grunho ferido; conferir no aparelho o feeling do recuo (`KNOCK_SPEED` 6, `KNOCK_UP`) e do crítico; blocos C (armadura de couro), D (escudo), E (arco), varredura, Força/Fraqueza e encantos aguardam aprovação do dono.

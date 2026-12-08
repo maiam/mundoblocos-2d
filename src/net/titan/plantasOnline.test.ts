@@ -14,8 +14,8 @@ type Out = Array<{ to: number | 'all'; msg: TitanServerMessage }>;
 const crops = (o: Out): Array<Extract<TitanServerMessage, { t: 'crops' }>> => o.filter((x) => x.msg.t === 'crops').map((x) => x.msg as Extract<TitanServerMessage, { t: 'crops' }>);
 
 describe('plantas ao vivo na sala (ADR 0161)', () => {
-  it('o protocolo é o 14; a primeira conferência só guarda a assinatura (quem entrou recebeu as plantas no welcome)', () => {
-    expect(TITAN_PROTOCOL_VERSION).toBe(14);
+  it('o protocolo é o 15; a primeira conferência só guarda a assinatura (quem entrou recebeu as plantas no welcome)', () => {
+    expect(TITAN_PROTOCOL_VERSION).toBe(15);
     const r = room(); r.join(hello('Ana'));
     expect(crops(r.tick(TITAN_CROPS_EVERY + 0.01) as Out)).toHaveLength(0);
     expect(crops(r.tick(TITAN_CROPS_EVERY + 0.01) as Out)).toHaveLength(0); // nada mudou
