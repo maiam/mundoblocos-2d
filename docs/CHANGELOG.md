@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.276.0 — Vidro v2 (moldura fina e miolo transparente) (07/12/2026)
+- **ADR 0181.** Novo vidro 16 × 16 (versão A escolhida): moldura fina, miolo transparente e dois reflexos (`scripts/make-orvalis-vidro.py`); ícone do item 178 passa à lista de 16 px; atlas de terreno, de itens e máscaras regenerados. Sem mudança de regra, id, save ou rede.
+
 ## Orvalis v0.275.0 — Mesa de Carpintaria v2 (morsa e painel de ferramentas) (07/12/2026)
 - **ADR 0180.** Nova textura 16 × 16 da Mesa de Carpintaria (versão C escolhida): morsa e régua no topo, painel de ferramentas nos lados (`scripts/make-orvalis-mesa.py`); ícone, atlas de terreno e de itens regenerados. Sem mudança de regra, id, save ou rede.
 
