@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.283.0 — Combate: carga, crítico, invulnerabilidade e recuo (08/12/2026)
+- **ADR 0188.** Dano pela carga da barra de ataque (0,2 + 0,8·p²) e crítico caindo (+50 %); invulnerabilidade de 0,5 s (só a diferença maior vale) para jogador e mobs; recuo ao golpear e ao ser golpeado (`Body.kx/kz`). **Protocolo 13** (`c` nos golpes, `fx`/`fz` no `hurt`): regenerar o pacote do servidor. `titan/hit.ts` novo.
+
 ## Orvalis v0.282.0 — Camas e baús de cerejeira e bétula (08/12/2026)
 - **ADR 0187.** Camas (palha e branca) e baús nas madeiras cerejeira e bétula: blocos 446–485, itens 182–187 (atlas de itens 4 × 47), receitas como as de carvalho com a tábua da madeira, atlas do baú 80 × 48 e ícones novos. Pacote da sala a regenerar no servidor.
 

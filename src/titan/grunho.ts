@@ -1,4 +1,5 @@
 import { hash2 } from '../world/random';
+import { invulnDamage, knockMob } from './hit';
 import { faunaYaw, rayAabb, type AabbBox } from './fauna';
 import { newBody, stepBody, type Body } from './physics';
 import { Item } from './items';
@@ -51,6 +52,8 @@ export interface Grunho {
   hp: number;
   /** Segundos desde o último golpe levado (recuo curto na pose). */
   hurt: number;
+  /** Último dano levado (janela de invulnerabilidade, ADR 0188); só de execução. */
+  lastDmg?: number;
   /** Segundos que faltam para poder começar outro golpe. */
   cooldown: number;
   /** Segundos desde o início do gesto do golpe (−1 = não está golpeando) e se o dano já foi aplicado nele. */
@@ -149,13 +152,16 @@ export function stepGrunho(g: Grunho, vol: TitanVolume, dt: number, targets: rea
 }
 
 /** Golpe levado: tira vida; vivo, passa a perseguir quem bateu (`by`); morto, cai e só volta após `respawnS`. Devolve se morreu. */
-export function hurtGrunho(g: Grunho, damage: number, by: string | null = null): { dead: boolean } {
-  if (g.phase === 'dead') return { dead: false };
-  g.hp = Math.max(0, g.hp - Math.max(0, damage));
+export function hurtGrunho(g: Grunho, damage: number, by: string | null = null, fromX?: number, fromZ?: number): { dead: boolean; dealt: number } {
+  if (g.phase === 'dead') return { dead: false, dealt: 0 };
+  const dealt = invulnDamage(g.hurt, g.lastDmg ?? 0, damage);
+  if (dealt <= 0) return { dead: false, dealt: 0 }; // janela de invulnerabilidade (ADR 0188)
+  g.lastDmg = damage; knockMob(g.body, fromX, fromZ);
+  g.hp = Math.max(0, g.hp - dealt);
   g.hurt = 0;
-  if (g.hp <= 0) { g.phase = 'dead'; g.deadFor = 0; g.swing = -1; g.target = null; g.t = 0; return { dead: true }; }
+  if (g.hp <= 0) { g.phase = 'dead'; g.deadFor = 0; g.swing = -1; g.target = null; g.t = 0; return { dead: true, dealt }; }
   if (by) { g.target = by; if (g.phase !== 'chase') { g.phase = 'chase'; g.t = 0; } }
-  return { dead: false };
+  return { dead: false, dealt };
 }
 
 /** Espólio do abate: a Clava de Madeira com `dropChance` (determinístico: seed, goblin e instante do abate); senão nada. */

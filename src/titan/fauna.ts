@@ -1,4 +1,5 @@
 import { hash2 } from '../world/random';
+import { invulnDamage, knockMob } from './hit';
 import { newBody, stepBody, type Body } from './physics';
 import { isSolid, T } from './voxel';
 import type { TitanVolume } from './volume';
@@ -120,6 +121,8 @@ export interface Fauna {
   hp: number;
   /** Segundos desde o último golpe (recuo curto na pose). */
   hurt: number;
+  /** Último dano levado (janela de invulnerabilidade, ADR 0188); só de execução. */
+  lastDmg?: number;
   /** De onde veio o golpe: a fuga corre no sentido contrário. */
   from: { x: number; z: number };
   clock: number;
@@ -181,10 +184,13 @@ export function stepFauna(f: Fauna, vol: TitanVolume, dt: number): { moving: boo
 }
 
 /** Golpe levado: tira vida, entra em fuga (de onde veio o golpe) e devolve se morreu. */
-export function hurtFauna(f: Fauna, damage: number, fromX: number, fromZ: number): { dead: boolean } {
-  f.hp = Math.max(0, f.hp - Math.max(0, damage));
+export function hurtFauna(f: Fauna, damage: number, fromX: number, fromZ: number): { dead: boolean; dealt: number } {
+  const dealt = invulnDamage(f.hurt, f.lastDmg ?? 0, damage);
+  if (dealt <= 0) return { dead: false, dealt: 0 }; // janela de invulnerabilidade (ADR 0188)
+  f.lastDmg = damage; knockMob(f.body, fromX, fromZ);
+  f.hp = Math.max(0, f.hp - dealt);
   f.hurt = 0; f.phase = 'panic'; f.t = 0; f.from = { x: fromX, z: fromZ };
-  return { dead: f.hp <= 0 };
+  return { dead: f.hp <= 0, dealt };
 }
 
 /** Caixa de acerto da Wiki em volta do animal: centrada nos pés (x, z), de y a y + altura. */

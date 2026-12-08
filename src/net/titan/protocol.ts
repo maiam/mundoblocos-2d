@@ -8,7 +8,7 @@ import type { VoxelWorld } from '../../titan/terrain';
  * Protocolo das salas do Titã (ADR 0104): paralelo ao do mundo principal (`net/protocol.ts`), porque o Titã tem motor próprio (`TitanVolume`).
  * Compartilhado com o servidor (`build:net`): sem DOM. Mudou uma mensagem de forma incompatível → suba `TITAN_PROTOCOL_VERSION` e o servidor junto.
  */
-export const TITAN_PROTOCOL_VERSION = 12; // 12 (ADR 0161): mensagem `crops` (as plantas da sala mudam ao vivo para todos) — cliente e servidor juntos; 11: o inventário online autoritativo; 10 (ADR 0155): o roteiro do dia dos NPCs (fases `meet`, `talk` e `sleep` em `npcs`) e a Costa v103 (camas na Casa 2) — cliente e servidor juntos; 9 (ADR 0152): os NPCs da aldeia (mensagem `npcs`, o Bento Barrodoce) — cliente e servidor juntos; 8 (ADR 0149): a Costa v102 (casas e celeiro) — o cliente antigo não conhece o gerador 102; 7 (ADR 0147): o Grunho (mob inimigo da sala 102): mensagem `grunhos` (os próximos de cada jogador), ação `strikeGrunho`, `hurt` com `kind: 'grunho'`, e a Costa v101 (acampamentos) — cliente e servidor juntos; 6 (ADR 0142): a sala 102 vira a Aldeia da Costa (gerador `COSTA_GENERATOR_VERSION` 100 no `welcome`): o cliente antigo não a abre; 5 (ADR 0138 C): // 4 (ADR 0138, entrega B): fauna de fazenda do Orvalis pela sala (mensagem `fauna`, ações `strikeFauna` e `feedFauna`); 5 (entrega C): pesca (`bobber`) e botes (`boats`, `boat`, ações `mountBoat` e `dismountBoat`)
+export const TITAN_PROTOCOL_VERSION = 13; // 13 (ADR 0188): golpes levam `c` (crítico declarado) e `hurt` leva `fx`/`fz` (de onde veio, para o recuo) — cliente e servidor juntos; 12 (ADR 0161): mensagem `crops` (as plantas da sala mudam ao vivo para todos) — cliente e servidor juntos; 11: o inventário online autoritativo; 10 (ADR 0155): o roteiro do dia dos NPCs (fases `meet`, `talk` e `sleep` em `npcs`) e a Costa v103 (camas na Casa 2) — cliente e servidor juntos; 9 (ADR 0152): os NPCs da aldeia (mensagem `npcs`, o Bento Barrodoce) — cliente e servidor juntos; 8 (ADR 0149): a Costa v102 (casas e celeiro) — o cliente antigo não conhece o gerador 102; 7 (ADR 0147): o Grunho (mob inimigo da sala 102): mensagem `grunhos` (os próximos de cada jogador), ação `strikeGrunho`, `hurt` com `kind: 'grunho'`, e a Costa v101 (acampamentos) — cliente e servidor juntos; 6 (ADR 0142): a sala 102 vira a Aldeia da Costa (gerador `COSTA_GENERATOR_VERSION` 100 no `welcome`): o cliente antigo não a abre; 5 (ADR 0138 C): // 4 (ADR 0138, entrega B): fauna de fazenda do Orvalis pela sala (mensagem `fauna`, ações `strikeFauna` e `feedFauna`); 5 (entrega C): pesca (`bobber`) e botes (`boats`, `boat`, ações `mountBoat` e `dismountBoat`)
 export const TITAN_MAX_PLAYERS = 10;
 export const TITAN_NAME_MIN = 2, TITAN_NAME_MAX = 16;
 /** Salas fixas do Titã (ids acima dos do mundo principal, que usam 1…). Cooperativas de sobrevivência: vida, fome, ar e morte valem. */
@@ -34,10 +34,10 @@ export type TitanAction =
   | { k: 'furnace'; x: number; y: number; z: number; op: 'in'; kind: 'input' | 'fuel'; slot: number }
   | { k: 'furnace'; x: number; y: number; z: number; op: 'out'; kind: 'input' | 'fuel' | 'output' }
   /** Golpe no Farejador `id` com o item da mão (ADR 0069). */
-  | { k: 'strike'; id: string }
+  | { k: 'strike'; id: string; c?: 1 }
   /** Fauna de fazenda do Orvalis (ADR 0138): golpe no animal `id` com o item da mão; ou alimentá-lo com a comida da mão (a sala escolhe pelo item selecionado). */
-  | { k: 'strikeFauna'; id: string }
-  | { k: 'strikeGrunho'; id: string }
+  | { k: 'strikeFauna'; id: string; c?: 1 }
+  | { k: 'strikeGrunho'; id: string; c?: 1 }
   | { k: 'feedFauna'; id: string }
   /** Botes do Orvalis (ADR 0138, entrega C): embarcar no bote `id` (ao alcance e vazio) e desembarcar. */
   | { k: 'mountBoat'; id: string }
@@ -96,7 +96,7 @@ export type TitanServerMessage =
   /** A boia de pesca de quem recebe: lançada (`b`, `bite` = o peixe fisgou), recolhida (`null`); `e` = o evento que causou a mensagem (ADR 0138, entrega C). */
   | { t: 'bobber'; b: { x: number; y: number; z: number; bite: 0 | 1 } | null; e?: 'bite' | 'lost' }
   /** Levou um golpe de Farejador: o aparelho tira a vida. */
-  | { t: 'hurt'; damage: number; kind: 'pequeno' | 'grande' | 'grunho' }
+  | { t: 'hurt'; damage: number; kind: 'pequeno' | 'grande' | 'grunho'; /** De onde veio o golpe (recuo do jogador, ADR 0188). */ fx?: number; fz?: number }
   /** Conteúdo novo de um baú (`x,y,z`) ou de todos os braseiros com estado. */
   | { t: 'chest'; key: string; data: unknown }
   | { t: 'furnaces'; data: Record<string, unknown> }
@@ -146,7 +146,7 @@ export function parseTitanAction(v: unknown): TitanAction | null {
   if (a.k === 'break') { const hit = parseHit(a.hit); return hit ? { k: 'break', hit } : null; }
   const cell = int(a.x) && int(a.y, 1000) && int(a.z);
   if (a.k === 'use') return cell ? { k: 'use', x: a.x as number, y: a.y as number, z: a.z as number } : null;
-  const o = a as { op?: unknown; slot?: unknown; i?: unknown; kind?: unknown; id?: unknown };
+  const o = a as { op?: unknown; slot?: unknown; i?: unknown; kind?: unknown; id?: unknown; c?: unknown };
   const xyz = { x: a.x as number, y: a.y as number, z: a.z as number };
   if (a.k === 'chest' && cell) {
     if (o.op === 'in' && int(o.slot, 35) && (o.slot as number) >= 0) return { k: 'chest', ...xyz, op: 'in', slot: o.slot as number };
@@ -159,10 +159,10 @@ export function parseTitanAction(v: unknown): TitanAction | null {
     if (o.op === 'out' && typeof o.kind === 'string' && kinds.includes(o.kind)) return { k: 'furnace', ...xyz, op: 'out', kind: o.kind as 'input' | 'fuel' | 'output' };
     return null;
   }
-  if (a.k === 'strike') return typeof o.id === 'string' && o.id.length > 0 && o.id.length <= 20 ? { k: 'strike', id: o.id } : null;
+  if (a.k === 'strike') return typeof o.id === 'string' && o.id.length > 0 && o.id.length <= 20 ? { k: 'strike', id: o.id, ...(o.c === 1 ? { c: 1 as const } : {}) } : null;
   if (a.k === 'dismountBoat') return { k: 'dismountBoat' };
   if (a.k === 'mountBoat') return typeof o.id === 'string' && o.id.length > 0 && o.id.length <= 20 ? { k: 'mountBoat', id: o.id } : null;
-  if (a.k === 'strikeFauna' || a.k === 'feedFauna' || a.k === 'strikeGrunho') return typeof o.id === 'string' && o.id.length > 0 && o.id.length <= 40 ? { k: a.k, id: o.id } : null;
+  if (a.k === 'strikeFauna' || a.k === 'feedFauna' || a.k === 'strikeGrunho') return typeof o.id === 'string' && o.id.length > 0 && o.id.length <= 40 ? { k: a.k, id: o.id, ...(a.k !== 'feedFauna' && o.c === 1 ? { c: 1 as const } : {}) } : null;
   if (a.k === 'die' || a.k === 'closeCraft') return { k: a.k };
   const inv = v as { from?: unknown; to?: unknown; recipe?: unknown; station?: Partial<CraftCell> };
   const slot = (i: unknown): i is number => int(i, BENCH_OUT - 1) && (i as number) >= 0 && i !== OUTPUT;

@@ -25,27 +25,49 @@ export function attackCooldownOf(item: number | undefined | null): number {
   }
 }
 export const FIST_COOLDOWN_S = 0.25;
+
+/**
+ * Golpe pela carga e crítico (ADR 0188, Wiki): a barra de ataque enche em `cooldown` s; o progresso `p` (com meio tique de folga) multiplica o dano por 0,2 + 0,8·p². Crítico = +50% quando o jogador
+ * está caindo (não corre, não está no chão, na água nem na escada) e `p` ≥ `CRIT_MIN_PROGRESS`.
+ */
+export const ATTACK_TICK_S = 0.05;
+export const CRIT_MIN_PROGRESS = 0.848;
+export const CRIT_MULT = 1.5;
+/** Pausa mínima entre dois golpes de verdade (o resto é carga: bater antes da barra encher só enfraquece o golpe). */
+export const MIN_STRIKE_GAP_S = 0.1;
+export const attackProgress = (sinceS: number, cooldownS: number): number => Math.min(1, Math.max(0, (sinceS + ATTACK_TICK_S / 2) / cooldownS));
+export const chargeFactor = (p: number): number => 0.2 + 0.8 * p * p;
+export interface StrikeOpts { /** Progresso da barra (0..1); ausente = cheio. */ progress?: number; /** Crítico declarado por quem bateu. */ crit?: boolean }
+export interface FallState { vy: number; onGround: boolean; inLiquid: boolean; onLadder?: boolean; sprint: boolean }
+export const isFallingStrike = (b: FallState): boolean => b.vy < 0 && !b.onGround && !b.inLiquid && !b.onLadder && !b.sprint;
+/** Dano final de um golpe: arma × carga × (crítico, só com a barra quase cheia). */
+export function strikeDamage(item: number | undefined | null, o: StrikeOpts = {}): { damage: number; crit: boolean } {
+  const p = o.progress ?? 1, crit = !!o.crit && p >= CRIT_MIN_PROGRESS;
+  return { damage: damageOf(item) * chargeFactor(p) * (crit ? CRIT_MULT : 1), crit };
+}
+
 /** Dano por golpe (pontos de vida do animal) por item na mão; sem arma = punho. */
 export const FIST_DAMAGE = 1;
 export const WEAPON_DAMAGE: Readonly<Record<number, number>> = { [Item.STONE_DAGGER]: 4, [Item.COPPER_DAGGER]: 6, [Item.STONE_PICK]: 2, [Item.COPPER_PICK]: 3,
   [Item.PICARETA_MADEIRA]: 2, [Item.PICARETA_PEDRA]: 3, [Item.MACHADO_MADEIRA]: 7, [Item.MACHADO_PEDRA]: 9, [Item.PA_MADEIRA]: 2.5, [Item.PA_PEDRA]: 3.5, [Item.ENXADA_MADEIRA]: 1, [Item.ENXADA_PEDRA]: 1, // Wiki (ADR 0170)
   [Item.ESPADA_MADEIRA]: 4, [Item.ESPADA_PEDRA]: 5, [Item.CLAVA_MADEIRA]: 5 }; // Orvalis (ADR 0112); espadas: dano da Java (ADR 0145, Fandom; a Wiki oficial não abriu na consulta)
 export const damageOf = (item: number | undefined | null): number => (item ? WEAPON_DAMAGE[item] ?? FIST_DAMAGE : FIST_DAMAGE);
+export { INVULN_S, invulnDamage, KNOCK_SPEED, KNOCK_UP, knockFrom } from './hit';
 /** O que cada tamanho solta ao ser abatido: porções de carne crua e placas de carapaça. */
 export const LOOT: Readonly<Record<Kind, { meat: number; plate: number }>> = { pequeno: { meat: 1, plate: 1 }, grande: { meat: 2, plate: 1 } };
 /** Segundos de jogo ativo até o animal abatido voltar à toca. */
 export const RESPAWN_S = 600;
 
-export interface AttackResult { ok: boolean; damage: number; dead: boolean; broken: boolean; toolName?: string; loot?: { meat: number; plate: number }; msg?: string }
+export interface AttackResult { ok: boolean; crit?: boolean; damage: number; dead: boolean; broken: boolean; toolName?: string; loot?: { meat: number; plate: number }; msg?: string }
 
 /** Golpe no animal `index` com o item da mão: desgasta a arma, tira vida e, se morreu, solta o espólio e agenda a volta. */
-export function attackCreature(s: TitanSession, index: number): AttackResult {
+export function attackCreature(s: TitanSession, index: number, o: StrikeOpts = {}): AttackResult {
   const f = s.creatures[index];
   if (!f) return { ok: false, damage: 0, dead: false, broken: false };
-  const damage = damageOf(s.inventory.get(s.selected)?.item);
+  const { damage: raw, crit } = strikeDamage(s.inventory.get(s.selected)?.item, o);
   const w = wearHeldTool(s, { type: 'attack' });
-  const r = hurtFarejador(f, damage);
-  if (!r.dead) return { ok: true, damage, dead: false, broken: w.broken, toolName: w.name, msg: w.broken ? `${w.name} quebrou` : undefined };
+  const r = hurtFarejador(f, raw, s.body.x, s.body.z), damage = r.dealt;
+  if (!r.dead) return { ok: true, crit, damage, dead: false, broken: w.broken, toolName: w.name, msg: w.broken ? `${w.name} quebrou` : undefined };
   const loot = LOOT[f.kind];
   s.creatures.splice(index, 1);
   s.respawn.set(f.id, RESPAWN_S);
@@ -54,7 +76,7 @@ export function attackCreature(s: TitanSession, index: number): AttackResult {
   while (s.drops.has(`${base}:${n}:0`) || s.drops.has(`${base}:${n}:1`)) n++; // dois abates no mesmo instante não perdem o espólio
   restDrop(s, `${base}:${n}:0`, Item.RAW_MEAT, f.body.x, f.body.y, f.body.z, loot.meat);
   restDrop(s, `${base}:${n}:1`, Item.PLATE, f.body.x, f.body.y, f.body.z, loot.plate);
-  return { ok: true, damage, dead: true, broken: w.broken, toolName: w.name, loot, msg: `${KINDS[f.kind].name} abatido: ${loot.meat} ${loot.meat > 1 ? 'porções' : 'porção'} de carne e ${loot.plate} placa${w.broken ? `; ${w.name} quebrou` : ''}` };
+  return { ok: true, crit, damage, dead: true, broken: w.broken, toolName: w.name, loot, msg: `${KINDS[f.kind].name} abatido: ${loot.meat} ${loot.meat > 1 ? 'porções' : 'porção'} de carne e ${loot.plate} placa${w.broken ? `; ${w.name} quebrou` : ''}` };
 }
 
 /** Passa `dt` s de jogo ativo para as voltas dos animais abatidos; devolve os que voltaram à toca (na lista da sessão). */
@@ -76,39 +98,39 @@ export function tickRespawn(s: TitanSession, dt: number): Farejador[] {
  * Golpe na fauna de fazenda (ADR 0124): mesma arma, dano e desgaste do golpe no Farejador; o animal ferido foge de onde veio o golpe. Abatido, solta o espólio da Wiki no chão e **não volta** (sem
  * geração contínua; a seed o traz de novo ao reabrir o mundo).
  */
-export function attackFauna(s: TitanSession, index: number): AttackResult {
+export function attackFauna(s: TitanSession, index: number, o: StrikeOpts = {}): AttackResult {
   const f = s.fauna[index];
   if (!f) return { ok: false, damage: 0, dead: false, broken: false };
-  const damage = damageOf(s.inventory.get(s.selected)?.item);
+  const { damage: raw, crit } = strikeDamage(s.inventory.get(s.selected)?.item, o);
   const w = wearHeldTool(s, { type: 'attack' });
-  const r = hurtFauna(f, damage, s.body.x, s.body.z);
+  const r = hurtFauna(f, raw, s.body.x, s.body.z), damage = r.dealt;
   const broke = w.broken ? `${w.name} quebrou` : undefined;
-  if (!r.dead) return { ok: true, damage, dead: false, broken: w.broken, toolName: w.name, msg: broke };
+  if (!r.dead) return { ok: true, crit, damage, dead: false, broken: w.broken, toolName: w.name, msg: broke };
   s.fauna.splice(index, 1); s.metaRev++; // o abate vai ao save (ADR 0126)
   const loot = faunaLoot(f.kind, s.seed, Math.floor(f.clock * 10) + index * 7919, f.baby), base = `m:${f.id}`;
   let n = 0;
   while (loot.some((_, i) => s.drops.has(`${base}:${n}:${i}`))) n++; // o animal volta ao reabrir: um espólio antigo ainda no chão não apaga o novo
   loot.forEach((l, i) => restDrop(s, `${base}:${n}:${i}`, l.item, f.body.x, f.body.y, f.body.z, l.count));
   const txt = loot.map((l) => `${l.count} ${ITEM_NAMES[l.item]}`).join(', ');
-  return { ok: true, damage, dead: true, broken: w.broken, toolName: w.name, msg: `${FAUNA_KINDS[f.kind].name}${f.baby ? ' (filhote)' : ''} abatido${txt ? `: ${txt}` : ''}${broke ? `; ${broke}` : ''}` };
+  return { ok: true, crit, damage, dead: true, broken: w.broken, toolName: w.name, msg: `${FAUNA_KINDS[f.kind].name}${f.baby ? ' (filhote)' : ''} abatido${txt ? `: ${txt}` : ''}${broke ? `; ${broke}` : ''}` };
 }
 
 /**
  * Golpe do jogador num Grunho (ADR 0147): dano pela arma da mão (`damageOf`), desgaste como em todo golpe, e o goblin passa a perseguir quem bateu. Abatido, solta a Clava de Madeira com 25% de chance (ADR 0148) e
  * volta ao acampamento em `GRUNHO.respawnS`. `by` = id de quem bateu (na sala, o jogador; no aparelho, `null`).
  */
-export function attackGrunho(s: TitanSession, index: number, by: string | null = null): AttackResult {
+export function attackGrunho(s: TitanSession, index: number, by: string | null = null, o: StrikeOpts = {}): AttackResult {
   const g = s.grunhos[index];
   if (!g || !grunhoAlive(g)) return { ok: false, damage: 0, dead: false, broken: false };
-  const damage = damageOf(s.inventory.get(s.selected)?.item);
+  const { damage: raw, crit } = strikeDamage(s.inventory.get(s.selected)?.item, o);
   const w = wearHeldTool(s, { type: 'attack' });
-  const r = hurtGrunho(g, damage, by);
+  const r = hurtGrunho(g, raw, by, s.body.x, s.body.z), damage = r.dealt;
   const broke = w.broken ? `${w.name} quebrou` : undefined;
-  if (!r.dead) return { ok: true, damage, dead: false, broken: w.broken, toolName: w.name, msg: broke };
+  if (!r.dead) return { ok: true, crit, damage, dead: false, broken: w.broken, toolName: w.name, msg: broke };
   const loot = grunhoDrops(g, s.seed), base = `m:${g.id}`;
   let n = 0;
   while (s.drops.has(`${base}:${n}`)) n++; // o goblin volta: um espólio antigo ainda no chão não apaga o novo
   loot.forEach((l, i) => restDrop(s, `${base}:${n}:${i}`, l.item, g.body.x, g.body.y, g.body.z, l.count));
   const txt = loot.map((l) => `${l.count} ${ITEM_NAMES[l.item]}`).join(', ');
-  return { ok: true, damage, dead: true, broken: w.broken, toolName: w.name, msg: `Grunho abatido${txt ? `: ${txt}` : ''}${broke ? `; ${broke}` : ''}` };
+  return { ok: true, crit, damage, dead: true, broken: w.broken, toolName: w.name, msg: `Grunho abatido${txt ? `: ${txt}` : ''}${broke ? `; ${broke}` : ''}` };
 }

@@ -1,5 +1,5 @@
 import { dismountBoat, mountBoat, breakOrCollect, chestAt, chestMoveIn, chestTakeOut, collectNearby, dieAndRespawn, eatFromSlot, furnaceMoveIn, furnaceTakeOut, placeFromSlot, useBed, useDoor, type ActionResult } from '../../titan/actions';
-import { ATTACK_REACH, attackCooldownOf, attackCreature, attackFauna, attackGrunho, tickRespawn } from '../../titan/combat';
+import { ATTACK_REACH, attackCooldownOf, attackProgress, MIN_STRIKE_GAP_S, attackCreature, attackFauna, attackGrunho, tickRespawn } from '../../titan/combat';
 import { type Fauna, newFauna, stepFauna, tickBreeding } from '../../titan/fauna';
 import { grunhoAlive, grunhoNearBed, stepGrunho, type Grunho } from '../../titan/grunho';
 import { feedHeld, stepFeed } from '../../titan/goapFeed';
@@ -206,11 +206,11 @@ export class TitanRoom {
           out.push(this.furnacesMsg());
           break;
         }
-        case 'strike': r = this.strike(p, a.id); break;
+        case 'strike': r = this.strike(p, a.id, a.c === 1); break;
         case 'mountBoat': r = this.occupied(p, a.id) ? { ok: false, msg: 'Bote ocupado' } : mountBoat(v, a.id); if (r.ok) p.lastBoatAt = this.clock; break;
         case 'dismountBoat': dismountBoat(v); r = { ok: true }; break;
-        case 'strikeFauna': r = this.strikeFauna(p, a.id); break;
-        case 'strikeGrunho': r = this.strikeGrunho(p, a.id); break;
+        case 'strikeFauna': r = this.strikeFauna(p, a.id, a.c === 1); break;
+        case 'strikeGrunho': r = this.strikeGrunho(p, a.id, a.c === 1); break;
         case 'feedFauna': r = this.feedFauna(p, a.id); break;
         case 'die': r = this.die(p, out); break;
         case 'moveItem': r = { ok: v.inventory.move(a.from, a.to), msg: undefined }; break;
@@ -256,14 +256,21 @@ export class TitanRoom {
     return { ok: true, msg: w.msg };
   }
 
+  /** Pausa mínima entre golpes (`MIN_STRIKE_GAP_S`) e a carga da barra pelo relógio da sala (ADR 0188); `null` = cedo demais. O crítico é declarado pelo aparelho (a sala não vê sprint nem queda) e só vale com a barra quase cheia. */
+  private strikeOpts(p: Player, crit: boolean): { progress: number; crit: boolean } | null {
+    const since = this.clock - p.struckAt;
+    if (since < MIN_STRIKE_GAP_S - 0.05) return null;
+    p.struckAt = this.clock;
+    return { progress: attackProgress(since, attackCooldownOf(p.view.inventory.get(p.view.selected)?.item)), crit };
+  }
+
   /** Golpe num Farejador pelo id: alcance, pausa entre golpes (0,6 s por jogador) e as regras de `titan/combat.ts`. */
-  private strike(p: Player, id: string): ActionResult {
+  private strike(p: Player, id: string, crit = false): ActionResult {
     const idx = this.world.creatures.findIndex((c) => c.id === id), f = this.world.creatures[idx], b = p.view.body;
     if (!f) return { ok: false };
     if (Math.hypot(f.body.x - b.x, f.body.y - (b.y + EYE_HEIGHT), f.body.z - b.z) > TITAN_STRIKE_REACH) return { ok: false, msg: 'Longe demais' };
-    if (this.clock - p.struckAt < attackCooldownOf(p.view.inventory.get(p.view.selected)?.item) - 0.05) return { ok: false };
-    p.struckAt = this.clock;
-    const r = attackCreature(p.view, idx);
+    const o = this.strikeOpts(p, crit); if (!o) return { ok: false };
+    const r = attackCreature(p.view, idx, o);
     this.sinceCreatures = TITAN_CREATURES_EVERY; // o próximo tick manda a lista nova
     return { ok: r.ok, ...(r.msg ? { msg: r.msg } : {}) };
   }
@@ -288,13 +295,12 @@ export class TitanRoom {
 
   /** Animal de fazenda pelo id, ao alcance de `p` (o olho até o centro do corpo). */
   /** Golpe num Grunho (ADR 0147): alcance, pausa entre golpes e `attackGrunho` (a Clava de Madeira, se sair, cai no chão da sala; o goblin passa a perseguir quem bateu). */
-  private strikeGrunho(p: Player, id: string): ActionResult {
+  private strikeGrunho(p: Player, id: string, crit = false): ActionResult {
     const idx = this.world.grunhos.findIndex((e) => e.id === id), g = this.world.grunhos[idx], b = p.view.body;
     if (!g || !grunhoAlive(g)) return { ok: false };
     if (Math.hypot(g.body.x - b.x, g.body.y + 0.7 - (b.y + EYE_HEIGHT), g.body.z - b.z) > TITAN_STRIKE_REACH) return { ok: false, msg: 'Longe demais' };
-    if (this.clock - p.struckAt < attackCooldownOf(p.view.inventory.get(p.view.selected)?.item) - 0.05) return { ok: false };
-    p.struckAt = this.clock;
-    const r = attackGrunho(p.view, idx, String(p.id));
+    const o = this.strikeOpts(p, crit); if (!o) return { ok: false };
+    const r = attackGrunho(p.view, idx, String(p.id), o);
     this.sinceGrunhos = TITAN_GRUNHO_EVERY; // o próximo tick manda a lista nova
     return { ok: r.ok, ...(r.msg ? { msg: r.msg } : {}) };
   }
@@ -316,13 +322,12 @@ export class TitanRoom {
   }
 
   /** Golpe num animal de fazenda (ADR 0138): alcance, pausa entre golpes e `attackFauna` (o espólio cai no chão da sala). */
-  private strikeFauna(p: Player, id: string): ActionResult {
+  private strikeFauna(p: Player, id: string, crit = false): ActionResult {
     if (!this.world.fauna.some((e) => e.id === id)) return { ok: false };
     const hit = this.faunaNear(p, id);
     if (!hit) return { ok: false, msg: 'Longe demais' };
-    if (this.clock - p.struckAt < attackCooldownOf(p.view.inventory.get(p.view.selected)?.item) - 0.05) return { ok: false };
-    p.struckAt = this.clock;
-    const r = attackFauna(p.view, hit.idx);
+    const o = this.strikeOpts(p, crit); if (!o) return { ok: false };
+    const r = attackFauna(p.view, hit.idx, o);
     this.sinceFauna = TITAN_FAUNA_EVERY; // o próximo tick manda a lista nova
     return { ok: r.ok, ...(r.msg ? { msg: r.msg } : {}) };
   }
@@ -398,7 +403,7 @@ export class TitanRoom {
         for (const p of list) { const d = Math.hypot(f.body.x - p.view.body.x, f.body.z - p.view.body.z); if (d < nd) { nd = d; near = p; } }
         if (!near || (f.phase === 'wander' && nd > TITAN_SIM_RADIUS)) continue;
         const ev = stepFarejador(f, w.volume, { x: near.view.body.x, y: near.view.body.y, z: near.view.body.z }, dt);
-        if (ev.hit) out.push({ to: near.id, msg: { t: 'hurt', damage: ev.damage, kind: f.kind } });
+        if (ev.hit) out.push({ to: near.id, msg: { t: 'hurt', damage: ev.damage, kind: f.kind, fx: f.body.x, fz: f.body.z } });
       }
     }
     for (const p of list) { // pesca (ADR 0133, 0138): a espera e a fisgada correm no servidor; só o dono recebe a boia
@@ -423,7 +428,7 @@ export class TitanRoom {
         if (g.phase === 'wander' && !targets.some((t) => Math.hypot(g.body.x - t.x, g.body.z - t.z) <= TITAN_GRUNHO_SIM_RADIUS)) continue;
         const ev = stepGrunho(g, w.volume, dt, targets);
         this.grunhoMoving.set(g.id, ev.moving);
-        for (const h of ev.hits) out.push({ to: Number(h.target), msg: { t: 'hurt', damage: h.damage, kind: 'grunho' } });
+        for (const h of ev.hits) out.push({ to: Number(h.target), msg: { t: 'hurt', damage: h.damage, kind: 'grunho', fx: g.body.x, fz: g.body.z } });
       }
     }
     if (list.length && w.npcs.length) { // NPCs (ADR 0152): simulam perto de algum jogador; não sofrem dano nem são alvo do Grunho

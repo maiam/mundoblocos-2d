@@ -24,7 +24,9 @@ const TERMINAL = 20;
 export const CLIMB_UP = 2.35, CLIMB_SLIDE = 3, LADDER_WALK = 0.6;
 const EPS = 1e-4;
 
-export interface Body { x: number; y: number; z: number; vx: number; vy: number; vz: number; onGround: boolean; inLiquid: boolean; /** Está numa escada (ADR 0088): sem gravidade e sem dano de queda. */ onLadder?: boolean; /** Pulo para sair da água (ADR 0099): direção do degrau (`dx`, `dz`), topo dele (`ledge`) e tempo restante do empurrão (`t`). */ hop?: { dx: number; dz: number; ledge: number; t: number }; /** Suavização visual da câmera depois de subir um degrau (ADR 0103): deslocamento em y (≤ 0) que decai até 0; só o render o lê, a física não. */ stepSmooth?: number }
+export interface Body { /** Recuo de golpe (ADR 0188): velocidade horizontal extra em m/s que decai por `KNOCK_DECAY` por segundo; ausente = sem recuo. */ kx?: number; kz?: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; onGround: boolean; inLiquid: boolean; /** Está numa escada (ADR 0088): sem gravidade e sem dano de queda. */ onLadder?: boolean; /** Pulo para sair da água (ADR 0099): direção do degrau (`dx`, `dz`), topo dele (`ledge`) e tempo restante do empurrão (`t`). */ hop?: { dx: number; dz: number; ledge: number; t: number }; /** Suavização visual da câmera depois de subir um degrau (ADR 0103): deslocamento em y (≤ 0) que decai até 0; só o render o lê, a física não. */ stepSmooth?: number }
+/** Atrito do recuo: fração da velocidade que sobra a cada segundo (≈ 0,5 s até quase parar). */
+export const KNOCK_DECAY = 0.002;
 export const newBody = (x: number, y: number, z: number): Body => ({ x, y, z, vx: 0, vy: 0, vz: 0, onGround: false, inLiquid: false });
 
 /** A caixa em (x, y, z) toca algum sólido? */
@@ -168,6 +170,11 @@ function stepOnce(v: TitanVolume, b: Body, input: MoveInput, dt: number): void {
   const speed = WALK_SPEED * (b.inLiquid ? SWIM_FACTOR : ladder ? LADDER_WALK : input.sprint ? SPRINT_FACTOR : 1);
   b.vx = input.dirX * speed;
   b.vz = input.dirZ * speed;
+  if (b.kx || b.kz) { // recuo de golpe (ADR 0188): soma à caminhada e decai
+    b.vx += b.kx ?? 0; b.vz += b.kz ?? 0;
+    const k = Math.pow(KNOCK_DECAY, dt); b.kx = (b.kx ?? 0) * k; b.kz = (b.kz ?? 0) * k;
+    if (Math.hypot(b.kx, b.kz) < 0.05) { b.kx = 0; b.kz = 0; }
+  }
   if (b.hop) { // empurrão para o degrau enquanto dura o pulo de saída (se o jogador não está empurrando já)
     b.hop.t -= dt;
     if (b.hop.t <= 0 || (b.onGround && !b.inLiquid)) b.hop = undefined;

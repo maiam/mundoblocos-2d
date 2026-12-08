@@ -13,6 +13,9 @@ async function open() {
 }
 const slotOf = (s: { inventory: { get(i: number): { item: number } | null } }, item: number): number => Array.from({ length: 9 }, (_, i) => i).find((i) => s.inventory.get(i)?.item === item)!;
 
+/** Golpe depois de a janela de invulnerabilidade (ADR 0188) passar: o teste mede dano de vários golpes seguidos. */
+const hitC = (s: Parameters<typeof attackCreature>[0], idx: number): ReturnType<typeof attackCreature> => { if (s.creatures[idx]) s.creatures[idx].hurt = 99; return attackCreature(s, idx); };
+
 describe('combate com os Farejadores (ADR 0069)', () => {
   it('dano por arma: adaga de cobre 6, de rocha 4, picareta 2/3, punho 1; vida 10 e 30', () => {
     expect(damageOf(Item.COPPER_DAGGER)).toBe(6); expect(damageOf(Item.STONE_DAGGER)).toBe(4); expect(damageOf(Item.STONE_PICK)).toBe(2); expect(damageOf(Item.COPPER_PICK)).toBe(3);
@@ -36,7 +39,7 @@ describe('combate com os Farejadores (ADR 0069)', () => {
     const f = s.creatures[0], hp0 = f.hp;
     const far = { x: f.home.x, y: f.body.y, z: f.home.z + 14 }; // além dos 11 m do grande
     for (let t = 0; t < 2; t += 0.05) stepFarejador(f, s.volume, far, 0.05); expect(f.phase).not.toBe('charge');
-    expect(hurtFarejador(f, 4)).toEqual({ dead: false }); expect(f.hp).toBe(hp0 - 4); expect(f.aggro).toBe(8);
+    expect(hurtFarejador(f, 4)).toMatchObject({ dead: false, dealt: 4 }); expect(f.hp).toBe(hp0 - 4); expect(f.aggro).toBe(8);
     stepFarejador(f, s.volume, far, 0.05); expect(f.phase).toBe('charge');
     expect(hurtFarejador(f, 999).dead).toBe(true); expect(f.hp).toBe(0);
   });
@@ -44,8 +47,8 @@ describe('combate com os Farejadores (ADR 0069)', () => {
     const { st, s } = await open();
     s.inventory.add(Item.STONE_DAGGER); s.selected = slotOf(s, Item.STONE_DAGGER);
     const idx = s.creatures.findIndex((c) => c.kind === 'pequeno');
-    expect(attackCreature(s, idx).dead).toBe(false); expect(attackCreature(s, idx).dead).toBe(false);
-    const r = attackCreature(s, idx);
+    expect(hitC(s, idx).dead).toBe(false); expect(hitC(s, idx).dead).toBe(false);
+    const r = hitC(s, idx);
     expect(r.dead).toBe(true); expect(r.loot).toEqual(LOOT.pequeno); expect(r.msg).toBe('Farejador pequeno abatido: 1 porção de carne e 1 placa');
     expect(s.inventory.get(s.selected)!.wear).toBe(3); // −1 por golpe (uso correto)
     expect(s.creatures.map((c) => c.kind)).toEqual(['grande']); expect(s.respawn.get('pequeno')).toBe(RESPAWN_S);
@@ -62,16 +65,16 @@ describe('combate com os Farejadores (ADR 0069)', () => {
     const { s } = await open();
     s.inventory.add(Item.COPPER_PICK); s.selected = slotOf(s, Item.COPPER_PICK);
     const idx = s.creatures.findIndex((c) => c.kind === 'grande');
-    attackCreature(s, idx); expect(s.inventory.get(s.selected)!.wear).toBe(2); expect(s.creatures[idx].hp).toBe(27);
+    hitC(s, idx); expect(s.inventory.get(s.selected)!.wear).toBe(2); expect(s.creatures[idx].hp).toBe(27);
     s.inventory.consume(s.selected); s.selected = 8; // mão vazia: punho
-    attackCreature(s, idx); expect(s.creatures[idx].hp).toBe(26);
+    hitC(s, idx); expect(s.creatures[idx].hp).toBe(26);
     s.inventory.add(Item.STONE_DAGGER); s.selected = slotOf(s, Item.STONE_DAGGER); s.inventory.damage(s.selected, 130); // falta 1 ponto
-    const r = attackCreature(s, idx);
+    const r = hitC(s, idx);
     expect(r.broken).toBe(true); expect(r.msg).toBe('Adaga de Rocha quebrou'); expect(s.inventory.get(s.selected)).toBeNull(); expect(s.creatures[idx].hp).toBe(22); // o golpe ainda vale
     s.creatures[idx].hp = 3;
-    const k = attackCreature(s, idx); // punho (3 → 2)... mão vazia
+    const k = hitC(s, idx); // punho (3 → 2)... mão vazia
     expect(k.dead).toBe(false);
-    s.creatures[idx].hp = 1; expect(attackCreature(s, idx).dead).toBe(true);
+    s.creatures[idx].hp = 1; expect(hitC(s, idx).dead).toBe(true);
     const meat = [...s.drops.values()].find((d) => d.item === Item.RAW_MEAT)!; expect(meat.count).toBe(2);
   });
   it('comida: carne crua 2, assada 8 (saturação 12,8); o braseiro assa 1 crua em 10 s com brasa', () => {
@@ -83,7 +86,7 @@ describe('combate com os Farejadores (ADR 0069)', () => {
   it('dois abates no mesmo instante não perdem o espólio (ids distintos)', async () => {
     const { s } = await open();
     const [a, b] = s.creatures; a.kind = b.kind = 'pequeno'; a.clock = b.clock = 5; a.hp = b.hp = 1;
-    attackCreature(s, 0); attackCreature(s, 0);
+    hitC(s, 0); hitC(s, 0);
     expect([...s.drops.values()].filter((d) => d.item === Item.RAW_MEAT)).toHaveLength(2);
   });
   it('mira: o pequeno colado no grande (nascem na mesma célula) é acertado quando se mira nele; a ajuda de mira pega o animal rente aos pés, na frente, e só ele', async () => {

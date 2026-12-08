@@ -27,7 +27,7 @@ export interface TitanClientEvents {
   /** Lista de jogadores remotos mudou. */
   onPlayers?: () => void;
   /** Um Farejador acertou este jogador (o aparelho tira a vida). */
-  onHurt?: (damage: number, kind: 'pequeno' | 'grande' | 'grunho') => void;
+  onHurt?: (damage: number, kind: 'pequeno' | 'grande' | 'grunho', fromX?: number, fromZ?: number) => void;
   /** Renasceu depois de morrer (posição e vida já trocadas na sessão). */
   onRespawn?: () => void;
   /** Baús ou braseiros mudaram (outro jogador mexeu, ou o braseiro andou). */
@@ -112,9 +112,9 @@ export class TitanClient {
   /** `?goap=1`: o que cada NPC por perto está fazendo pelo GOAP (ADR 0160, Fase 5); sem entrada = rota de trabalho. */
   readonly npcGoal = new Map<string, string>();
   /** Golpe no animal de fazenda `id` com o item da mão; ou alimentá-lo com a comida da mão (ADR 0138). */
-  strikeFauna(id: string): Promise<ApplyResult> { return this.act({ k: 'strikeFauna', id }); }
+  strikeFauna(id: string, crit = false): Promise<ApplyResult> { return this.act({ k: 'strikeFauna', id, ...(crit ? { c: 1 as const } : {}) }); }
   /** Golpe num Grunho (ADR 0147): o servidor confere alcance e pausa, aplica o dano e solta a Clava, se sair. */
-  strikeGrunho(id: string): Promise<ApplyResult> { return this.act({ k: 'strikeGrunho', id }); }
+  strikeGrunho(id: string, crit = false): Promise<ApplyResult> { return this.act({ k: 'strikeGrunho', id, ...(crit ? { c: 1 as const } : {}) }); }
   feedFauna(id: string): Promise<ApplyResult> { return this.act({ k: 'feedFauna', id }); }
   /** Embarca no bote `id` e desembarca (a sala confere o alcance e se o bote está vazio; ADR 0138, entrega C). */
   mountBoat(id: string): Promise<ApplyResult> { return this.act({ k: 'mountBoat', id }); }
@@ -125,7 +125,7 @@ export class TitanClient {
     if (b) this.transport.send(JSON.stringify({ t: 'boat', b: { x: +b.x.toFixed(3), z: +b.z.toFixed(3), r: +b.yaw.toFixed(4) } }));
   }
   /** Golpe no Farejador `id`. */
-  strike(id: string): Promise<ApplyResult> { return this.act({ k: 'strike', id }); }
+  strike(id: string, crit = false): Promise<ApplyResult> { return this.act({ k: 'strike', id, ...(crit ? { c: 1 as const } : {}) }); }
   /** Morreu: manda a vida zerada e pede o renascer (a sala solta as pilhas). */
   die(): Promise<ApplyResult> { this.sendState(); return this.act({ k: 'die' }); }
 
@@ -275,7 +275,7 @@ export class TitanClient {
       case 'npcs': this.mirrorNpcs(m.list); return;
       case 'boats': this.mirrorBoats(m.list); return;
       case 'bobber': if (this.session) { this.session.fishing = m.b ? { x: m.b.x, y: m.b.y, z: m.b.z, phase: m.b.bite ? 'bite' : 'wait', t: 0 } : null; this.events.onBobber?.(m.e); } return;
-      case 'hurt': this.events.onHurt?.(m.damage, m.kind); return;
+      case 'hurt': this.events.onHurt?.(m.damage, m.kind, m.fx, m.fz); return;
       case 'chest': if (this.session) { { const [cx, cy, cz] = m.key.split(',').map(Number); this.session.chests.set(m.key, chestFromData(m.data, chestSlotsOf(this.session.volume.get(cx, cy, cz)))); } this.events.onContainers?.(); } return;
       case 'furnaces': {
         if (!this.session) return;

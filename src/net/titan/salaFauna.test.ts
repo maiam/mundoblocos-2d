@@ -53,7 +53,8 @@ describe('fauna na sala do Orvalis (ADR 0138)', () => {
     expect(ap.ok).toBe(true); expect(f.hp).toBeLessThan(hp0); expect(f.phase).toBe('panic');
     expect(applied(r.handle(id, { t: 'act', seq: 2, a: { k: 'strikeFauna', id: f.id } })).ok).toBe(false); // dentro da pausa de 0,6 s
     let killed = false;
-    for (let i = 0; i < 20 && !killed; i++) { r.tick(0.7); const out = r.handle(id, { t: 'act', seq: 3 + i, a: { k: 'strikeFauna', id: f.id } }); killed = !r.world.fauna.includes(f); void out; }
+    const home = { x: f.body.x, z: f.body.z };
+    for (let i = 0; i < 20 && !killed; i++) { r.tick(0.7); f.body.x = home.x; f.body.z = home.z; f.body.kx = f.body.kz = 0; /* o animal recua e foge (ADR 0188): o teste o devolve ao alcance */ r.handle(id, { t: 'act', seq: 3 + i, a: { k: 'strikeFauna', id: f.id } }); killed = !r.world.fauna.includes(f); }
     expect(killed).toBe(true); expect(r.world.drops.size).toBeGreaterThan(0); // o abate soltou o espólio na sala
     expect(applied(r.handle(id, { t: 'act', seq: 99, a: { k: 'strikeFauna', id: f.id } })).ok).toBe(false); // já não existe
   });
