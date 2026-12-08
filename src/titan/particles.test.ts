@@ -4,7 +4,7 @@ import { mulberry32 } from '../world/random';
 
 const lit = { sky: 1, glow: 0 };
 describe('partículas de quebra (ADR 0177)', () => {
-  it('a rajada tem 4 × 4 × 4 pedaços dentro do bloco, com recortes dentro da textura', () => {
+  it('a rajada tem 3 × 3 × 3 pedaços dentro do bloco, com recortes dentro da textura', () => {
     const l = burstBreak(mulberry32(1), { x: 10, y: 5, z: -3 }, 7, lit);
     expect(l).toHaveLength(BREAK_GRID ** 3);
     for (const p of l) {

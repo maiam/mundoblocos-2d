@@ -14,5 +14,8 @@ Rachaduras (10 estágios, `setCrack`) e sons de golpe/quebra já existiam; o blo
 - `titanGame.ts`: `complete` dispara `emitBreak` (solo e na sala, depois do `applied`); `effect` dispara `emitMine` junto do golpe sonoro.
 - Só no cliente: **sem mudança de protocolo, save ou servidor**.
 
+## Ajuste (v0.272.0, 08/12/2026)
+A pedido do dono ("ficou bom, mas tem muito"): `BREAK_GRID` 4 → 3 (**27 pedaços** em vez de 64) e `MINE_COUNT` 3 → 2. Demais números inalterados; seguem "a confirmar" no aparelho.
+
 ## Limites
 Quem vê só as quebras do próprio jogador: a quebra de **outro jogador** na sala não gera partículas (a mensagem de edição não diz o bloco antigo ao aparelho); fica em `NEXT_STEPS`. Sem partículas de líquido nem plantas aquáticas.
