@@ -28,6 +28,8 @@
 | 0021 | Bichos da sala: o servidor roda as mesmas `Entities` (jogadores como avatares); o aparelho na sala só espelha (`CreatureMirror`); golpe/comida/mordida decididos pela sala; moradores locais | [0021](adr/0021-bichos-da-sala.md) |
 | 0022 | Escala visual: geometria e contratos de arte preservados, sem unidade nova; **cena de escala** `?escala=1` (só dev) compara sprites no renderizador real; catálogo, validação e normalização de alturas ficam para depois | [0022](adr/0022-escala-visual-e-cena-de-escala.md) |
 | Mercado (v0.93.57): as 3 lojas da cidade são um só cômodo "Mercado" com 3 entradas/saídas; mercador fixo **Bento** (`role: 'merchant'`, toque abre a loja); só consumíveis (`FOOD`) em **Moedas de Cobre** (`world/shop.ts`, preços provisórios); janela com a arte do dono do produto | domains/town, domains/npc |
+| 0048 | **Investida do Grunho (08/12/2026, ADR 0193):** 3º ataque = salto de ~2,4 m com aviso de 0,3 s e dano 4; sem mudança de protocolo. |
+| 0047 | **Polimento do combate (08/12/2026, ADR 0192):** grude de mira de 3°, clarão de dano, flecha recolhível; sem mudança de protocolo. |
 | 0046 | **Escudo regenerável e troca instantânea (08/12/2026, ADR 0191):** 10 pontos, 2/s após 5 s sem dano; troca ~0,1 s; sem mudança de protocolo. |
 | 0045 | **Arco e flechas (08/12/2026, ADR 0190):** projétil com gravidade na sala, carga pelo tempo entre disparos, cabeça +50 %; protocolo 15. |
 | 0044 | **Combate rápido (08/12/2026, ADR 0189):** pausas curtas, combo, esquiva, Grunho mais rápido e retorno de acerto; afasta-se da Wiki por decisão do dono; protocolo 14. |
@@ -58,7 +60,6 @@
 | 0042 | **Aceita** — Titã: gesto primário (toque curto < 200 ms coloca, segurar quebra, arrastar gira), tempos por material, 10 estágios de rachadura em sobreposição reutilizável | [0042](adr/0042-titan-gesto-e-rachaduras.md) |
 | 0049 | **Aceita** — Titã: grade 3 × 3 interativa da Mesa de Trabalho (quantidades exatas, retirada atômica, devolução ao fechar) e painéis de basalto com acabamento cobre fosco | domains/titan, [ADR 0049](adr/0049-titan-bancada-3x3-e-paineis-de-basalto.md) |
 | 0048 | **Aceita** — Titã: céu em shader com bruma direcional, noite mais escura e fria, estrelas discretas e Saturno raro (janela curta em ~12% dos dias) | domains/titan, [ADR 0048](adr/0048-titan-ceu-bruma-direcional-estrelas-e-saturno.md) |
-| 0048 | **Investida do Grunho (08/12/2026, ADR 0193):** 3º ataque = salto de ~2,4 m com aviso de 0,3 s e dano 4; sem mudança de protocolo. |
 | 0047 | **Aceita** — Titã: hotbar de 9 + bolsa 3 × 9, livro de receitas numa tela só (categorias, grade, detalhe Tenho/Preciso) e migração do inventário por seção (save v5) | domains/titan, [ADR 0047](adr/0047-titan-bolsa-hotbar-9-e-livro-de-receitas.md) |
 | 0046 | **Aceita** — Titã: Laje de Rocha (bloco de meia altura): receita 3 rochas → 6 lajes na mesa, física com degrau de 0,5, mira por caixa, laterais de 16 × 8 px | domains/titan, [ADR 0046](adr/0046-titan-laje-de-rocha-meia-altura.md) |
 | 0058 | **Aceita** — Titã: Marco de Margem e Painel de Junco (modelos 3D low-poly, receitas na Mesa, giro/eixo no id do bloco, painel sólido de 0,944 m que deixa a luz passar) | [adr/0058](adr/0058-titan-marco-de-margem-e-painel-de-junco.md) |

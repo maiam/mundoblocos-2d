@@ -43,10 +43,12 @@ function partGeometry(p: GrunhoPart, atlas: readonly [number, number]): THREE.Bu
   return g;
 }
 export interface GrunhoItem { x: number; y: number; z: number; yaw: number; pose: GrunhoPose }
-interface Rig { group: THREE.Group; joints: Map<string, THREE.Group> }
+interface Rig { group: THREE.Group; joints: Map<string, THREE.Group>; meshes: THREE.Mesh[]; flashed: boolean }
 
 export class GrunhoView {
   private readonly mat: THREE.MeshBasicMaterial;
+  /** Cópia avermelhada para o clarão de dano (ADR 0192). */
+  private readonly flashMat: THREE.MeshBasicMaterial;
   private readonly geos = new Map<string, THREE.BufferGeometry>();
   private readonly rests = new Map<string, [number, number, number]>();
   private readonly pool: Rig[] = [];
@@ -58,23 +60,24 @@ export class GrunhoView {
     tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.flipY = true; tex.needsUpdate = true;
     this.mat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, alphaTest: 0.5, fog: true });
     patch(this.mat);
+    this.flashMat = this.mat.clone(); patch(this.flashMat); this.flashMat.color.setRGB(1, 0.35, 0.35);
     for (const p of models.mobs[key].parts) { this.geos.set(p.id, partGeometry(p, models.textureSize)); this.rests.set(p.id, p.restEulerRad); if (p.sprite?.hand) this.hands.set(p.id, p.sprite.item); }
   }
 
   private make(): Rig {
-    const group = new THREE.Group(), joints = new Map<string, THREE.Group>();
+    const group = new THREE.Group(), joints = new Map<string, THREE.Group>(), meshes: THREE.Mesh[] = [];
     for (const p of this.models.mobs[this.key].parts) {
       const j = new THREE.Group();
       j.position.set(p.pivotPx[0] * PX, p.pivotPx[1] * PX, p.pivotPx[2] * PX);
       j.rotation.set(...p.restEulerRad);
       const mesh = new THREE.Mesh(this.geos.get(p.id)!, this.mat);
       mesh.frustumCulled = false;
-      j.add(mesh);
+      j.add(mesh); meshes.push(mesh);
       (p.parent ? joints.get(p.parent)! : group).add(j);
       joints.set(p.id, j);
     }
     this.scene.add(group);
-    return { group, joints };
+    return { group, joints, meshes, flashed: false };
   }
 
   /** Desenha a lista (pés, giro e pose de cada goblin); o que sobra no pool some. */
@@ -89,6 +92,8 @@ export class GrunhoView {
       set('perna_e', it.pose.legs[0], 0, 0); set('perna_d', it.pose.legs[1], 0, 0);
       set('braco_e', it.pose.armL, 0, 0); set('braco_d', it.pose.armR, 0, 0);
       set('cabeca', it.pose.headPitch, it.pose.headYaw, 0);
+      const fl = (it.pose.flash ?? 0) > 0;
+      if (fl !== rig.flashed) { rig.flashed = fl; for (const m of rig.meshes) m.material = fl ? this.flashMat : this.mat; }
       for (const [id, item] of this.hands) { const j = rig.joints.get(id); if (j) j.visible = it.pose.held === item; } // só o objeto da ação do momento
     });
     for (let i = list.length; i < this.pool.length; i++) this.pool[i].group.visible = false;

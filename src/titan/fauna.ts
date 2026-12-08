@@ -240,7 +240,7 @@ export function faunaLoot(kind: FaunaKind, seed: number, roll: number, baby = fa
 }
 
 /** Pose das partes (rad): pernas em diagonais, cabeça que abaixa e sobe, asas da galinha batendo na fuga e recuo curto ao levar um golpe. Pura do estado. */
-export interface FaunaPose { legs: [number, number, number, number]; headPitch: number; headYaw: number; wing: number; bob: number }
+export interface FaunaPose { legs: [number, number, number, number]; headPitch: number; headYaw: number; wing: number; bob: number; /** Clarão de dano 0..1 (ADR 0192): o modelo fica avermelhado enquanto > 0. */ flash?: number }
 export function faunaPose(f: Fauna, moving: boolean): FaunaPose {
   const c = f.clock, flinch = f.hurt < 0.3 ? 1 - f.hurt / 0.3 : 0, panic = f.phase === 'panic';
   const w = c * (panic ? 13 : 7), amp = moving ? (panic ? 0.9 : 0.55) : 0;
@@ -251,6 +251,7 @@ export function faunaPose(f: Fauna, moving: boolean): FaunaPose {
     headYaw: Math.sin(c * 0.9 + f.seed) * (moving ? 0.1 : 0.25),
     wing: panic && f.kind === 'galinha' ? 0.9 + Math.sin(c * 30) * 0.5 : 0,
     bob: moving ? Math.abs(Math.sin(w)) * 0.02 : 0,
+    flash: flinch,
   };
 }
 
