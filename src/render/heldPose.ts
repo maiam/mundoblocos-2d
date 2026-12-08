@@ -50,7 +50,7 @@ export function handPose(p: number, bob: { x: number; y: number } = { x: 0, y: 0
 }
 
 /** Troca de item (ADR 0087): o item antigo afunda (`EQUIP_DEPTH` m em `EQUIP_DOWN_S`), a troca acontece lá embaixo e o novo sobe (`EQUIP_UP_S`). Puro. */
-export const EQUIP_DOWN_S = 0.12, EQUIP_UP_S = 0.15, EQUIP_DEPTH = 0.6;
+export const EQUIP_DOWN_S = 0.04, EQUIP_UP_S = 0.06, EQUIP_DEPTH = 0.4; // troca quase instantânea (ADR 0191; era 0,12 + 0,15 s)
 export class EquipAnim {
   /** Segundos desde o começo da troca (−1 = parada). */
   t = -1;

@@ -16,7 +16,7 @@ import { BABY_SCALE, FAUNA_KINDS, faunaAim, faunaPose, isBreedFood, maxHp, stepF
 import { feedFaunaFromSlot } from './faunaFeed';
 import { dashActive, newDash, startDash } from './dash';
 import { bowProgress } from './arrow';
-import { addExhaustion, canSprint, EXHAUSTION, fallDamage, HUNGER_ENABLED, hurt as hurtVitals, isDead, updatePlayerVitals } from './vitals';
+import { addExhaustion, canSprint, EXHAUSTION, fallDamage, HUNGER_ENABLED, hurt as hurtVitals, isDead, SHIELD_MAX, updatePlayerVitals } from './vitals';
 import { blockedReason, CRAFT_MESSAGES, craft, GROUP_NAMES, previewCells, RECIPES, stationMet, type Group, type Recipe, type Station } from './recipes';
 import { breakTotalMs, DRAG_TOLERANCE_PX, toolAdvantage } from './breaking';
 import { gameAudio, HIT_INTERVAL_MS } from './gameAudio';
@@ -203,10 +203,11 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   const hungerBar = el('div', 'titan-bar', hud);
   const hungerMarks = marksOf(hungerBar);
   hungerBar.hidden = !HUNGER_ENABLED; // sem comida no jogo a fome fica oculta (vitals.ts)
+  const shieldBar = el('div', 'titan-shield', ui), shieldFill = el('i', '', shieldBar); // escudo regenerável (ADR 0191)
   const airBar = el('div', 'titan-airbar', ui);
   const airMarks = marksOf(airBar);
   airBar.hidden = true;
-  const hudKey = { health: -1, hunger: -1, air: -1 };
+  const hudKey = { health: -1, hunger: -1, air: -1, shield: -1 };
   /** Pinta uma fileira: `row` do atlas (0 ar, 1 vida, 2 fome); a marca i vale `points − 2i`: ≥ 2 cheia, 1 parcial, ≤ 0 vazia. */
   const paintMarks = (marks: HTMLElement[], row: number, points: number): void => marks.forEach((m, i) => { const p = points - i * 2, col = p >= 2 ? 0 : p === 1 ? 1 : 2; m.style.backgroundPosition = `calc(${-col} * var(--hudm)) calc(${-row} * var(--hudm))`; });
   function paintVitals(submerged: boolean): void {
@@ -214,10 +215,11 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     if (h !== hudKey.health) { hudKey.health = h; paintMarks(healthMarks, 1, h); }
     if (f !== hudKey.hunger) { hudKey.hunger = f; paintMarks(hungerMarks, 2, f); }
     if (a !== hudKey.air) { hudKey.air = a; paintMarks(airMarks, 0, a); }
+    const sh = Math.round((vitals.shield / SHIELD_MAX) * 100); if (sh !== hudKey.shield) { hudKey.shield = sh; shieldFill.style.width = `${sh}%`; shieldBar.classList.toggle('full', sh >= 100); }
     airBar.hidden = !(submerged || vitals.air < vitals.maxAir - 0.01);
   }
   paintVitals(false);
-  const onHurt = (): void => { hurt.classList.remove('on'); void hurt.offsetWidth; hurt.classList.add('on'); gameAudio.playHurt(); playerDirty = true; };
+  const onHurt = (shielded = false): void => { hurt.classList.toggle('shield', shielded); hurt.classList.remove('on'); void hurt.offsetWidth; hurt.classList.add('on'); gameAudio.playHurt(); playerDirty = true; };
   let airTop = session.body.y, wasAir = false; // queda: o ponto mais alto desde que saiu do chão (a água amortece)
   const label = el('div', 'titan-label', ui);
   const hotbar = el('div', 'titan-hotbar', ui);
@@ -1031,7 +1033,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     const dealt = invulnDamage((now - hurtAtMs) / 1000, lastHurtDmg, d);
     if (dealt <= 0) return false;
     hurtAtMs = now; lastHurtDmg = d;
-    hurtVitals(vitals, dealt); onHurt(); view.shake(0.03);
+    const absorbed = hurtVitals(vitals, dealt); onHurt(absorbed >= dealt); view.shake(absorbed >= dealt ? 0.015 : 0.03); // escudo que segura tudo: flash azul e tremor menor (ADR 0191)
     if (fromX !== undefined && fromZ !== undefined) { const rel = Math.atan2(-(fromX - session.body.x), -(fromZ - session.body.z)) - session.yaw; hurtDir.style.transform = `rotate(${-rel}rad)`; hurtDir.classList.remove('on'); void hurtDir.offsetWidth; hurtDir.classList.add('on'); }
     if (fromX !== undefined && fromZ !== undefined) { const k = knockFrom(fromX, fromZ, session.body.x, session.body.z); session.body.kx = k.kx; session.body.kz = k.kz; if (session.body.onGround) { session.body.vy = Math.max(session.body.vy, 3.2); session.body.onGround = false; } }
     return true;

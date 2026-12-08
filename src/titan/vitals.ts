@@ -23,15 +23,19 @@ export const REGEN_NO_FOOD_S = 1.5;
 export const AIR_RECOVERY_PER_S = MAX_AIR / 2;
 /** Queda: dano = ⌈altura − 3⌉ pontos (quedas de até 3 blocos não machucam). */
 export const SAFE_FALL = 3;
+/** Escudo regenerável (ADR 0191, adaptação do Orvalis; a Wiki não tem): absorve o dano antes da vida, volta `SHIELD_REGEN_PER_S` por segundo depois de `SHIELD_DELAY_S` sem dano. */
+export const SHIELD_MAX = 10, SHIELD_DELAY_S = 5, SHIELD_REGEN_PER_S = 2;
 
 export interface PlayerVitals {
   health: number; maxHealth: number;
   hunger: number; maxHunger: number; saturation: number; exhaustion: number;
   air: number; maxAir: number;
   regenTimer: number; starveTimer: number; drownTimer: number;
+  /** Escudo (só de execução, fora do save e da rede) e segundos desde o último dano levado. */
+  shield: number; shieldTimer: number;
 }
 
-export const newVitals = (): PlayerVitals => ({ health: MAX_HEALTH, maxHealth: MAX_HEALTH, hunger: MAX_HUNGER, maxHunger: MAX_HUNGER, saturation: 5, exhaustion: 0, air: MAX_AIR, maxAir: MAX_AIR, regenTimer: 0, starveTimer: 0, drownTimer: 0 });
+export const newVitals = (): PlayerVitals => ({ health: MAX_HEALTH, maxHealth: MAX_HEALTH, hunger: MAX_HUNGER, maxHunger: MAX_HUNGER, saturation: 5, exhaustion: 0, air: MAX_AIR, maxAir: MAX_AIR, regenTimer: 0, starveTimer: 0, drownTimer: 0, shield: SHIELD_MAX, shieldTimer: 0 });
 
 export const isDead = (v: PlayerVitals): boolean => v.health <= 0;
 /** Dano em pontos de vida (nunca abaixo de 0). */
@@ -39,7 +43,13 @@ export function damage(v: PlayerVitals, points: number): void { if (points > 0) 
 /** Pode correr? Com a fome ligada, só com mais de `SPRINT_MIN_HUNGER` de fome (ADR 0130). */
 export const canSprint = (v: PlayerVitals, hungerEnabled: boolean = HUNGER_ENABLED): boolean => !hungerEnabled || v.hunger > SPRINT_MIN_HUNGER;
 /** Dano levado de um golpe ou de uma queda: tira vida e soma a exaustão de levar dano (a inanição e o afogamento usam `damage`, sem ela). */
-export function hurt(v: PlayerVitals, points: number, hungerEnabled: boolean = HUNGER_ENABLED): void { if (points > 0) { damage(v, points); addExhaustion(v, EXHAUSTION.damageTaken, hungerEnabled); } }
+export function hurt(v: PlayerVitals, points: number, hungerEnabled: boolean = HUNGER_ENABLED): number {
+  if (!(points > 0)) return 0;
+  const absorbed = Math.min(v.shield, points);
+  v.shield -= absorbed; v.shieldTimer = 0; // levar dano, mesmo todo absorvido, adia a regeneração do escudo
+  damage(v, points - absorbed); addExhaustion(v, EXHAUSTION.damageTaken, hungerEnabled);
+  return absorbed;
+}
 /** Dano de uma queda de `height` blocos: ⌈altura − 3⌉ (0 se ≤ 3). */
 export const fallDamage = (height: number): number => (height > SAFE_FALL ? Math.ceil(height - SAFE_FALL - 1e-9) : 0);
 /** Cansaço da ação: soma exaustão (só com a fome ligada). */
@@ -57,6 +67,8 @@ export function revive(v: PlayerVitals): void { Object.assign(v, newVitals()); }
 /** Um passo da simulação. `isHeadUnderwater` = olhos dentro do líquido. */
 export function updatePlayerVitals(v: PlayerVitals, dt: number, isHeadUnderwater: boolean, hungerEnabled: boolean = HUNGER_ENABLED): void {
   if (dt <= 0) return;
+  v.shieldTimer += dt; // escudo (ADR 0191): depois de `SHIELD_DELAY_S` sem dano, volta aos poucos
+  if (v.shieldTimer >= SHIELD_DELAY_S && v.shield < SHIELD_MAX) v.shield = Math.min(SHIELD_MAX, v.shield + SHIELD_REGEN_PER_S * dt);
   // 1. ar: 15 s de fôlego; sem ar, 2 pontos (1 coração) por segundo; fora d'água enche em 2 s
   if (isHeadUnderwater) {
     v.air = Math.max(0, v.air - dt);

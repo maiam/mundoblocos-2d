@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.286.0 — Escudo regenerável e troca instantânea (08/12/2026)
+- **ADR 0191.** Escudo de 10 pontos que absorve o dano antes da vida e regenera 2/s após 5 s sem dano (`titan/vitals.ts`), barra azul e flash azul na interface; troca de item em ~0,1 s. Sem mudança de protocolo (segue 15).
+
 ## Orvalis v0.285.0 — Arco e flechas (08/12/2026)
 - **ADR 0190.** Arco de Madeira (188) e Flecha (189): carga pelo tempo desde o último disparo, projétil com gravidade (`titan/arrow.ts`), tiro na cabeça +50 %, flecha some ao bater; sala simula as flechas (**protocolo 15**: ação `shoot`, mensagens `arrows` e `hitmark`); barra de carga, som e marcador de acerto; atlas de itens 4 × 48. Pacote da sala a regenerar (`build:net` + `sync-net`).
 
