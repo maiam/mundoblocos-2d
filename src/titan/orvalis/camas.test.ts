@@ -83,11 +83,11 @@ describe('camas do Orvalis (ADR 0153)', () => {
     s.time = tickFrac(13000); g.body.y = Y + 1; g.phase = 'dead'; expect(useBed(s, f.x, Y + 1, f.z).msg).toContain('dormiu');
   });
 
-  it('o modelo da cama: 1 × 2 células, altura da cama, UVs no tile da cor (coluna) e nas linhas de topo e frente; a malha registra a instância', async () => {
-    for (const color of [0, 1]) {
-      const m = camaOrvalisModel(color), xs = m.pos.filter((_, i) => i % 3 === 0), ys = m.pos.filter((_, i) => i % 3 === 1), zs = m.pos.filter((_, i) => i % 3 === 2);
+  it('o modelo da cama: 1 × 2 células, altura da cama, UVs na célula da cor (coluna) e da madeira (linha) do atlas; a malha registra a instância', async () => {
+    for (const [color, wood] of [[0, 0], [1, 0], [0, 1], [1, 2]]) {
+      const m = camaOrvalisModel(color, wood), xs = m.pos.filter((_, i) => i % 3 === 0), ys = m.pos.filter((_, i) => i % 3 === 1), zs = m.pos.filter((_, i) => i % 3 === 2);
       expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(1); expect(Math.max(...zs) - Math.min(...zs)).toBeCloseTo(2); expect(Math.max(...ys)).toBeCloseTo(BED_HEIGHT);
-      for (let i = 0; i < m.uv.length; i += 2) { expect(m.uv[i]).toBeGreaterThanOrEqual(color * 0.5); expect(m.uv[i]).toBeLessThanOrEqual(color * 0.5 + 0.5); expect(m.uv[i + 1]).toBeGreaterThanOrEqual(0); expect(m.uv[i + 1]).toBeLessThanOrEqual(1); }
+      for (let i = 0; i < m.uv.length; i += 2) { expect(m.uv[i]).toBeGreaterThanOrEqual(color * 0.5); expect(m.uv[i]).toBeLessThanOrEqual(color * 0.5 + 0.5); expect(m.uv[i + 1]).toBeGreaterThanOrEqual(wood / 3); expect(m.uv[i + 1]).toBeLessThanOrEqual((wood + 1) / 3); }
     }
     const s = await open(), f = floor(s); hold(s, Item.CAMA_PALHA); s.yaw = 0; placeFromSlot(s, f.hit, s.selected);
     meshSection(s.volume, Math.floor(f.x / 16), Math.floor((Y + 1 + 64) / 16), Math.floor(f.z / 16));
