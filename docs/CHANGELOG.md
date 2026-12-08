@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.287.0 — Polimento do combate (08/12/2026)
+- **ADR 0192.** Grude de mira (cone de 3° nos golpes em mob, 1ª pessoa), clarão vermelho no animal e no Grunho feridos, flecha que crava em bloco vira item recolhível. Sem mudança de protocolo (segue 15).
+
 ## Orvalis v0.286.0 — Escudo regenerável e troca instantânea (08/12/2026)
 - **ADR 0191.** Escudo de 10 pontos que absorve o dano antes da vida e regenera 2/s após 5 s sem dano (`titan/vitals.ts`), barra azul e flash azul na interface; troca de item em ~0,1 s. Sem mudança de protocolo (segue 15).
 

@@ -18,7 +18,7 @@ export interface FazendaPart {
 export interface FazendaModels { textureSize: [number, number]; boxGeometryFaceOrder: string[]; mobs: Record<string, { parts: FazendaPart[] }> }
 export interface FazendaItem { kind: FaunaKind; x: number; y: number; z: number; yaw: number; pose: FaunaPose; /** Filhote: metade do tamanho (padrão 1). */ scale?: number }
 
-interface Rig { group: THREE.Group; joints: Map<string, THREE.Group> }
+interface Rig { group: THREE.Group; joints: Map<string, THREE.Group>; meshes: THREE.Mesh[]; flashed: boolean }
 const PX = 1 / 16;
 
 /** Geometria de uma parte: `BoxGeometry` com os retângulos UV do pacote (x, y, largura, altura em px, do canto superior esquerdo) e os atributos `color`/`glow` que o shader do dia lê. */
@@ -38,6 +38,8 @@ export function partGeometry(p: FazendaPart, order: readonly string[], size: rea
 
 export class FazendaView {
   private readonly mats = {} as Record<FaunaKind, THREE.MeshBasicMaterial>;
+  /** Cópia avermelhada de cada material, para o clarão de dano (ADR 0192). */
+  private readonly flashMats = {} as Record<FaunaKind, THREE.MeshBasicMaterial>;
   private readonly geos: Record<string, THREE.BufferGeometry> = {};
   private readonly rests = {} as Record<FaunaKind, Map<string, [number, number, number]>>;
   private readonly pool: Record<FaunaKind, Rig[]> = { porco: [], vaca: [], ovelha: [], galinha: [] };
@@ -49,13 +51,14 @@ export class FazendaView {
       const m = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, alphaTest: 0.5, fog: true });
       patch(m);
       this.mats[kind] = m;
+      const fm = m.clone(); patch(fm); fm.color.setRGB(1, 0.35, 0.35); this.flashMats[kind] = fm;
       this.rests[kind] = new Map(models.mobs[kind].parts.map((p) => [p.id, p.restEulerRad]));
       for (const p of models.mobs[kind].parts) this.geos[`${kind}/${p.id}`] = partGeometry(p, models.boxGeometryFaceOrder, models.textureSize);
     }
   }
 
   private make(kind: FaunaKind): Rig {
-    const group = new THREE.Group(), joints = new Map<string, THREE.Group>();
+    const group = new THREE.Group(), joints = new Map<string, THREE.Group>(), meshes: THREE.Mesh[] = [];
     for (const p of this.models.mobs[kind].parts) {
       const j = new THREE.Group();
       j.position.set(p.pivotPx[0] * PX, p.pivotPx[1] * PX, p.pivotPx[2] * PX);
@@ -63,12 +66,12 @@ export class FazendaView {
       const mesh = new THREE.Mesh(this.geos[`${kind}/${p.id}`], this.mats[kind]);
       mesh.position.set(p.meshOffsetPx[0] * PX, p.meshOffsetPx[1] * PX, p.meshOffsetPx[2] * PX);
       mesh.frustumCulled = false;
-      j.add(mesh);
+      j.add(mesh); meshes.push(mesh);
       (p.parent ? joints.get(p.parent)! : group).add(j);
       joints.set(p.id, j);
     }
     this.scene.add(group);
-    return { group, joints };
+    return { group, joints, meshes, flashed: false };
   }
 
   /** Desenha a lista (pés, giro e pose de cada animal); o que sobra no pool some. */
@@ -82,6 +85,8 @@ export class FazendaView {
       rig.group.rotation.y = it.yaw;
       rig.group.scale.setScalar(it.scale ?? 1);
       this.pose(it.kind, rig, it.pose);
+      const fl = (it.pose.flash ?? 0) > 0;
+      if (fl !== rig.flashed) { rig.flashed = fl; for (const m of rig.meshes) m.material = fl ? this.flashMats[it.kind] : this.mats[it.kind]; }
     }
     for (const kind of Object.keys(this.pool) as FaunaKind[]) for (let i = used[kind]; i < this.pool[kind].length; i++) this.pool[kind][i].group.visible = false;
   }
