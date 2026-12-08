@@ -3,7 +3,8 @@
 Regras  : 4 tábuas de 4 px de altura empilhadas; cada tábua = 1 linha de brilho (tom claro), 2 linhas de corpo e 1 linha de junta (tom mais escuro). As tábuas
           1 e 3 usam o corpo escuro, as 0 e 2 o corpo médio (variação sutil entre faixas). Uma emenda vertical de 1 px por tábua (colunas 5, 12, 3 e 10, escalonadas)
           e 2 traços de veio de 3 px por tábua (tom 1 degrau acima ou abaixo do corpo, posições fixas por seed). Sem ruído por pixel. Repetível.
-Saídas  : `--out DIR` (padrão: assets-src/orvalis-voxel/krita-pixelart-16px/) com orvalis_tabua_{carvalho,cerejeira,betula}_v2_16x16.png.
+Saídas  : `--out DIR` (padrão: assets-src/orvalis-voxel/krita-pixelart-16px/) com orvalis_tabua_{carvalho,cerejeira,betula}_v2_16x16.png e, derivados da mesma tábua para a laje
+          casar com o bloco, orvalis_laje_<madeira>_topo_v2_16x16.png (= a tábua) e orvalis_laje_<madeira>_face_v2_16x8.png (as 8 linhas de baixo da tábua).
 Depois  : registrar no manifesto `tiles.json` do pacote e rodar make-titan-atlas32.py, make-orvalis-voxel-arte.py, make-orvalis-madeira-familia.py e make-titan-arte32.py.
 """
 import argparse
@@ -44,7 +45,11 @@ def make(name: str) -> Image.Image:
 def main() -> None:
     ap = argparse.ArgumentParser(); ap.add_argument('--out', default='assets-src/orvalis-voxel/krita-pixelart-16px/')
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
-    for name in PALETTES: make(name).save(f'{a.out}orvalis_tabua_{name}_v2_16x16.png')
+    for name in PALETTES:
+        im = make(name)
+        im.save(f'{a.out}orvalis_tabua_{name}_v2_16x16.png')
+        im.save(f'{a.out}orvalis_laje_{name}_topo_v2_16x16.png')
+        im.crop((0, 8, 16, 16)).save(f'{a.out}orvalis_laje_{name}_face_v2_16x8.png')
 
 
 if __name__ == '__main__':

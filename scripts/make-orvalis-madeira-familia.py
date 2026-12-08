@@ -32,8 +32,29 @@ def src16(wood: str, name: str) -> Image.Image:
     return im
 
 
+V2 = 'assets-src/orvalis-voxel/krita-pixelart-16px/orvalis_tabua_%s_v2_16x16.png'
+
+
+def plank_v2(wood: str) -> Image.Image | None:
+    """A tábua v2 (ADR 0179, `make-orvalis-tabuas.py`) a `T` px, ou `None` se ainda não existe: a laje e o degrau passam a casar com o bloco de tábuas."""
+    if not os.path.exists(V2 % wood): return None
+    return Image.open(V2 % wood).convert('RGBA').resize((T, T), Image.NEAREST)
+
+
+def from_plank(wood: str, name: str) -> Image.Image | None:
+    p = plank_v2(wood)
+    if p is None: return None
+    if name == 'laje_topo': return p
+    out = Image.new('RGBA', (T, T), (0, 0, 0, 0))
+    if name == 'laje_face': out.paste(p.crop((0, T // 2, T, T)), (0, T // 2))  # só a metade de baixo tem arte (a lateral da laje)
+    elif name == 'degrau_perfil': out.paste(p, (0, 0)); out.paste(Image.new('RGBA', (T // 2, T // 2), (0, 0, 0, 0)), (0, 0))  # o L do perfil: o quadrante de cima à esquerda é vazio
+    return out
+
+
 def src(wood: str, name: str) -> Image.Image:
-    """A arte de `T` px: a do pacote Assets32px quando existe; senão a de 16 px dobrada por vizinho mais próximo."""
+    """A arte de `T` px: a derivada da tábua v2 quando existe; senão a do pacote Assets32px; senão a de 16 px dobrada por vizinho mais próximo."""
+    v2 = from_plank(wood, name)
+    if v2 is not None: return v2
     f = A32 % (wood, name)
     if os.path.exists(f):
         im = Image.open(f).convert('RGBA')
@@ -90,7 +111,7 @@ def main() -> None:
     fence = Image.new('RGBA', (3 * T, T), (0, 0, 0, 0))
     for wi, w in enumerate(WOODS):
         f32 = f'assets-src/orvalis-voxel/assets32/orvalis_tabua_{w}_32x32.png'
-        t = Image.open(f32 if os.path.exists(f32) else f'{TEX}tabua-{w}.png').convert('RGBA')  # a tábua de 32 px do pacote, ou a de 16 px dobrada
+        t = plank_v2(w) or Image.open(f32 if os.path.exists(f32) else f'{TEX}tabua-{w}.png').convert('RGBA')  # a tábua de 32 px do pacote, ou a de 16 px dobrada
         fence.paste(t if t.width == T else t.resize((T, T), Image.NEAREST if t.width < T else Image.BOX), (wi * T, 0))
     fence.save(OUT_FENCE, lossless=True, quality=100, method=6)
     json.dump({w: model(i) for i, w in enumerate(WOODS)}, open(OUT_MODEL, 'w'), separators=(',', ':'))
