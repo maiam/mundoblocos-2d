@@ -147,6 +147,8 @@ Os 94 PNGs estão em `assets-src/orvalis-voxel/catalogo/` (mapa em `catalogo/LEI
 
 **Auto-step (ADR 0103):** calibrar `STEP_HEIGHT` e a suavização da câmera em aparelho real.
 
+**Colisão de caixas finas (ADR 0224, v0.320.0):** feito; aceite no aparelho (portas, portões, cercas). **Arte das portas e alçapões:** decisão do dono pendente (refazer no estilo 16 px?).
+
 **Porta de Junco (v0.162.0, ADR 0102):** calibrar a receita (provisória); usar a folha de 8 vistas da etapa 2 (frente/verso × 0°, 30°, 60°, 90°) se o dono enviar, em vez do giro em 3D; textura de verso própria; luz atravessando a porta aberta (hoje bloqueia); porta de ferro e acionamento; estado `open` por clique em qualquer metade da dupla já funciona, mas não há som espacial.
 
 **Água (v0.160.0, ADR 0099):** pulo de saída e enchente prontos; faltam som de sair da água, rota de saída garantida na geração do lago e aceite no toque.

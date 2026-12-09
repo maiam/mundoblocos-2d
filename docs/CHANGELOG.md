@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.320.0 — Portas sem bloqueio (09/12/2026)
+- **ADR 0224.** Correção: o corpo encosta na face real de caixas finas (porta, portão, cerca, alçapão) por bisseção, em vez da grade das células; some o recuo/quicar ao bater na folha. Sem mudança de save nem de protocolo.
+
 ## Orvalis v0.319.0 — Céu escuro na tempestade (09/12/2026)
 - **ADR 0223.** Na tempestade o céu e as nuvens escurecem (`STORM_DIM`, `STORM_CLOUD`); a luz não muda. Só visual; sem mudança de pacote do servidor.
 

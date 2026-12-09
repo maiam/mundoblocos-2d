@@ -236,8 +236,13 @@ function moveAxis(v: TitanVolume, b: Body, axis: 'x' | 'y' | 'z', d: number): bo
     if (up > 0) { b.x = nx; b.z = nz; b.y += up; b.stepSmooth = (b.stepSmooth ?? 0) - up; return false; }
   }
   // encosta na face do bloco que barrou
-  if (axis === 'x') { b.x = d > 0 ? Math.floor(nx + BODY_HALF - EPS) - BODY_HALF - EPS : Math.floor(nx - BODY_HALF + EPS) + 1 + BODY_HALF + EPS; b.vx = 0; }
-  else if (axis === 'z') { b.z = d > 0 ? Math.floor(nz + BODY_HALF - EPS) - BODY_HALF - EPS : Math.floor(nz - BODY_HALF + EPS) + 1 + BODY_HALF + EPS; b.vz = 0; }
+  if (axis !== 'y') {
+    // Caixa fina (folha de porta, painel de portão, poste de cerca): a face não está na grade das células, então o encosto vem de uma bisseção entre a posição livre e a barrada (ADR 0224)
+    if (collides(v, b.x, b.y, b.z)) { b.x = nx; b.z = nz; return false; } // já preso numa folha que se abriu em cima do corpo: sai andando, sem teleporte
+    let lo = 0, hi = d;
+    for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; if (collides(v, axis === 'x' ? b.x + mid : b.x, b.y, axis === 'z' ? b.z + mid : b.z)) hi = mid; else lo = mid; }
+    if (axis === 'x') { b.x += lo; b.vx = 0; } else { b.z += lo; b.vz = 0; }
+  }
   else if (d > 0) { b.y = ceilingY(v, b.x, b.z, ny, b.y) - BODY_HEIGHT - EPS; b.vy = 0; }
   else { b.y = landingY(v, b.x, b.z, ny, b.y); b.vy = 0; b.onGround = true; }
   return true;
