@@ -32,6 +32,7 @@
 | 0060 | **Balde de Madeira (09/12/2026, ADR 0205):** itens 190/191, 32 usos, mesma mecânica do balde do Titã. |
 | 0061 | **Passarinho e Morcego (09/12/2026, ADR 0206):** fauna ambiente que voa, morcego só revida; protocolo 16. |
 | 0065 | **A vila reage à obra; moradores usam bolsa e receitas (09/12/2026, ADR 0210).** |
+| 0068 | **Falas dos moradores e encontro de quatro, Costa v112 (09/12/2026, ADR 0213).** |
 | 0067 | **A vila adota obras de arquivos antigos (09/12/2026, ADR 0212).** |
 | 0066 | **Tarefas dos NPCs pelas trilhas; Casa 3 no grafo, Costa v111 (09/12/2026, ADR 0211).** |
 | 0064 | **Grutas: solo v7 e Costa v110 (09/12/2026, ADR 0209).** |
@@ -91,6 +92,7 @@
 | 0065 | **Aceita** — Titã: Braseiro de Rocha (apagado/aceso, 8 preparações por Brasa de Âmbar, estação `brazier`), Lingote de Cobre, Picareta de Cobre e adagas; `stationMet` como regra única |
 | 0066 | **Aceita** — Titã: abrigos no gerador v8 (2 vãos entre pilares de rocha com Placa de Carapaça no chão, fora do território do Farejador) e Revestimento de Carapaça (bloco 27, 1 placa + 1 rocha → 2) |
 | 0067 | **Aceita** — Orvalis: a vila adota obras de arquivos antigos | [adr/0212](adr/0212-vila-adota-obras-antigas.md) |
+| 0068 | **Aceita** — Orvalis: falas dos moradores, encontro de quatro, aviso firme | [adr/0213](adr/0213-falas-dos-moradores.md) |
 | 0067 | **Aceita** — Titã: durabilidade das ferramentas (contador `wear` no espaço, 131 rocha e 190 cobre, picareta −1/−2 e adaga −2/−1, barra verde→vermelho, quebra com estilhaço, vai no save e na pilha da morte) |
 | 0101 | **Aceita** — Titã: Degrau e Cadeira de Junco (sólidos de várias caixas: `blockBoxes`, colisão e mira por caixa, modelos instanciados de caixas com a trama repetida) |
 | 0102 | **Aceita** — Titã: Porta de Junco (bloco de duas células com o estado no id — giro, aberta, dobradiça, metade; ids 58–89; dobradiça automática e porta dupla; abrir por toque/F/Usar com giro de 90° em torno da dobradiça; colisão por caixa que muda com o estado; item plano extrudado; atlas de itens 4 × 11). | [0102](adr/0102-titan-porta-de-junco.md) |

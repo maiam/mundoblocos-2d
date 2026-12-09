@@ -99,8 +99,8 @@ export function meetReport(n: Npc, c: SpeechCtx, other: string): string | null {
 }
 
 /** A fala da conversa do meio-dia (`meetChatter`): nas rodadas ímpares o falante relata as contagens do GOAP ao outro; nas pares, a fala escrita. */
-export function npcChatLine(s: TitanSession, chat: { slot: number; speaker: Npc; line: string }): string {
-  if (Math.floor(chat.slot / 2) % 2 === 0) return chat.line;
+export function npcChatLine(s: TitanSession, chat: { slot: number; round: number; speaker: Npc; line: string }): string {
+  if (chat.round % 2 === 0) return chat.line;
   const other = s.npcs.find((x) => x.id !== chat.speaker.id && (x.phase === 'meet' || (x.phase === 'talk' && x.prevPhase === 'meet')));
   const c = senseSpeech(s, chat.speaker), r = c && other ? meetReport(chat.speaker, c, other.def.name.split(" ")[0]) : null;
   return r ?? chat.line;

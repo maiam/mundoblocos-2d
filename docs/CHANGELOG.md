@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.309.0 — Falas dos moradores (09/12/2026)
+- **ADR 0213.** Encontro do meio-dia de quatro (**Costa v112**), `chatter` do Tomé e do Gaspar, falas de ação (desfazer, fabricar, ronda da noite) e aviso firme a partir do 3º. Protocolo 17; servidor com pacote novo.
+
 ## Orvalis v0.308.0 — A vila adota obras antigas (09/12/2026)
 - **ADR 0212.** Arquivo da sala sem `villa` (antes da v0.305.0): blocos postos sobre ar dentro da vila entram na lista do Tomé (`editedOverAir`, `VillageWatch.adopt`); o snapshot grava `villa` sempre. Servidor com pacote novo; protocolo 17.
 

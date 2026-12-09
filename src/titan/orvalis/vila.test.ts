@@ -3,8 +3,8 @@ import { TITAN_PROTOCOL_VERSION, type TitanServerMessage } from '../../net/titan
 import { TitanRoom } from '../../net/titan/room';
 import { Inventory } from '../inventory';
 import { Item } from '../items';
-import { NPCS, newNpc } from '../npc';
-import { bestToolSlot, craftToolFor, inVillage, tableNear, VILLA, VillageWatch, warnLine } from '../villa';
+import { meetChatter, NPCS, newNpc } from '../npc';
+import { bestToolSlot, craftToolFor, deedLine, inVillage, tableNear, VILLA, VillageWatch, warnLine } from '../villa';
 import { T } from '../voxel';
 import { CostaGenerator, orvalisGeneratorFor } from './generator';
 
@@ -30,6 +30,25 @@ describe('a vila (puro)', () => {
     expect(craftToolFor(bag, T.STONE, false)).toBeNull(); // sem bancada, a receita recusa como ao jogador
     expect(craftToolFor(bag, T.STONE, true)).toBe(Item.PICARETA_PEDRA); expect(bestToolSlot(bag, T.STONE)).not.toBeNull();
     expect(craftToolFor(bag, T.STONE, true)).toBeNull(); // sem material
+  });
+});
+
+describe('falas dos moradores (ADR 0213)', () => {
+  it('o 3º aviso ao mesmo jogador é o firme; falas de ação só para Tomé e Gaspar', () => {
+    const w = new VillageWatch({ x0: 0, z0: 0, x1: 10, z1: 10 });
+    expect(w.canWarn(1, 0)).toBe(true); expect(w.firm(1)).toBe(false);
+    expect(w.canWarn(1, 100)).toBe(true); expect(w.firm(1)).toBe(false);
+    expect(w.canWarn(1, 200)).toBe(true); expect(w.firm(1)).toBe(true); expect(w.firm(2)).toBe(false);
+    for (const id of Object.keys(NPCS)) expect(warnLine(id, 1, true)).not.toBe(warnLine(id, 1, false));
+    expect(deedLine('tome', 'undo', 1)).toBeTruthy(); expect(deedLine('gaspar', 'night', 2)).toBeTruthy(); expect(deedLine('bento', 'undo', 1)).toBeNull();
+  });
+  it('no encontro de quatro, cada um fala na sua vez com a própria fala', () => {
+    const list = Object.values(NPCS).map((d) => newNpc({ id: d.id, def: d.id, x: 0, y: 70, z: 0, route: [] }, 1));
+    for (const n of list) { n.phase = 'meet'; n.clock = 0; }
+    const who: string[] = [];
+    for (let k = 0; k < 4; k++) { for (const n of list) n.clock = k * 7 + 0.1; const c = meetChatter(list)!; who.push(c.speaker.def.id); expect(c.speaker.def.chatter).toContain(c.line); }
+    expect(new Set(who).size).toBe(4);
+    expect(new CostaGenerator(128064).npcs!.every((sp) => sp.meet)).toBe(true); // v112: os quatro têm ponto de encontro
   });
 });
 
