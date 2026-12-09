@@ -117,4 +117,15 @@ describe('moradores da Costa na vila', () => {
     expect((r2 as unknown as { villa: VillageWatch }).villa.placed.size).toBe(1);
     expect(tableNear(vol, 0, 0, 0)).toBeNull();
   }, 60000);
+
+  it('o Gaspar sem espada vai à bancada e a refaz pelas receitas do jogador, gastando o material', () => {
+    const { r, id } = stage(), g = r.world.npcs.find((n) => n.def.id === 'gaspar')!; run(r, 20, id);
+    const slot = [...Array(36).keys()].find((i) => g.bag.get(i)?.item === Item.ESPADA_PEDRA)!; g.bag.consume(slot);
+    const stone = () => [...Array(36).keys()].reduce((a, i) => a + (g.bag.get(i)?.item === Item.STONE ? g.bag.get(i)!.count : 0), 0), s0 = stone();
+    const has = () => [...Array(36).keys()].some((i) => g.bag.get(i)?.item === Item.ESPADA_PEDRA);
+    expect(has()).toBe(false);
+    for (let t = 0; t < 150 && !has(); t += 0.1) r.tick(0.1);
+    expect(has()).toBe(true); expect(stone()).toBe(s0 - 2);
+    expect(id).toBeGreaterThan(0);
+  }, 60000);
 });

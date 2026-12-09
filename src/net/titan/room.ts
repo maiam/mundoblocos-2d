@@ -6,7 +6,7 @@ import { grunhoAlive, grunhoNearBed, stepGrunho, type Grunho } from '../../titan
 import { feedHeld, stepFeed } from '../../titan/goapFeed';
 import { farmHeld, stepFarm } from '../../titan/goapFarm';
 import { endErrand, npcBagsFromData, npcBagsToData, npcInside, stepNpc, type Npc } from '../../titan/npc';
-import { bestToolSlot, clampToVillage, craftToolFor, tableNear, VILLA, VillageWatch, warnLine } from '../../titan/villa';
+import { bestToolSlot, clampToVillage, craftItem, craftToolFor, tableNear, VILLA, VillageWatch, warnLine } from '../../titan/villa';
 import { breakTotalMs, blockToolOf, toolAdvantage } from '../../titan/breaking';
 
 import { isBrazier, isCraftingTable, isFurnace, isDoor, isDoorOpen } from '../../titan/voxel';
@@ -291,7 +291,7 @@ export class TitanRoom {
           endErrand(n);
         }
       } else if (e.kind === 'craft') {
-        if (e.arrived && e.t >= 1) { const c = e.cell ? vol.get(e.cell.x, e.cell.y, e.cell.z) : 0; craftToolFor(n.bag, c, !!tableNear(vol, n.body.x, n.body.y, n.body.z)); this.dirty = true; this.npcCool.set(n.id, 0.5); endErrand(n); }
+        if (e.arrived && e.t >= 1) { const at = !!tableNear(vol, n.body.x, n.body.y, n.body.z); if (e.want) craftItem(n.bag, e.want, at); else craftToolFor(n.bag, e.cell ? vol.get(e.cell.x, e.cell.y, e.cell.z) : 0, at); this.dirty = true; this.npcCool.set(n.id, 0.5); endErrand(n); }
         else if (e.waited >= VILLA.breakGiveUpS) { endErrand(n); }
       } else if (e.cell) {
         const { x, y, z } = e.cell, block = vol.get(x, y, z);
@@ -306,6 +306,14 @@ export class TitanRoom {
         }
       }
       return;
+    }
+    if (n.def.work === 'guard' && n.mode !== 'sleep' && n.phase !== 'sleep' && n.phase !== 'talk' && (this.npcCool.get(n.id) ?? 0) <= 0 && npcInside(n, vil.box)) { // o Gaspar repõe a espada se a bolsa ficou sem (mesmas receitas do jogador; precisa da bancada)
+      const has = (it: number): boolean => [...Array(36).keys()].some((i) => n.bag.get(i)?.item === it);
+      if (!has(Item.ESPADA_PEDRA) && !has(Item.ESPADA_MADEIRA)) {
+        this.npcCool.set(n.id, 30);
+        if (tableNear(vol, n.body.x, n.body.y, n.body.z)) { if (craftItem(n.bag, Item.ESPADA_PEDRA, true) || craftItem(n.bag, Item.ESPADA_MADEIRA, true)) this.dirty = true; }
+        else { const t = this.findTable(); if (t) { n.errand = { kind: 'craft', x: t.x + 0.5, z: t.z + 0.5, reach: VILLA.stationReachM - 0.5, t: 0, waited: 0, arrived: false, want: Item.ESPADA_PEDRA }; return; } }
+      }
     }
     if (n.def.work !== 'inspect' || n.mode === 'sleep' || n.phase === 'sleep' || n.phase === 'talk' || (this.npcCool.get(n.id) ?? 0) > 0 || !npcInside(n, vil.box)) return;
     const c = vil.nearest(n.body.x, n.body.z);

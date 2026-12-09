@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.306.0 — Gaspar repõe a espada e beber leva 1,6 s (09/12/2026)
+- **ADR 0210 (complemento).** O Gaspar sem espada na bolsa vai à bancada da vila e a refaz pelas receitas do jogador (`craftItem`, `Errand.want`). **ADR 0208 (revisão).** Beber o leite leva `DRINK_S` = 1,6 s (Wiki); trocar de espaço cancela. Servidor com pacote novo; protocolo segue 17.
+
 ## Orvalis v0.305.1 — Teste da vila com prazo maior (09/12/2026)
 - Os testes de sala de `vila.test.ts` passam a ter prazo de 60 s: no CI levaram mais que os 5 s padrão (a v0.305.0 foi mesclada com a Verificação vermelha só por esse prazo; sem mudança de comportamento).
 
