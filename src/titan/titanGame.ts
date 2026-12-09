@@ -13,10 +13,12 @@ import { attackCooldownOf, attackProgress, comboStep, ATTACK_REACH, isFallingStr
 import { GRUNHO, grunhoAim, grunhoAlive, grunhoPose, stepGrunho } from './grunho';
 import { meetChatter, npcAim, npcPose, stepNpc } from './npc';
 import { npcChatLine, npcGreetLine, npcTalkLine } from './npcSpeech';
-import { BABY_SCALE, FAUNA_KINDS, faunaAim, faunaPose, isBreedFood, maxHp, stepFauna, tickBreeding, type FaunaKind } from './fauna';
+import { BABY_SCALE, FAUNA_KINDS, faunaAim, faunaPose, isBreedFood, maxHp, stepFauna, tickBreeding } from './fauna';
 import { feedFaunaFromSlot } from './faunaFeed';
 import { tickAmbient } from './ambient';
-import { FLYER, isFlyer } from './flyers';
+import { birdVariant, FLYER, isFlyer } from './flyers';
+import type { FazendaKey } from '../render/fazenda';
+import { cueGain, flapEdge, FLYER_SOUND, flyerCue } from './sounds';
 import { dashActive, newDash, startDash } from './dash';
 import { arrowTargets, bowProgress } from './arrow';
 import { addExhaustion, canSprint, EXHAUSTION, fallDamage, HUNGER_ENABLED, hurt as hurtVitals, isDead, SHIELD_MAX, updatePlayerVitals } from './vitals';
@@ -160,7 +162,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   const forcedHour = parseHora(q.get('hora')) ?? (texScene ? FIXED_HOURS.tarde : null); // a vitrine fica à tarde, para a cor não variar entre testes
   // `?saturno=1`: força Saturno à vista (teste visual da imagem rara); nada é gravado
   const forcedSaturn = q.get('saturno') === '1' ? 1 : null;
-  const fazenda = orvalis ? (Object.fromEntries(await Promise.all((Object.keys(orvalisFazendaUrls) as FaunaKind[]).map(async (k) => [k, await loadImage(orvalisFazendaUrls[k])] as const))) as Record<FaunaKind, HTMLImageElement>) : undefined; // 4 atlas de 64 × 64 (ADR 0124)
+  const fazenda = orvalis ? (Object.fromEntries(await Promise.all((Object.keys(orvalisFazendaUrls) as FazendaKey[]).map(async (k) => [k, await loadImage(orvalisFazendaUrls[k])] as const))) as Record<FazendaKey, HTMLImageElement>) : undefined; // 4 atlas de 64 × 64 (ADR 0124)
   const grunhoImg = orvalis ? await loadImage(orvalisGrunhoUrl) : undefined; // o mob inimigo (ADR 0147)
   const bentoImg = orvalis ? await loadImage(orvalisBentoUrl) : undefined; // o NPC fazendeiro (ADR 0152)
   const ameliaImg = orvalis ? await loadImage(orvalisAmeliaUrl) : undefined; // a NPC pomareira (ADR 0154)
@@ -1417,7 +1419,15 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
         if (active) { const born = tickBreeding(session.fauna, fauna.counter); if (born.length) { session.metaRev++; notice('Nasceu um filhote'); } }
       }
       const near = session.fauna.filter((fa) => Math.hypot(fa.body.x - b.x, fa.body.z - b.z) <= FAUNA_SHOW_RADIUS).sort((p, q) => Math.hypot(p.body.x - b.x, p.body.z - b.z) - Math.hypot(q.body.x - b.x, q.body.z - b.z)).slice(0, FAUNA_SHOW_MAX);
-      view.setFauna(near.map((fa) => ({ kind: fa.kind, x: fa.body.x, y: fa.body.y + (fa.kind === 'morcego' && fa.phase === 'roost' ? FAUNA_KINDS.morcego.height : 0), z: fa.body.z, yaw: fa.yaw, scale: fa.baby ? BABY_SCALE : 1, pose: faunaPose(fa, moving.get(fa.id) ?? false) })));
+      if (active) for (const fa of near) { // sons dos voadores (ADR 0207): pio, guincho, farfalhar e dor, pela distância
+        if (!isFlyer(fa.kind)) continue;
+        const d = Math.hypot(fa.body.x - b.x, fa.body.y - b.y, fa.body.z - b.z), kind = fa.kind as 'passaro' | 'morcego', range = kind === 'passaro' ? FLYER_SOUND.bird.range : FLYER_SOUND.bat.range;
+        const cue = flyerCue(kind, fa.phase, flyNight, d, dt, Math.random);
+        if (cue === 'chirp') gameAudio.playBirdChirp(cueGain(d, range), birdVariant(fa.id) === 1); else if (cue === 'squeak') gameAudio.playBatSqueak(cueGain(d, range));
+        if (flapEdge(kind, fa.phase, fa.clock - dt, fa.clock, d)) gameAudio.playWingFlap(cueGain(d, FLYER_SOUND.flapRange), kind === 'morcego');
+        if (fa.hurt > 0 && fa.hurt <= dt * 1.01) gameAudio.playFlyerHurt(kind);
+      }
+      view.setFauna(near.map((fa) => ({ kind: fa.kind, x: fa.body.x, y: fa.body.y + (fa.kind === 'morcego' && fa.phase === 'roost' ? FAUNA_KINDS.morcego.height : 0), z: fa.body.z, yaw: fa.yaw, scale: fa.baby ? BABY_SCALE : 1, variant: fa.kind === 'passaro' ? birdVariant(fa.id) : 0, pose: faunaPose(fa, moving.get(fa.id) ?? false) })));
       fauna.shown = near.length > 0;
     }
     if (!client && playing && session.furnaces.size && tickFurnaces(session, dt)) { onEdited(); if (bagOpen) refresh(); } // o braseiro corre com a tela aberta ou fechada (só não com o jogo parado)

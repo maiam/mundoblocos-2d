@@ -337,6 +337,7 @@ export class TitanRoom {
     if (!hit) return { ok: false, msg: 'Longe demais' };
     const o = this.strikeOpts(p, crit); if (!o) return { ok: false };
     const r = attackFauna(p.view, hit.idx, o);
+    if (r.ok && hit.f.kind === 'morcego') hit.f.target = String(p.id); // o morcego revida em quem o feriu (ADR 0207)
     this.sinceFauna = TITAN_FAUNA_EVERY; // o próximo tick manda a lista nova
     return { ok: r.ok, ...(r.msg ? { msg: r.msg } : {}), ...(r.ok ? { hit: { damage: r.damage, crit: !!r.crit, dead: r.dead } } : {}) };
   }
@@ -435,9 +436,9 @@ export class TitanRoom {
         let nd = Infinity, np: Player | null = null;
         for (const p of list) { const d = Math.hypot(f.body.x - p.view.body.x, f.body.z - p.view.body.z); if (d < nd) { nd = d; np = p; } }
         if (f.phase === 'wander' && nd > TITAN_FAUNA_SIM_RADIUS) continue;
-        const ev = stepFauna(f, w.volume, dt, isFlyer(f.kind) ? { night, player: np ? { x: np.view.body.x, y: np.view.body.y, z: np.view.body.z } : null } : undefined);
+        const ev = stepFauna(f, w.volume, dt, isFlyer(f.kind) ? { night, player: (() => { const t = (f.target ? list.find((q) => String(q.id) === f.target) : null) ?? np; return t ? { x: t.view.body.x, y: t.view.body.y, z: t.view.body.z } : null; })() } : undefined);
         this.faunaMoving.set(f.id, ev.moving);
-        if (ev.bite && np) out.push({ to: np.id, msg: { t: 'hurt', damage: FLYER.morcego.damage, kind: 'morcego', fx: f.body.x, fz: f.body.z } }); // o morcego ferido revida (ADR 0206)
+        if (ev.bite) { const t = (f.target ? list.find((q) => String(q.id) === f.target) : null) ?? np; if (t) out.push({ to: t.id, msg: { t: 'hurt', damage: FLYER.morcego.damage, kind: 'morcego', fx: f.body.x, fz: f.body.z } }); } // o morcego ferido revida em quem o feriu (ADR 0206 e 0207)
       }
       if (tickBreeding(w.fauna, this.faunaCounter).length) { this.dirty = true; w.metaRev++; }
       this.sinceFaunaSave += dt;

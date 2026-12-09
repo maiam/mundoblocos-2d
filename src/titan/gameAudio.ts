@@ -180,6 +180,42 @@ export class GameSoundSynthesizer {
       this.burst(now + 0.14, 0.14, 1800 * j, 1.4, 0.08, 'bandpass', 0.02);
     });
   }
+  // ---- Voadores (ADR 0207) ----
+  /** Pio do passarinho: 2–4 notas curtas que sobem e caem; o amarelo (canário) é mais agudo e trina. `gain` (0–1) vem da distância. */
+  playBirdChirp(gain: number, yellow = false): void {
+    if (gain <= 0.01) return;
+    this.safe((now) => {
+      const j = 0.92 + Math.random() * 0.18, n = 2 + Math.floor(Math.random() * 3), base = (yellow ? 3300 : 2500) * j;
+      for (let i = 0; i < n; i++) {
+        const t = now + i * (yellow ? 0.075 : 0.11), up = i % 2 === 0;
+        this.tone(t, base * (up ? 1 : 1.35), base * (up ? 1.5 : 0.95), yellow ? 0.05 : 0.07, 'sine', 0.13 * gain);
+        if (yellow) this.tone(t + 0.02, base * 1.9, base * 2.4, 0.03, 'sine', 0.05 * gain);
+      }
+    });
+  }
+  /** Guincho do morcego (Wiki: volume baixo, tom 0,76–1,14): dois silvos agudos e finos. */
+  playBatSqueak(gain: number): void {
+    if (gain <= 0.01) return;
+    this.safe((now) => {
+      const j = 0.76 + Math.random() * 0.38;
+      this.tone(now, 7600 * j, 4600 * j, 0.07, 'triangle', 0.07 * gain);
+      this.tone(now + 0.1, 6800 * j, 5200 * j, 0.05, 'triangle', 0.05 * gain);
+    });
+  }
+  /** Farfalhar de asas: ruído grave curto a cada batida (o morcego, de membrana, mais surdo). */
+  playWingFlap(gain: number, bat = false): void {
+    if (gain <= 0.01) return;
+    this.safe((now) => { this.burst(now, bat ? 0.07 : 0.045, bat ? 420 : 900, 0.7, 0.05 * gain, 'lowpass', 0.006); });
+  }
+  /** Voador ferido: o passarinho dá um pio agudo e curto; o morcego, um guincho que despenca. */
+  playFlyerHurt(kind: 'passaro' | 'morcego'): void {
+    this.safe((now) => {
+      const j = 0.92 + Math.random() * 0.16;
+      if (kind === 'passaro') this.tone(now, 3800 * j, 1800 * j, 0.09, 'square', 0.1, 4200);
+      else { this.tone(now, 8200 * j, 2600 * j, 0.12, 'triangle', 0.12); this.burst(now, 0.05, 3000, 1, 0.06, 'bandpass'); }
+    });
+  }
+
   /** Crepitar da Fogueira (ADR 0199; a Wiki sorteia `block.campfire.crackle` enquanto acesa): 2–4 estalos secos e curtos de ruído filtrado, com tom e intervalo sorteados; `gain` (0–1) vem da distância. */
   playCrackle(gain: number): void {
     if (gain <= 0.01) return;

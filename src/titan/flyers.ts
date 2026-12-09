@@ -10,6 +10,9 @@ import type { Fauna, FaunaKind } from './fauna';
  */
 export const isFlyer = (k: FaunaKind): boolean => k === 'passaro' || k === 'morcego';
 
+/** Cor do passarinho (ADR 0207): 0 azul, 1 amarelo, fixa pelo id — todos os aparelhos veem a mesma. */
+export const birdVariant = (id: string): 0 | 1 => ([...id].reduce((a, ch) => (Math.imul(a, 31) + ch.charCodeAt(0)) >>> 0, 11) >>> 3) & 1 ? 1 : 0;
+
 /** O que o voador precisa saber do mundo no passo: se é noite e onde está o jogador mais perto (a sala escolhe o mais perto de cada voador). */
 export interface FlyEnv { night: boolean; player: { x: number; y: number; z: number } | null }
 
@@ -174,7 +177,7 @@ function stepBat(f: Fauna, vol: TitanVolume, dt: number, env: FlyEnv): { moving:
   if (f.phase === 'chase') {
     f.rage = (f.rage ?? 0) - dt;
     const tgt = pl, d = tgt ? Math.hypot(b.x - tgt.x, b.z - tgt.z) : Infinity;
-    if (!tgt || f.rage <= 0 || d > K.loseRange) { f.phase = 'wander'; f.rage = 0; f.home = { x: b.x, z: b.z }; f.gy = undefined; f.pause = 2; }
+    if (!tgt || f.rage <= 0 || d > K.loseRange) { f.phase = 'wander'; f.rage = 0; f.target = undefined; f.home = { x: b.x, z: b.z }; f.gy = undefined; f.pause = 2; }
     else {
       const wob = Math.sin(f.clock * 9) * 0.35;
       flyTo(f, vol, { x: tgt.x, y: tgt.y + 0.9 + wob, z: tgt.z }, K.chaseSpeed, dt, h);
