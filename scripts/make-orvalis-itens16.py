@@ -35,6 +35,8 @@ F.MAT.update({
     'la': [(170, 176, 190), (214, 220, 232), (240, 244, 250), (255, 255, 255)],
     'agua': [(30, 80, 150), (50, 120, 200), (86, 160, 230), (150, 200, 245)],
     'leite': [(200, 204, 214), (230, 232, 238), (248, 248, 250), (255, 255, 255)],
+    'folhaC': [(166, 78, 112), (214, 120, 152), (240, 162, 190), (255, 206, 222)],
+    'folhaB': [(88, 124, 44), (130, 170, 62), (172, 206, 96), (214, 232, 142)],
     'fogo': [(180, 50, 20), (236, 110, 30), (255, 170, 50), (255, 235, 130)],
 })
 
@@ -76,6 +78,34 @@ def haste():
     c.line(2, 14, 13, 3, 'madeira', thick=2)
     c.put(7, 9, 'madeira', 0)
     c.put(10, 6, 'madeira', 3)
+    return c.render()
+
+
+# muda de árvore (ADR 0215): haste fina com copa; folhagem e caule por espécie (carvalho verde-escuro, cerejeira rosa, bétula verde-claro e tronco claro)
+MUDAS = {'carvalho': ('folha', 'madeira'), 'cerejeira': ('folhaC', 'cereE'), 'betula': ('folhaB', 'betu')}
+
+
+def muda(especie):
+    """Broto fino: caule fino e poucos tufos de folhas com vãos entre eles (não uma árvore pequena)."""
+    leaf, stem = MUDAS[especie]
+    c = C()
+    c.line(8, 15, 8, 6, stem, tone=1)  # caule
+    c.put(7, 15, stem, 0); c.put(9, 15, stem, 0)  # pé
+    if especie == 'betula':  # tufos pequenos e altos, caule claro com marcas
+        c.put(8, 12, 'madeira', 0); c.put(8, 9, 'madeira', 0)
+        c.ellipse(8, 3.6, 2.0, 2.6, leaf)
+        c.ellipse(5, 7, 1.7, 1.3, leaf); c.ellipse(11, 9, 1.7, 1.3, leaf)
+        c.put(8, 2, leaf, 3); c.put(5, 6, leaf, 3)
+    elif especie == 'cerejeira':  # tufos rosados, com flores claras
+        c.ellipse(8, 4.2, 2.8, 2.0, leaf)
+        c.ellipse(5, 7.6, 2.4, 1.6, leaf); c.ellipse(11, 8.6, 2.4, 1.6, leaf)
+        for p_ in ((7, 3), (10, 5), (4, 7), (12, 8)):
+            c.put(p_[0], p_[1], leaf, 3)
+    else:  # carvalho: folhas largas de verde-escuro
+        c.ellipse(8, 4.4, 2.6, 2.4, leaf)
+        c.ellipse(4.4, 8, 2.2, 1.6, leaf); c.ellipse(11.6, 9, 2.2, 1.6, leaf)
+        c.line(8, 10, 6, 8, stem, tone=1); c.line(8, 11, 10, 9, stem, tone=1)
+        c.put(7, 3, leaf, 3); c.put(4, 7, leaf, 3); c.put(8, 5, leaf, 0)
     return c.render()
 
 
@@ -257,6 +287,8 @@ def bau(w):
 
 def todos():
     d = {'haste_madeira': haste(), 'bola_argila': bola_argila(), 'tijolo': tijolo(), 'trigo': trigo(), 'cenoura': cenoura(), 'batata': batata(), 'tomate': tomate(), 'fogueira': fogueira(), 'tocha': tocha(), 'balde_madeira': balde_madeira(False), 'balde_madeira_agua': balde_madeira(True), 'balde_madeira_leite': balde_madeira(False, True)}
+    for e in MUDAS:
+        d[f'muda_{e}'] = muda(e)
     for w in WOODS:
         d[f'bote_{w}'] = bote(w); d[f'cerca_{w}'] = cerca(w); d[f'portao_{w}'] = portao(w); d[f'porta_{w}'] = porta(w); d[f'alcapao_{w}'] = alcapao(w)
         d[f'cama_palha_{w}'] = cama(w, 'trigo'); d[f'cama_branca_{w}'] = cama(w, 'la'); d[f'bau_{w}'] = bau(w)
