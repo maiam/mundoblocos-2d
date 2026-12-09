@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.290.0 — Ícones novos de 16 px das ferramentas, armas e arco (08/12/2026)
+- **ADR 0195.** Picareta, machado, pá, enxada (madeira/pedra), espadas, clava, arco e flecha ganham ícones originais de 16 px num estilo único (rampa de 4 tons, contorno de 1 px, cabo comum, luz de cima à esquerda), gerados por `scripts/make-orvalis-ferramentas16.py`. Os itens 70–77, 174–175 e 177 passam de `arte32` para `arte16` (substitui a preferência de 32 px da ADR 0143 só para eles); atlas e máscaras regenerados. Sem mudança de regra, protocolo ou save.
+
 ## Orvalis v0.289.0 — Recuo da investida (08/12/2026)
 - **ADR 0194.** O acerto da investida do Grunho empurra o jogador 1,8× o recuo comum (`GRUNHO.lungeKnock`; `kn` opcional em `hurt`). Protocolo segue 15. Pacote da sala a sincronizar.
 
