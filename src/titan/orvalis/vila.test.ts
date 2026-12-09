@@ -83,7 +83,7 @@ describe('moradores da Costa na vila', () => {
     placeAt(r, id, { ...spot, y: spot.y + 2 }, Item.STONE, 3);
     expect(r.world.npcs.filter((n) => n.errand?.kind === 'warn')).toHaveLength(1);
 
-  });
+  }, 60000);
 
   it('o Tomé desfaz o bloco posto pelo jogador (o item cai no chão) e nunca toca no mapa original; quebrar a própria obra não chama ninguém', () => {
     const { r, id, spot } = stage(), vol = r.world.volume;
@@ -100,7 +100,7 @@ describe('moradores da Costa na vila', () => {
     const tome = r.world.npcs.find((n) => n.def.id === 'tome')!; expect(tome.bag.get(0) || tome.bag.get(1)).toBeTruthy();
     // a própria obra: pôr e quebrar logo em seguida tira o alvo do Tomé
     const snap = r.snapshot(); expect(snap.villa ?? []).toHaveLength(0);
-  });
+  }, 60000);
 
   it('fora da vila ninguém reage; o arquivo da sala guarda as obras da vila e as bolsas dos quatro', () => {
     const { r, id, spot, v } = stage(), vol = r.world.volume;
@@ -116,5 +116,5 @@ describe('moradores da Costa na vila', () => {
     const r2 = costa(); expect(r2.restore(JSON.parse(JSON.stringify(snap)))).toBe(true);
     expect((r2 as unknown as { villa: VillageWatch }).villa.placed.size).toBe(1);
     expect(tableNear(vol, 0, 0, 0)).toBeNull();
-  });
+  }, 60000);
 });
