@@ -31,6 +31,8 @@ export interface TitanClientEvents {
   onHitmark?: (damage: number, headshot: boolean, dead: boolean) => void;
   /** Um NPC fala ao jogador (ADR 0210). */
   onSay?: (npc: string, text: string) => void;
+  /** Raio da tempestade (ADR 0222): só desenhar e tocar o trovão. */
+  onBolt?: (s: { x: number; y: number; z: number }) => void;
   onHurt?: (damage: number, kind: 'pequeno' | 'grande' | 'grunho' | 'morcego', fromX?: number, fromZ?: number, knock?: number) => void;
   /** Renasceu depois de morrer (posição e vida já trocadas na sessão). */
   onRespawn?: () => void;
@@ -301,7 +303,8 @@ export class TitanClient {
         this.events.onRespawn?.();
         return;
       }
-      case 'time': if (this.session) { this.session.time = m.time; this.session.days = m.days; this.session.weather.raining = m.rain; } return;
+      case 'time': if (this.session) { this.session.time = m.time; this.session.days = m.days; this.session.weather.raining = m.rain; this.session.weather.thunder = !!m.thunder; } return;
+      case 'bolt': if (Number.isFinite(m.x) && Number.isFinite(m.y) && Number.isFinite(m.z)) this.events.onBolt?.({ x: m.x, y: m.y, z: m.z }); return;
       case 'bag': if (this.session) this.setBag(m.bag); return;
       case 'applied': {
         if (this.session) {

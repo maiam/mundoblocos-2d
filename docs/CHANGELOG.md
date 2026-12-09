@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.318.0 — Trovão e raios (09/12/2026)
+- **ADR 0222.** Tempestade = chuva + trovão (tempos da Wiki); raios caem perto do jogador com clarão e trovão sintetizado atrasado pela distância; só visual e som. **Protocolo 18** (`bolt`, `time.thunder`): servidor com pacote novo. `?trovao=1` para teste. Sombra de nuvem: não feita (a Wiki não tem).
+
 ## Orvalis v0.317.0 — Nuvens com espessura (09/12/2026)
 - **ADR 0221.** Nuvens em 3 camadas (barriga escura, topo claro). Só visual; sem mudança de pacote do servidor.
 

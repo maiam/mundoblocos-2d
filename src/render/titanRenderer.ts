@@ -35,7 +35,8 @@ import { wallModelData } from './muretaModel';
 import { doorAngle, doorMoving, doorPivot, DOOR_CLOSED_CENTER, stepDoor } from '../titan/doorPose';
 import { lidIdle, stepLid } from '../titan/lid';
 import { moonTexture } from './titanMoon';
-import { CloudLayer } from './titanClouds';
+import { CloudLayer, CLOUD_Y } from './titanClouds';
+import { boltPath, flashLevel, LIGHTNING, type Strike } from '../titan/lightning';
 import { fogueiraModel, tochaModels, FIRE_U0, FIRE_FRAME_U, FIRE_FRAMES } from './fogoModel';
 import { RainLayer } from './titanRain';
 
@@ -89,6 +90,10 @@ export class TitanRenderer {
   /** Arte do sol e das luas e camada de nuvens do Orvalis (ADR 0220). */
   private astroTex: THREE.Texture | null = null;
   private clouds: CloudLayer | null = null;
+  /** Raio (ADR 0222): grupo de varetas finas desenhado por 0,3 s e clarão do céu; só de execução. */
+  private readonly boltGroup = new THREE.Group();
+  private boltAt = -1; private flashK = 0; private flashShown = 0;
+  private readonly boltMat = new THREE.MeshBasicMaterial({ color: 0xeef2ff, fog: false, transparent: true, depthWrite: false });
   private readonly rainLayer = new RainLayer();
   private rainLevel = 0;
   /** Sobreposição de rachaduras sobre o bloco em quebra: uma caixa só, reaproveitada (nenhuma malha de chunk muda). */
@@ -275,6 +280,7 @@ export class TitanRenderer {
     this.moon.visible = false;
     this.scene.add(this.moon);
     this.scene.add(this.rainLayer.mesh);
+    this.boltGroup.visible = false; this.scene.add(this.boltGroup);
     this.setSky(0.375);
 
     // rachaduras: caixa do tamanho do bloco (um pouco maior, com polygonOffset, para não cintilar sobre as faces), atlas de 10 estágios deslocado por estágio
@@ -1234,6 +1240,7 @@ export class TitanRenderer {
     this.sun.position.set(eye.x + this.sunDir[0] * 270, eye.y + this.sunDir[1] * 270, eye.z + this.sunDir[2] * 270);
     this.moon.position.set(eye.x + this.moonDir[0] * 270, eye.y + this.moonDir[1] * 270, eye.z + this.moonDir[2] * 270);
     this.clouds?.update(eye, time, !iso && this.under.mix < 0.6);
+    this.updateBolt();
     this.rainLayer.update(eye, iso || this.under.mix > 0.6 ? 0 : this.rainLevel, time); // chuva só em primeira pessoa e fora d'água
     // edições aparecem no mesmo quadro (sem orçamento); só a geração inicial é repartida entre quadros
     this.built = 0;
@@ -1337,6 +1344,29 @@ export class TitanRenderer {
     for (const m of Object.values(this.itemMats)) m.color.setScalar(k);
     this.itemDim = k;
     this.applyUnderwater(); // por último: o mergulho compõe por cima do céu da hora (ambiente, cúpula, sol)
+  }
+
+  /** Raio da tempestade (ADR 0222): zigue-zague da nuvem até o impacto (varetas de 0,35 m; as ramificações são do mesmo caminho) e clarão de força `k` (0–1). Só visual. */
+  strike(s: Strike, k: number): void {
+    for (const c of [...this.boltGroup.children]) { this.boltGroup.remove(c); (c as THREE.Mesh).geometry.dispose(); }
+    const pts = boltPath(s, CLOUD_Y), up = new THREE.Vector3(0, 1, 0);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = new THREE.Vector3(...pts[i]), b = new THREE.Vector3(...pts[i + 1]), len = a.distanceTo(b);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.35, len, 0.35), this.boltMat);
+      m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize()); m.frustumCulled = false; m.renderOrder = 6;
+      this.boltGroup.add(m);
+    }
+    this.boltAt = performance.now(); this.flashK = Math.max(0, Math.min(1, k));
+  }
+  private updateBolt(): void {
+    if (this.boltAt < 0) return;
+    const t = (performance.now() - this.boltAt) / 1000, lvl = flashLevel(t), flash = lvl * this.flashK, fp = this.mode === 'fp';
+    this.boltGroup.visible = fp && t < LIGHTNING.boltS && lvl > 0.2;
+    this.boltMat.opacity = Math.min(1, lvl + 0.15);
+    this.sky.setFlash(flash); this.clouds?.setFlash(flash);
+    if (flash > 0 || this.flashShown > 0) this.ambient.value.copy(this.ambientBase).multiplyScalar(1 + 0.7 * flash); // o terreno também acende um instante
+    this.flashShown = flash;
+    if (t >= LIGHTNING.flashS) { this.boltAt = -1; this.boltGroup.visible = false; }
   }
 
   /** Quadro `phase` (0–7) das luas do atlas de astros: textura que compartilha a imagem e só muda `offset`/`repeat`. */
