@@ -95,3 +95,26 @@ describe('fluxo da água', () => {
     expect(s.volume.get(X + 2, Y, Z)).toBe(T.LAKE);
   });
 });
+
+describe('fonte infinita (ADR 0218)', () => {
+  it('duas fontes com um espaço entre elas fazem fonte no meio; uma só, não', async () => {
+    const s = await open(); platform(s);
+    s.volume.set(X - 1, Y, Z, T.LAKE); s.volume.set(X + 1, Y, Z, T.LAKE);
+    run(s, 10);
+    expect(s.volume.get(X, Y, Z)).toBe(T.LAKE); expect(s.volume.flow.has(`${X},${Y},${Z}`)).toBe(false);
+    const t = await open(); platform(t);
+    t.volume.set(X, Y, Z, T.LAKE); run(t, 10);
+    expect(t.volume.flow.has(`${X + 1},${Y},${Z}`)).toBe(true);
+  });
+
+  it('o buraco no lago se refaz como fonte; sem apoio não vira fonte', async () => {
+    const s = await open(); platform(s);
+    for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) s.volume.set(X + dx, Y, Z + dz, T.LAKE);
+    s.volume.set(X, Y, Z, T.LAKE); run(s, 5);
+    s.volume.set(X, Y, Z, T.AIR); run(s, 10); // como recolher a água com o balde
+    expect(s.volume.get(X, Y, Z)).toBe(T.LAKE); expect(s.volume.flow.has(`${X},${Y},${Z}`)).toBe(false);
+    const t = await open(); platform(t);
+    t.volume.set(X - 1, Y + 2, Z, T.LAKE); t.volume.set(X + 1, Y + 2, Z, T.LAKE); run(t, 10);
+    expect(t.volume.flow.has(`${X},${Y + 2},${Z}`) || t.volume.get(X, Y + 2, Z) !== T.LAKE).toBe(true); // no ar: nenhuma fonte nasce
+  });
+});

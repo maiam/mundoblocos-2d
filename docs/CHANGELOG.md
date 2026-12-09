@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.315.0 — Fonte infinita (09/12/2026)
+- **ADR 0219.** Célula de fluxo com 2 fontes vizinhas e apoio vira fonte (Wiki); o lago raspado se refaz. `WATER_SOURCE_CONVERSION` liga/desliga. Servidor: pacote novo.
+
 ## Orvalis v0.314.0 — Fluxo da água (09/12/2026)
 - **ADR 0218.** A água flui: a fonte espalha 7 blocos a cada 0,25 s, desce até o apoio e seca quando a fonte sai; leva tocha, esteira, muda e planta cultivada; o balde só recolhe fonte e despeja em qualquer altura (na água que corre, faz fonte). Fluxo só de execução (fora do save); sem fonte infinita ainda. Servidor: pacote novo.
 
