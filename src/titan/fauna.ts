@@ -136,7 +136,7 @@ export interface Fauna {
   clock: number;
   seed: number;
   /** Voadores (ADR 0206), só de execução: altitude do destino, poleiro/teto, segundos de revide, intervalo da mordida e marca de saída (some sem espólio). */
-  gy?: number; roost?: { x: number; y: number; z: number }; rage?: number; bite?: number; gone?: boolean; /** Segundos procurando poleiro/teto sem achar: passado `lostS`, o voador some. */ lost?: number;
+  gy?: number; roost?: { x: number; y: number; z: number }; rage?: number; bite?: number; gone?: boolean; /** Segundos procurando poleiro/teto sem achar: passado `lostS`, o voador some. */ lost?: number; /** Sala: id do jogador que feriu o morcego (o revide é nele, ADR 0206); sem ele, o mais perto. */ target?: string;
   /** Filhote (ADR 0125): metade da caixa e da vida, sem espólio, cresce em `grow` s. */
   baby: boolean;
   /** Segundos que faltam para o filhote virar adulto (0 num adulto). */

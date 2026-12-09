@@ -112,4 +112,13 @@ describe('voadores na sala (ADR 0206)', () => {
     expect(w).toMatchObject({ k: 'morcego', ph: 'chase' });
     expect(JSON.stringify(r.snapshot())).not.toContain('a-bat');
   });
+  it('revide no agressor exato (ADR 0207): com dois jogadores ao lado, só quem golpeou recebe a mordida', () => {
+    const r = orv(), { id, f: cow } = stage(r), b = r.viewOf(id)!.body;
+    const other = r.join(hello('Bia')).id!;
+    r.handle(other, { t: 'state', s: { x: b.x + 0.3, y: b.y, z: b.z, yaw: 0, pitch: 0, sel: 0 } });
+    const m = bat(r, b.x + 0.5, b.y + 1, b.z); r.world.fauna = r.world.fauna.filter((e) => e === m || e === cow);
+    m.hp = 100; r.handle(other, { t: 'act', seq: 1, a: { k: 'strikeFauna', id: m.id } });
+    const to = new Set<number>(); for (let t = 0; t < 5; t += 0.1) for (const o of r.tick(0.1)) if (o.msg.t === 'hurt' && o.msg.kind === 'morcego') to.add(o.to as number);
+    expect([...to]).toEqual([other]);
+  });
 });

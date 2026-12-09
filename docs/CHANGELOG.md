@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.302.0 — Passarinho azul/amarelo, sons dos voadores e revide exato (09/12/2026)
+- **ADR 0207.** Passarinho em azul ou amarelo (`birdVariant`, atlas novo `orvalis-fazenda-passaro-amarelo.webp`); sons sintetizados de pio, guincho e asas (`FLYER_SOUND`, `flyerCue`, `flapEdge`); o morcego da sala revida só no jogador que o feriu (`Fauna.target`). Protocolo segue 16; servidor com pacote novo.
+
 ## Orvalis v0.301.0 — Passarinho e Morcego (09/12/2026, protocolo 16)
 - **ADR 0206.** Fauna ambiente que voa: o **passarinho** voa de dia e dorme numa folha à noite; o **morcego** (Wiki: vida 6, caixa 0,5 × 0,9) se pendura de dia no teto escuro (luz do céu ≤ 3) e voa à noite, só **revida** se ferido (1 de dano por segundo, 10 s). Nascem perto de quem joga e somem ao se afastar (`titan/flyers.ts`, `titan/ambient.ts`), não vão ao save nem ao gerador; modelos e texturas novos (`make-orvalis-voadores.py`). **Protocolo 16** (servidor: pacote novo).
 

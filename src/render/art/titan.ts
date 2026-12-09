@@ -57,6 +57,7 @@ import fazendaOvelha from '../../assets/orvalis-fazenda-ovelha.webp';
 import fazendaGalinha from '../../assets/orvalis-fazenda-galinha.webp';
 import fazendaPassaro from '../../assets/orvalis-fazenda-passaro.webp';
 import fazendaMorcego from '../../assets/orvalis-fazenda-morcego.webp';
+import fazendaPassaroAmarelo from '../../assets/orvalis-fazenda-passaro-amarelo.webp';
 import fazendaModelos from './fazenda-modelos.json';
 import grunhoModelos from './grunho-modelos.json';
 import grunhoAtlas from '../../assets/orvalis-grunho.webp';
@@ -139,7 +140,7 @@ export const titanCercaMadeiraUrl: string = cercaMadeiraTex; // Cerca e Portão 
 export const titanPortaMadeiraModels = portaMadeiraModels as { portas: Record<'carvalho' | 'cerejeira' | 'betula', ModelData>; alcapoes: Record<'carvalho' | 'cerejeira' | 'betula', { baixo: ModelData; cima: ModelData; aberto: ModelData }> }; // Porta e Alçapão de madeira (ADR 0141)
 export const titanPortaMadeiraUrl: string = portaMadeiraTex; // tira 192 × 16: por madeira, frente | verso | borda | alçapão
 export const titanMuretaPedraUrl: string = muretaPedraTex; // Mureta de Pedra (ADR 0110): tira topo | face; o modelo sai de `render/muretaModel.ts`
-export const orvalisFazendaUrls = { porco: fazendaPorco, vaca: fazendaVaca, ovelha: fazendaOvelha, galinha: fazendaGalinha, passaro: fazendaPassaro, morcego: fazendaMorcego } as const; // fauna de fazenda do Orvalis (ADR 0124): um atlas UV por animal (128 × 128; UVs em fração de 64 × 144)
+export const orvalisFazendaUrls = { porco: fazendaPorco, vaca: fazendaVaca, ovelha: fazendaOvelha, galinha: fazendaGalinha, passaro: fazendaPassaro, passaroAmarelo: fazendaPassaroAmarelo, morcego: fazendaMorcego } as const; // fauna de fazenda do Orvalis (ADR 0124): um atlas UV por animal (128 × 128; UVs em fração de 64 × 144)
 export const orvalisPersonagensUrl: string = personagensAtlas; // personagens jogáveis (ADR 0183): 6 skins de 64 × 144 empilhadas (64 × 384), na ordem de `landing/personagens.ts`
 export const orvalisGrunhoUrl = grunhoAtlas; // Grunho Casca-Rachada (ADR 0147): atlas UV de 128 × 128
 export const orvalisFogoUrl = fogoOrvalisAtlas; // Tochas e Fogueira do Orvalis em 3D (ADR 0199): atlas de 128 × 32 (estático + 4 quadros de chama)

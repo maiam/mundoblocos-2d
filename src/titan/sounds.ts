@@ -53,3 +53,24 @@ export class FootstepClock {
   }
   reset(): void { this.acc = 0; }
 }
+
+/**
+ * Sons dos voadores (ADR 0207): regras puras de quando soam (o sintetizador está em `gameAudio.ts`). O passarinho pia de dia (pousado, mais raro; dormindo, nunca); o morcego guincha baixinho voando e raramente
+ * pendurado; as asas fazem um farfalhar a cada batida, só de perto. O volume cai com o quadrado da distância e some no alcance. A Wiki (Bat) dá volume 0,1 aos guinchos e 0,05 à decolagem: aqui o morcego é discreto.
+ */
+export const FLYER_SOUND = { bird: { meanS: 5, restMeanS: 14, range: 26 }, bat: { meanS: 4, hangMeanS: 20, range: 22 }, flapRange: 9, beat: { passaro: 26, morcego: 17 } } as const;
+export type FlyerCue = 'chirp' | 'squeak';
+export const cueGain = (dist: number, range: number): number => Math.max(0, 1 - dist / range) ** 2;
+/** Sorteia o pio/guincho deste quadro (`dt` em s): taxa média por espécie e estado; `null` = silêncio. */
+export function flyerCue(kind: 'passaro' | 'morcego', phase: string, night: boolean, dist: number, dt: number, rng: () => number): FlyerCue | null {
+  const bird = kind === 'passaro', S = bird ? FLYER_SOUND.bird : FLYER_SOUND.bat;
+  if (dist > S.range || (bird && night)) return null; // passarinho dorme à noite
+  const roost = phase === 'roost', mean = bird ? (roost ? FLYER_SOUND.bird.restMeanS : FLYER_SOUND.bird.meanS) : (roost ? FLYER_SOUND.bat.hangMeanS : FLYER_SOUND.bat.meanS);
+  return rng() < 1 - Math.exp(-dt / mean) ? (bird ? 'chirp' : 'squeak') : null;
+}
+/** Uma batida de asa completou entre `prev` e `now` (relógio do animal), de perto e em voo? */
+export function flapEdge(kind: 'passaro' | 'morcego', phase: string, prev: number, now: number, dist: number): boolean {
+  if (phase === 'roost' || dist > FLYER_SOUND.flapRange) return false;
+  const k = FLYER_SOUND.beat[kind] / (2 * Math.PI);
+  return Math.floor(now * k) !== Math.floor(prev * k);
+}

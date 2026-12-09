@@ -67,9 +67,12 @@ def mk(id_, parent, size, pivot, offset, uv, rest=(0, 0, 0)):
 
 # ── Passarinho: azul nas costas, barriga creme, bico laranja ──────────────────────────────────────────────────────────
 BLUE, DEEP, CREAM, ORANGE, INK = (62, 112, 178), (36, 70, 130), (240, 230, 200), (232, 144, 44), (24, 24, 32)
+# canário (ADR 0207): amarelo vivo, asas e cauda em âmbar escuro, barriga clara, bico alaranjado
+YELLOW, AMBER, PALE = (240, 196, 48), (176, 120, 32), (250, 236, 170)
 
 
-def passaro():
+def passaro(corpo_cor=BLUE, asa_cor=DEEP, barriga=CREAM, nome='Passarinho'):
+    BLUE, DEEP, CREAM = corpo_cor, asa_cor, barriga
     a = Atlas()
     belly = lambda im, f, x, y, w, h: [put(im, x + i, y + j, tuple(int(v * 0.96) for v in CREAM)) for i in range(w) for j in range(h)] if f == '-Y' else None
     corpo = a.part([4, 4, 6], BLUE, top=BLUE, bottom=CREAM, paint=belly)
@@ -95,7 +98,7 @@ def passaro():
         mk('perna_e', 'corpo', [1, 2, 1], [-1, -2, 0.5], [0, -1, 0], perna_e),
         mk('perna_d', 'corpo', [1, 2, 1], [1, -2, 0.5], [0, -1, 0], perna_d),
     ]
-    return a.im, {'name': 'Passarinho', 'parts': parts}
+    return a.im, {'name': nome, 'parts': parts}
 
 
 # ── Morcego: pelo marrom-arroxeado, membranas escuras, orelhas rosadas ────────────────────────────────────────────────
@@ -139,6 +142,7 @@ def main():
         im, mob = fn()
         im.save(f'{OUT}{nome}_uv_64x64.png')
         ficha['mobs'][nome] = mob
+    passaro(YELLOW, AMBER, PALE, 'Passarinho amarelo')[0].save(f'{OUT}passaro-amarelo_uv_64x64.png')  # mesma ficha, outro atlas (`variant` 1 no desenho)
     with open(OUT + 'voadores-uv.json', 'w') as f:
         json.dump(ficha, f, ensure_ascii=False, separators=(',', ':'))
     print('ok')

@@ -16,7 +16,10 @@ export interface FazendaPart {
   uvPx: Record<'+X' | '-X' | '+Y' | '-Y' | '+Z' | '-Z', [number, number, number, number]>;
 }
 export interface FazendaModels { textureSize: [number, number]; boxGeometryFaceOrder: string[]; mobs: Record<string, { parts: FazendaPart[] }> }
-export interface FazendaItem { kind: FaunaKind; x: number; y: number; z: number; yaw: number; pose: FaunaPose; /** Filhote: metade do tamanho (padrão 1). */ scale?: number }
+/** Chave de textura: o passarinho amarelo é o mesmo modelo do azul com outro atlas (ADR 0207). */
+export type FazendaKey = FaunaKind | 'passaroAmarelo';
+const modelOf = (k: FazendaKey): FaunaKind => (k === 'passaroAmarelo' ? 'passaro' : k);
+export interface FazendaItem { kind: FaunaKind; /** Cor do passarinho: 1 = amarelo (padrão azul). */ variant?: number; x: number; y: number; z: number; yaw: number; pose: FaunaPose; /** Filhote: metade do tamanho (padrão 1). */ scale?: number }
 
 interface Rig { group: THREE.Group; joints: Map<string, THREE.Group>; meshes: THREE.Mesh[]; flashed: boolean }
 const PX = 1 / 16;
@@ -37,33 +40,33 @@ export function partGeometry(p: FazendaPart, order: readonly string[], size: rea
 }
 
 export class FazendaView {
-  private readonly mats = {} as Record<FaunaKind, THREE.MeshBasicMaterial>;
+  private readonly mats = {} as Record<FazendaKey, THREE.MeshBasicMaterial>;
   /** Cópia avermelhada de cada material, para o clarão de dano (ADR 0192). */
-  private readonly flashMats = {} as Record<FaunaKind, THREE.MeshBasicMaterial>;
+  private readonly flashMats = {} as Record<FazendaKey, THREE.MeshBasicMaterial>;
   private readonly geos: Record<string, THREE.BufferGeometry> = {};
-  private readonly rests = {} as Record<FaunaKind, Map<string, [number, number, number]>>;
-  private readonly pool: Record<FaunaKind, Rig[]> = { porco: [], vaca: [], ovelha: [], galinha: [], passaro: [], morcego: [] };
+  private readonly rests = {} as Record<FazendaKey, Map<string, [number, number, number]>>;
+  private readonly pool: Record<FazendaKey, Rig[]> = { porco: [], vaca: [], ovelha: [], galinha: [], passaro: [], passaroAmarelo: [], morcego: [] };
 
-  constructor(private readonly scene: THREE.Scene, private readonly models: FazendaModels, images: Record<FaunaKind, HTMLImageElement>, patch: (m: THREE.MeshBasicMaterial) => void) {
-    for (const kind of Object.keys(this.pool) as FaunaKind[]) {
+  constructor(private readonly scene: THREE.Scene, private readonly models: FazendaModels, images: Record<FazendaKey, HTMLImageElement>, patch: (m: THREE.MeshBasicMaterial) => void) {
+    for (const kind of Object.keys(this.pool) as FazendaKey[]) {
       const tex = new THREE.Texture(images[kind]);
       tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.flipY = true; tex.needsUpdate = true;
       const m = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, alphaTest: 0.5, fog: true });
       patch(m);
       this.mats[kind] = m;
       const fm = m.clone(); patch(fm); fm.color.setRGB(1, 0.35, 0.35); this.flashMats[kind] = fm;
-      this.rests[kind] = new Map(models.mobs[kind].parts.map((p) => [p.id, p.restEulerRad]));
-      for (const p of models.mobs[kind].parts) this.geos[`${kind}/${p.id}`] = partGeometry(p, models.boxGeometryFaceOrder, models.textureSize);
+      this.rests[kind] = new Map(models.mobs[modelOf(kind)].parts.map((p) => [p.id, p.restEulerRad]));
+      for (const p of models.mobs[modelOf(kind)].parts) this.geos[`${modelOf(kind)}/${p.id}`] = partGeometry(p, models.boxGeometryFaceOrder, models.textureSize);
     }
   }
 
-  private make(kind: FaunaKind): Rig {
+  private make(kind: FazendaKey): Rig {
     const group = new THREE.Group(), joints = new Map<string, THREE.Group>(), meshes: THREE.Mesh[] = [];
-    for (const p of this.models.mobs[kind].parts) {
+    for (const p of this.models.mobs[modelOf(kind)].parts) {
       const j = new THREE.Group();
       j.position.set(p.pivotPx[0] * PX, p.pivotPx[1] * PX, p.pivotPx[2] * PX);
       j.rotation.set(...p.restEulerRad);
-      const mesh = new THREE.Mesh(this.geos[`${kind}/${p.id}`], this.mats[kind]);
+      const mesh = new THREE.Mesh(this.geos[`${modelOf(kind)}/${p.id}`], this.mats[kind]);
       mesh.position.set(p.meshOffsetPx[0] * PX, p.meshOffsetPx[1] * PX, p.meshOffsetPx[2] * PX);
       mesh.frustumCulled = false;
       j.add(mesh); meshes.push(mesh);
@@ -76,23 +79,23 @@ export class FazendaView {
 
   /** Desenha a lista (pés, giro e pose de cada animal); o que sobra no pool some. */
   set(list: readonly FazendaItem[]): void {
-    const used: Record<FaunaKind, number> = { porco: 0, vaca: 0, ovelha: 0, galinha: 0, passaro: 0, morcego: 0 };
+    const used: Record<FazendaKey, number> = { porco: 0, vaca: 0, ovelha: 0, galinha: 0, passaro: 0, passaroAmarelo: 0, morcego: 0 };
     for (const it of list) {
-      const pool = this.pool[it.kind], i = used[it.kind]++;
-      const rig = pool[i] ?? (pool[i] = this.make(it.kind));
+      const key: FazendaKey = it.kind === 'passaro' && it.variant === 1 ? 'passaroAmarelo' : it.kind, pool = this.pool[key], i = used[key]++;
+      const rig = pool[i] ?? (pool[i] = this.make(key));
       rig.group.visible = true;
       rig.group.position.set(it.x, it.y + it.pose.bob, it.z);
       rig.group.rotation.set(it.pose.hang ? Math.PI : 0, it.yaw, 0, 'YXZ'); // o morcego pendurado fica de cabeça para baixo, preso ao teto (ADR 0206)
       rig.group.scale.setScalar(it.scale ?? 1);
-      this.pose(it.kind, rig, it.pose);
+      this.pose(key, rig, it.pose);
       const fl = (it.pose.flash ?? 0) > 0;
-      if (fl !== rig.flashed) { rig.flashed = fl; for (const m of rig.meshes) m.material = fl ? this.flashMats[it.kind] : this.mats[it.kind]; }
+      if (fl !== rig.flashed) { rig.flashed = fl; for (const m of rig.meshes) m.material = fl ? this.flashMats[key] : this.mats[key]; }
     }
-    for (const kind of Object.keys(this.pool) as FaunaKind[]) for (let i = used[kind]; i < this.pool[kind].length; i++) this.pool[kind][i].group.visible = false;
+    for (const kind of Object.keys(this.pool) as FazendaKey[]) for (let i = used[kind]; i < this.pool[kind].length; i++) this.pool[kind][i].group.visible = false;
   }
 
   /** Pernas (frente-e, trás-e, frente-d, trás-d; a galinha usa `perna_e/d` nas da frente), cabeça (cabeceio e giro) e asas, em torno do repouso de cada junta. */
-  private pose(kind: FaunaKind, rig: Rig, pose: FaunaPose): void {
+  private pose(kind: FazendaKey, rig: Rig, pose: FaunaPose): void {
     const rest = this.rests[kind];
     const set = (id: string, dx: number, dy: number, dz: number): void => { const j = rig.joints.get(id), r = rest.get(id); if (j && r) j.rotation.set(r[0] + dx, r[1] + dy, r[2] + dz); };
     set('pata_frente_e', pose.legs[0], 0, 0); set('pata_tras_e', pose.legs[1], 0, 0); set('pata_frente_d', pose.legs[2], 0, 0); set('pata_tras_d', pose.legs[3], 0, 0);
@@ -102,6 +105,6 @@ export class FazendaView {
   }
 
   dispose(): void {
-    for (const kind of Object.keys(this.pool) as FaunaKind[]) for (const r of this.pool[kind]) this.scene.remove(r.group);
+    for (const kind of Object.keys(this.pool) as FazendaKey[]) for (const r of this.pool[kind]) this.scene.remove(r.group);
   }
 }
