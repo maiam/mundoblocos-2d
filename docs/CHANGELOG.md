@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.292.0 — Menu acessível na pausa (09/12/2026)
+- **ADR 0197.** Correção: no computador, o Esc abria a tela de pausa por cima do menu do canto superior direito (Visão, Som, Sala, Nova partida) e os botões ficavam inalcançáveis; agora o menu sobe acima da pausa enquanto ela está aberta (`titan.css`). Sem mudança de regra, protocolo ou save.
+
 ## Orvalis v0.291.0 — Assinatura de efeito de cada ferramenta (09/12/2026)
 - **ADR 0196.** Cada ferramenta ganha gesto, rastro de ar, som e partículas próprios (`titan/toolFx.ts`): picareta (martelada, "tink" e faíscas na rocha), machado (corte largo, "thunk", lascas grandes), pá (concha, raspão, torrões), enxada (puxão, baque macio, poeira), espada/adaga (corte lateral, "shing", meia-lua dourada no crítico), clava (giro pesado com preparação, baque grave) e arco (fio fino). Só do próprio jogador; sem tremor de câmera; sem mudança de regra, protocolo ou save.
 
