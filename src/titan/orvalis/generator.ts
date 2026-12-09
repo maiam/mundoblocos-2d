@@ -1,4 +1,5 @@
 import type { GrunhoCamp } from '../grunho';
+import { treeBlockOf, type Tree, type Species } from './trees';
 import type { FarmSpec, FeedSpec, NpcGraph, NpcHome, NpcMeet, NpcSpec, NpcStop } from '../npc';
 import { Noise } from '../../world/noise';
 import { hash2 } from '../../world/random';
@@ -58,12 +59,6 @@ const SEA_BAND = 20;
 const GRID = 5;
 const sm = (k: number): number => { const c = Math.min(1, Math.max(0, k)); return c * c * (3 - 2 * c); };
 
-type Species = 'oak' | 'birch' | 'cherry';
-interface Tree { x: number; z: number; top: number; h: number; sp: Species; seed: number }
-const LOG: Record<Species, number> = { oak: T.LOG_OAK, birch: T.LOG_BIRCH, cherry: T.LOG_CHERRY };
-const LEAVES: Record<Species, number> = { oak: T.LEAVES_OAK, birch: T.LEAVES_BIRCH, cherry: T.LEAVES_CHERRY };
-/** Raio da copa em cada camada, de H − 2 até H + 1 (a última é em cruz). A cerejeira é mais larga. */
-const CROWN: Record<Species, readonly [number, number, number, number]> = { oak: [2, 2, 1, 1], birch: [2, 2, 1, 1], cherry: [2, 3, 2, 1] };
 const NO_TREES: readonly Tree[] = [];
 
 export class OrvalisGenerator implements TerrainGen {
@@ -289,14 +284,7 @@ export class OrvalisGenerator implements TerrainGen {
 
   /** Bloco (tora ou folha) que a árvore põe na célula, ou 0. */
   protected treeBlock(t: Tree, x: number, y: number, z: number): number {
-    const dx = x - t.x, dz = z - t.z, dy = y - t.top; // dy = 1 é a primeira tora, acima do chão
-    if (dx === 0 && dz === 0 && dy >= 1 && dy <= t.h) return LOG[t.sp];
-    const layer = dy - (t.h - 2);
-    if (layer < 0 || layer > 3) return 0;
-    const r = CROWN[t.sp][layer], d2 = dx * dx + dz * dz;
-    if (d2 > r * r + 0.5 || (dx === 0 && dz === 0 && layer < 3)) return 0;
-    if (d2 >= r * r - 0.5 && r >= 2 && hash2(t.seed, x * 31 + dy, z) < 0.14) return 0; // borda irregular
-    return LEAVES[t.sp];
+    return treeBlockOf(t, x, y, z);
   }
 
   /** O recife da coluna (v6, ADR 0136), ou null: altura do monte de coral, a planta de cima (0 = nenhuma) e a família (0–4). Só em fundo de areia, com `REEF.minDepth` a `REEF.maxDepth` de água, onde o ruído passa do limiar. */

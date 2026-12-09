@@ -1,5 +1,5 @@
 import type { Box } from './lantern';
-import { BED_HEIGHT, BRAZIER_HEIGHT, CHEST_HEIGHT, ORVALIS_CHEST_HEIGHT, ORVALIS_CHEST_WIDTH, isOrvalisChest, isCampfire, isWallTorch, wallTorchTurn, isBrazier, chestTurn, isBed, isChest, isLadder, isMarco, isWaterPlant, isPanel, ladderFacing, ladderTurn, marcoTurn, PANEL_HEIGHT, T } from './voxel';
+import { BED_HEIGHT, BRAZIER_HEIGHT, CHEST_HEIGHT, ORVALIS_CHEST_HEIGHT, ORVALIS_CHEST_WIDTH, isOrvalisChest, isCampfire, isSapling, isWallTorch, wallTorchTurn, isBrazier, chestTurn, isBed, isChest, isLadder, isMarco, isWaterPlant, isPanel, ladderFacing, ladderTurn, marcoTurn, PANEL_HEIGHT, T } from './voxel';
 
 /**
  * Caixas dos modelos 3D pequenos (ADR 0058): a mira acerta a caixa do objeto (com folga `pad` de toque), não a célula inteira. Marco de Margem: 0,56 × 0,629 × 0,43 m, a largura vira
@@ -28,6 +28,7 @@ export function modelBox(id: number, x: number, y: number, z: number, pad = 0): 
   else if (isBed(id)) return [x - pad, y - pad, z - pad, x + 1 + pad, y + BED_HEIGHT + pad, z + 1 + pad]; // cada metade da cama: a célula inteira até 0,45 m
   else if (isBrazier(id)) { hx = BRAZIER_SIZE.w / 2; hz = BRAZIER_SIZE.d / 2; h = BRAZIER_SIZE.h; }
   else if (isChest(id)) { const o = isOrvalisChest(id), w = o ? ORVALIS_CHEST_WIDTH : CHEST_SIZE.w, d = o ? ORVALIS_CHEST_WIDTH : CHEST_SIZE.d, odd = chestTurn(id) % 2 === 1; hx = (odd ? d : w) / 2; hz = (odd ? w : d) / 2; h = o ? ORVALIS_CHEST_HEIGHT : CHEST_SIZE.h; }
+  else if (isSapling(id)) { hx = hz = 0.2; h = 0.8; } // muda de árvore (ADR 0217): caixa estreita
   else if (isCampfire(id)) { hx = hz = CAMPFIRE_BOX.w / 2; h = CAMPFIRE_BOX.h; } // fogueira (ADR 0146)
   else if (id === T.TORCH) { hx = hz = TORCH_BOX.w / 2; h = TORCH_BOX.h; } // tocha em pé (ADR 0121): caixa de mira um pouco maior que o modelo
   else if (isWallTorch(id)) {

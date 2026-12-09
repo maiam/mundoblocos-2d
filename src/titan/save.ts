@@ -9,7 +9,7 @@
  * v5 (ADR 0047): hotbar de 9 + mochila de 27; o inventário gravado vira `v: 2` (36 espaços); saves v1–v4 migram por seção ao abrir (`Inventory.fromData`).
  * v4 (ADR 0045): `recipes` (receitas descobertas) e `grants` (adição localizada de brasa em partida legada); a cápsula remanescente vira brasa uma única vez ao abrir um save < 4.
  */
-export const TITAN_SAVE_VERSION = 8;
+export const TITAN_SAVE_VERSION = 9;
 const DB_NAME = 'orvalis-titan';
 /** Banco de cada mundo voxel: o Orvalis tem o próprio (as seeds dos dois mundos nunca se misturam; ADR 0105). */
 const DB_NAMES: Record<VoxelWorld, string> = { titan: DB_NAME, orvalis: 'orvalis-voxel' };
@@ -45,6 +45,8 @@ export interface TitanHeader {
   furnaces?: Record<string, { i?: [number, number]; f?: [number, number]; o?: [number, number]; b: number; t: number; c: number }>;
   /** Plantas de Noz de Duna colhidas (ADR 0060): id `nut:x,y,z` → segundos de jogo para rebrotar. Ausente = todas maduras. */
   regrow?: Record<string, number>;
+  /** Folhas crescidas de mudas (ADR 0217): x, y, z achatados; decaem como as geradas. Campo opcional (versão 9): sem ele nenhuma folha editada decai. */
+  grown?: number[];
   /** Plantas de junco cultivadas (ADR 0083): `x,y,z` → idade (0 muda … 2 adulto); a Noz plantada vai como `{ s: 'noz', a: idade }`. Campo opcional: saves sem ele abrem sem plantas. */
   crops?: Record<string, number | { s: 'noz' | 'trigo' | 'cenoura' | 'batata' | 'tomate' | 'beterraba' | 'abobora' | 'melancia'; a: number; /** Caule que gerou um fruto (ADR 0128): a direção dele, 0 a 3. */ d?: number }>;
   /** Baús (ADR 0089): `x,y,z` → 18 espaços `[item, contagem]` ou `[item, contagem, desgaste]` (vazio = null). Campo opcional: saves sem ele abrem com baús vazios. */

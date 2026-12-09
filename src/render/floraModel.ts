@@ -5,7 +5,7 @@ import type { ModelData } from './art/titan';
  * Modelos da flora marinha do Orvalis (ADR 0135), sem arquivo: dois planos cruzados na diagonal da célula (como a planta do Minecraft), com a textura de 16 × 16 da célula do atlas de itens (a mesma `hotbarTex`).
  * Células do atlas: 115 = erva marinha baixa, 119 = erva alta (base), 120 = erva alta (topo), 121 = alga (corpo), 122 = alga (ponta); as quatro últimas **não são itens**, só a textura. O material tem `alphaTest` e `DoubleSide`.
  */
-export const FLORA_CELLS: Readonly<Record<string, number>> = { ervaMarinha: 115, ervaAlta: 119, ervaAltaTopo: 120, alga: 121, algaTopo: 122, ...Object.fromEntries(CORAL_KINDS.map((k, i) => [k, 123 + i])) }; // corais (ADR 0136): coral0–9 = células 123–132, leques coral10–19 = 133–142
+export const FLORA_CELLS: Readonly<Record<string, number>> = { mudaCarvalho: 194, mudaCerejeira: 195, mudaBetula: 196, ervaMarinha: 115, ervaAlta: 119, ervaAltaTopo: 120, alga: 121, algaTopo: 122, ...Object.fromEntries(CORAL_KINDS.map((k, i) => [k, 123 + i])) }; // corais (ADR 0136): coral0–9 = células 123–132, leques coral10–19 = 133–142
 export type FloraKind = string;
 /** Altura do desenho: a erva baixa fica a 80 % da célula; o resto enche a célula. */
 const HEIGHT: Record<string, number> = { ervaMarinha: 0.8, ervaAlta: 1, ervaAltaTopo: 1, alga: 1, algaTopo: 1 }; // corais e leques: 0,9

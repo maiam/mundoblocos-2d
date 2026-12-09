@@ -12,7 +12,7 @@ import { canSleep, tickFrac, WAKE_TICKS } from './sky';
 import { clearWeather, hasWeather } from './weather';
 import { grunhoNearBed } from './grunho';
 import { leafLoot } from './leaves';
-import { orvalisChestId, isOrvalisChest, chestWood, bedWood, isCoralBlock, isCoralFan, isCoralPlant, isWaterPlant, carpentryId, carpentryTurnFacing, furnaceId, isFurnace, isLeaves, isWallTorch, wallTorchId, wallTorchTurn, blockBoxes, doorId, doorRight, doorToggled, doorTurn, isDoor, isDoorHingeRight, isDoorOpen, isDoorUpper, BED_HEIGHT, bedFootId, bedHeadId, bedPartnerOffset, bedTurn, bedTurnFacing, bedColor, blockSpan, chestId, chestTurnFacing, isBed, isBedFoot, isBrazier, isChest, isFull, isLadder, isMat, isSlabBottom, isWoodStair, woodOf, woodStairId, gateId, gateTurn, isGate, isGateOpen, isSolid as isSolidBlock, doorFamily, isTrapdoor, isTrapdoorOpen, trapdoorId, trapdoorToggled, stairId, chairId, ladderFacing, ladderId, ladderTurn, ladderTurnOf, isCopperVein, isAmberVein, isSolid, isVein, LAKE_LAST_Y, marcoId, marcoTurnFacing, panelIdFacing, T, workbenchId, workbenchTurnFacing, Y_MIN } from './voxel';
+import { isSapling, saplingSoil, orvalisChestId, isOrvalisChest, chestWood, bedWood, isCoralBlock, isCoralFan, isCoralPlant, isWaterPlant, carpentryId, carpentryTurnFacing, furnaceId, isFurnace, isLeaves, isWallTorch, wallTorchId, wallTorchTurn, blockBoxes, doorId, doorRight, doorToggled, doorTurn, isDoor, isDoorHingeRight, isDoorOpen, isDoorUpper, BED_HEIGHT, bedFootId, bedHeadId, bedPartnerOffset, bedTurn, bedTurnFacing, bedColor, blockSpan, chestId, chestTurnFacing, isBed, isBedFoot, isBrazier, isChest, isFull, isLadder, isMat, isSlabBottom, isWoodStair, woodOf, woodStairId, gateId, gateTurn, isGate, isGateOpen, isSolid as isSolidBlock, doorFamily, isTrapdoor, isTrapdoorOpen, trapdoorId, trapdoorToggled, stairId, chairId, ladderFacing, ladderId, ladderTurn, ladderTurnOf, isCopperVein, isAmberVein, isSolid, isVein, LAKE_LAST_Y, marcoId, marcoTurnFacing, panelIdFacing, T, workbenchId, workbenchTurnFacing, Y_MIN } from './voxel';
 import { BODY_HALF, BODY_HEIGHT, canPlaceAt, EYE_HEIGHT, newBody, type Hit } from './physics';
 import { BOW_MIN_PROGRESS, bowPower, bowProgress, newArrow } from './arrow';
 import type { TitanSession } from './session';
@@ -220,6 +220,13 @@ function releaseWaterPlants(s: TitanSession, x: number, y: number, z: number, wa
     if (!s.volume.remove(x, yy, z)) break;
     if (item !== null) spillBlock(s, item, 1, x, yy, z);
   }
+}
+
+/** O solo de uma muda foi quebrado (ADR 0217): a muda sai do lugar e cai como item solto. */
+function releaseSapling(s: TitanSession, x: number, y: number, z: number): void {
+  const id = s.volume.get(x, y, z), item = isSapling(id) ? itemOfBlock(id) : null;
+  if (item === null || !s.volume.remove(x, y, z)) return;
+  spillBlock(s, item, 1, x, y, z);
 }
 
 /** O piso de uma esteira foi quebrado: a esteira sai do lugar e cai como item solto. */
@@ -595,6 +602,7 @@ function breakOrCollectBlock(s: TitanSession, hit: Hit): ActionResult {
   releaseReed(s, reed, x, y + 1, z);
   releaseCrop(s, x, y + 1, z);
   releaseMat(s, x, y + 1, z);
+  releaseSapling(s, x, y + 1, z);
   releaseLadders(s, x, y, z);
   releaseTorches(s, x, y, z);
   releaseWaterPlants(s, x, y, z, block); // a flora marinha sobre o bloco quebrado (ou acima da alga quebrada) cai (ADR 0135)
@@ -847,6 +855,7 @@ function placeFromSlotCore(s: TitanSession, hit: Hit, slot: number): ActionResul
     block = r.block;
   }
   const x = hit.x + hit.nx, y = hit.y + hit.ny, z = hit.z + hit.nz;
+  if (isSapling(block) && !saplingSoil(s.volume.get(x, y - 1, z))) return { ok: false, msg: 'A muda precisa de grama ou terra' }; // ADR 0217
   if (block === T.MAT && !matSupported(s, x, y, z)) return { ok: false, msg: 'A esteira precisa de piso firme' }; // ADR 0085: face superior sólida embaixo
   const occupied = s.items; // só as lascas legadas barram; o item solto é deslocado (ADR 0098)
   if (!canPlaceAt(s.volume, s.body, x, y, z, occupied, blockSpan(block))) return { ok: false };
