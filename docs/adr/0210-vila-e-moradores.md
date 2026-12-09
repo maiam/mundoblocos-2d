@@ -1,0 +1,15 @@
+# ADR 0210 — A vila reage à obra do jogador e os moradores usam bolsa e receitas (v0.305.0, protocolo 17)
+
+**Estado:** aceita (09/12/2026); pedido do dono: "Os NPCs não gostam que o personagem construa dentro da vila e vão chamar atenção… correr em direção ao personagem e dizer que não querem… Tomé vai quebrar objetos colocados por um personagem dentro da vila. Nenhum NPC sai da vila. Todos podem usar o inventário e as receitas da mesma forma que o jogador." (aprovado pelo ciclo da ADR 0116)
+
+## Decisão
+1. **Vila** = interior do muro de pedra da Aldeia da Costa (`TerrainGen.village`, a caixa do muro; `CostaGenerator.village`, em todas as versões — não muda o mapa). Só a sala 102 tem NPCs e vila.
+2. **Construir** = pôr bloco ou objeto-bloco dentro da vila (`VillageWatch.note`, por `isBuildingBlock`: tocha, tocha de parede e fogueira são bem-vindas; plantar na horta não é `place`). A sala captura as células da ação `place` (`room.placing` + `onSet`) e as guarda (`villa`, no arquivo da sala como `villa?: [x,y,z][]`; fora do protocolo). Só entra o que **jogador** pôs; o mapa do gerador e o que os NPCs fazem nunca. Quebrar a própria obra a tira da lista.
+3. **Aviso:** o NPC acordado mais perto (dentro da vila) corre até o jogador (`Npc.errand` `warn`, `stepErrand` em `titan/npc.ts`: linha reta dentro da vila — convexa —, `VILLA.runMul` 2,6× a caminhada, alvo sempre preso à vila por `clampToVillage`) e diz a fala (`WARN_LINES`, por NPC) por **`say`** (protocolo 17); no máximo 1 aviso por 20 s por jogador (`canWarn`); se algo o prende, desiste em 20 s e avisa de longe. Depois `endErrand` o devolve ao roteiro pelo nó mais perto das trilhas.
+4. **Tomé desfaz:** a cada ~2 s vai ao bloco de jogador mais perto (`errand` `break`), espera o **tempo de quebra do jogador** (`breakTotalMs` × `toolAdvantage`, com a ferramenta certa da bolsa por `bestToolSlot`) e quebra por **`breakOrCollect`** sobre uma visão da sala com a bolsa dele (`npcView`): o item cai no chão, baú/fornalha cospem o conteúdo, a ferramenta desgasta como a do jogador. Sem ferramenta certa, fabrica na bancada da vila (`craftToolFor`: as mesmas `RECIPES` e `Inventory.tryCraft`; sem bancada a receita recusa, como ao jogador); sem material, quebra de mão. Bloco que não dá para quebrar em 15 s sai da lista.
+5. **Bolsa e receitas:** os 4 NPCs já tinham `Inventory` completa (9 + 27, ADR 0160) salva na sala; Tomé e Gaspar ganham `kit` (Tomé: picareta, machado e pá de madeira + 8 tábuas, 8 hastes, 8 pedras; Gaspar: espada de pedra + material para repô-la). O GOAP do Bento e da Amélia segue igual.
+6. **Ninguém sai da vila:** rota, trilhas, encontro e cama de todos os NPCs ficam no interior do muro (teste `vila.test.ts`); as tarefas só têm alvo dentro (`clampToVillage`).
+
+## Consequências
+- **Protocolo 17** (`say`); servidor: pacote novo (`build:net` + `sync-net`); sem versão nova do gerador (nada do mapa mudou).
+- Pendentes: Gaspar repor a espada quebrada (`craftItem` existe, ainda sem gatilho); obras antigas anteriores a esta versão não entram na lista do Tomé; tarefa de aviso em linha reta pode ficar presa atrás de parede (desiste em 20 s e avisa de longe).

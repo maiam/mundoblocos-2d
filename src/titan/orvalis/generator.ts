@@ -486,6 +486,9 @@ export class CostaGenerator extends OrvalisGenerator {
 
   constructor(seed: number, version: number = COSTA_GENERATOR_VERSION) { super(seed, version); }
 
+  /** A vila (ADR 0210): a caixa do muro. Vale em todas as versões da Costa (não muda o mapa). */
+  get village(): { x0: number; z0: number; x1: number; z1: number } { const [x0, z0, x1, z1] = COSTA_WALL_BOX; return { x0, z0, x1, z1 }; }
+
   /** A gruta da Costa (v110): uma só, nos quadrantes do norte (a montanha), longe do muro, das casas e dos acampamentos. */
   protected override grutaQuadrants(): readonly number[] { return [0, 1]; }
   protected override grutaMax(): number { return 1; }

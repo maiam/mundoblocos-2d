@@ -5,7 +5,10 @@ import { type Fauna, newFauna, stepFauna, tickBreeding } from '../../titan/fauna
 import { grunhoAlive, grunhoNearBed, stepGrunho, type Grunho } from '../../titan/grunho';
 import { feedHeld, stepFeed } from '../../titan/goapFeed';
 import { farmHeld, stepFarm } from '../../titan/goapFarm';
-import { npcBagsFromData, npcBagsToData, stepNpc, type Npc } from '../../titan/npc';
+import { endErrand, npcBagsFromData, npcBagsToData, npcInside, stepNpc, type Npc } from '../../titan/npc';
+import { bestToolSlot, clampToVillage, craftToolFor, tableNear, VILLA, VillageWatch, warnLine } from '../../titan/villa';
+import { breakTotalMs, blockToolOf, toolAdvantage } from '../../titan/breaking';
+
 import { isBrazier, isCraftingTable, isFurnace, isDoor, isDoorOpen } from '../../titan/voxel';
 import { feedFaunaFromSlot, milkFaunaFromSlot } from '../../titan/faunaFeed';
 import { Item } from '../../titan/items';
@@ -21,7 +24,7 @@ import { stepCoral } from '../../titan/coral';
 import type { VoxelWorld } from '../../titan/terrain';
 import { craft, CRAFT_MESSAGES, recipeById, type Station } from '../../titan/recipes';
 import { Inventory, type InventoryData } from '../../titan/inventory';
-import { EYE_HEIGHT, newBody } from '../../titan/physics';
+import { EYE_HEIGHT, newBody, type Hit } from '../../titan/physics';
 import type { ChunkRecord, TitanHeader } from '../../titan/save';
 import { tickLeaves } from '../../titan/leaves';
 import { cropsToData, fresh, generatorFor, headerOf, isRaining, resume, tickCrops, tickFurnaces, tickRegrow, tickWeather, type TitanSession } from '../../titan/session';
@@ -56,7 +59,7 @@ export const TITAN_STRIKE_REACH = ATTACK_REACH + 2;
 
 interface Player { id: number; name: string; view: TitanSession; moved: boolean; /** Última vez (relógio da sala) que golpeou um animal. */ struckAt: number; /** Último disparo do arco (relógio da sala, ADR 0190). */ shotAt: number; /** Golpes seguidos do combo (ADR 0189). */ combo: number; /** Cama onde deitou esperando a noite passar (`null` = acordado). */ bed: { x: number; y: number; z: number } | null; /** Última mensagem `boat` de quem pilota (relógio da sala), para conferir a velocidade. */ lastBoatAt: number }
 interface SavedPlayer { x: number; y: number; z: number; yaw: number; pitch: number; sel: number; bag: unknown; vitals: VitalsData; spawn: { x: number; y: number; z: number } | null; known: string[] }
-export interface TitanRoomSnapshot { v: number; header: TitanHeader; chunks: ChunkRecord[]; players: Record<string, SavedPlayer>; /** 1 = a fauna do cabeçalho é a da sala (ADR 0138, entrega B); ausente = arquivo antigo, a fauna volta à da seed. */ fauna?: 1; /** Bolsas dos NPCs por `id` (ADR 0160, Fase 2); ausente = arquivo antigo, cada NPC volta ao `kit`. */ npcBags?: Record<string, InventoryData> }
+export interface TitanRoomSnapshot { v: number; header: TitanHeader; chunks: ChunkRecord[]; players: Record<string, SavedPlayer>; /** 1 = a fauna do cabeçalho é a da sala (ADR 0138, entrega B); ausente = arquivo antigo, a fauna volta à da seed. */ fauna?: 1; /** Bolsas dos NPCs por `id` (ADR 0160, Fase 2); ausente = arquivo antigo, cada NPC volta ao `kit`. */ npcBags?: Record<string, InventoryData>; /** Blocos postos por jogadores dentro da vila (ADR 0210), `[x, y, z]`; ausente = nenhum. */ villa?: Array<[number, number, number]> }
 
 /**
  * Visão de um jogador: herda o mundo da sessão da sala e tem corpo, bolsa, vida, seleção, ponto de retorno e receitas próprios. Os contadores que as ações incrementam (`time`, `days`,
@@ -101,6 +104,12 @@ export class TitanRoom {
   /** Voadores ambiente (ADR 0206): contador de ids e relógio do sorteio; só de execução. */
   private readonly ambientCounter = { n: 0 };
   private readonly ambientState = { acc: 0 };
+  /** A vila e o que jogadores construíram nela (ADR 0210); `null` sem vila (só a Aldeia da Costa tem). */
+  private villa: VillageWatch | null = null;
+  /** Captura as células postas durante uma ação `place` (para avisar e para o Tomé desfazer). */
+  private placing: Array<[number, number, number, number]> | null = null;
+  /** Segundos até o NPC poder começar outra quebra/fabricação (Tomé). */
+  private readonly npcCool = new Map<string, number>();
 
   /** `kind` = o mundo da sala (ADR 0138): o Titã ou o Orvalis em voxel, cada um com o gerador, os itens e as regras dele. A fauna de fazenda é da sala (entrega B); a pesca e os botes ainda não (entrega C). */
   constructor(readonly id: number, readonly name: string, readonly seed: number, private readonly rand: () => number = Math.random, readonly kind: VoxelWorld = 'titan', readonly terrain?: 'costa') {
@@ -109,7 +118,8 @@ export class TitanRoom {
   }
 
   private hook(): void {
-    this.world.volume.onSet = (x, y, z, id) => { this.pending.push([x, y, z, id]); };
+    this.world.volume.onSet = (x, y, z, id) => { this.pending.push([x, y, z, id]); this.placing?.push([x, y, z, id]); };
+    const vb = this.world.volume.gen.village; this.villa = vb ? new VillageWatch(vb) : null;
     this.lastDropsRev = this.world.dropsRev;
   }
 
@@ -201,8 +211,8 @@ export class TitanRoom {
     if (near) {
       r = { ok: false };
       switch (a.k) {
-        case 'place': r = placeFromSlot(v, a.hit, a.slot); break;
-        case 'break': r = this.boatRidden(a.hit.item) ? { ok: false, msg: 'Há alguém a bordo' } : breakOrCollect(v, a.hit); break; // o bote com piloto não se recolhe
+        case 'place': this.placing = []; r = placeFromSlot(v, a.hit, a.slot); { const placed = this.placing; this.placing = null; if (r.ok) this.afterPlace(p, placed); } break;
+        case 'break': r = this.boatRidden(a.hit.item) ? { ok: false, msg: 'Há alguém a bordo' } : breakOrCollect(v, a.hit); if (r.ok && !a.hit.item) this.villa?.clear(a.hit.x, a.hit.y, a.hit.z); break; // o bote com piloto não se recolhe; quebrar a própria obra é livre (ADR 0210)
         case 'use': r = this.useCell(p, a.x, a.y, a.z); break;
         case 'chest': {
           r = a.op === 'in' ? chestMoveIn(v, a.x, a.y, a.z, a.slot) : chestTakeOut(v, a.x, a.y, a.z, a.i);
@@ -247,6 +257,76 @@ export class TitanRoom {
     if (!!v.fishing !== !!fishBefore || v.fishing?.phase !== fishBefore?.phase) out.push(this.bobberMsg(p)); // a boia lançada ou recolhida: só o dono a vê (ADR 0138, entrega C)
     this.dirty = true;
     return [{ to: p.id, msg: { t: 'applied', seq, ok: r.ok, ...(r.ok && a.k === 'eat' ? { fed: { hunger: v.vitals.hunger, saturation: v.vitals.saturation } } : {}), ...(r.msg ? { msg: r.msg } : {}), ...(r.open !== undefined ? { open: r.open } : {}), ...(r.hit && r.hit.damage > 0 ? { hit: { d: Math.round(r.hit.damage * 10) / 10, ...(r.hit.crit ? { c: 1 as const } : {}), ...(r.hit.dead ? { k: 1 as const } : {}) } } : {}), bag: v.inventory.toData() } }, ...out, ...this.flush()];
+  }
+
+  // ---- A vila (ADR 0210) ----
+
+  /** Depois de um jogador pôr bloco: o que é obra dentro da vila vira alvo do Tomé, e o NPC mais perto corre a avisar (no máximo 1 aviso por `warnCooldownS` por jogador). */
+  private afterPlace(p: Player, placed: ReadonlyArray<readonly [number, number, number, number]>): void {
+    const vil = this.villa;
+    if (!vil) return;
+    let built = false;
+    for (const [x, y, z, id] of placed) if (vil.note(x, y, z, id)) built = true;
+    if (!built || !vil.canWarn(p.id, this.clock)) return;
+    const b = p.view.body;
+    const cand = this.world.npcs.filter((n) => n.phase !== 'sleep' && !n.errand && npcInside(n, vil.box)).sort((m, n2) => Math.hypot(m.body.x - b.x, m.body.z - b.z) - Math.hypot(n2.body.x - b.x, n2.body.z - b.z))[0];
+    if (!cand) return;
+    const t = clampToVillage(vil.box, b.x, b.z);
+    cand.errand = { kind: 'warn', x: t.x, z: t.z, reach: VILLA.warnReachM, t: 0, waited: 0, arrived: false, to: p.id, line: warnLine(cand.def.id, Math.floor(this.clock * 1000)) };
+  }
+
+  /** A visão de um NPC: a mesma `TitanSession` que o jogador usa nas ações, com a bolsa e o corpo dele (as regras são as mesmas de `actions.ts`, ADR 0210). */
+  private npcView(n: Npc, selected: number): TitanSession { return playerView(this.world, { body: n.body, yaw: n.yaw, pitch: 0, selected, inventory: n.bag, vitals: newVitals() }); }
+
+  /** O que o NPC faz a cada passo além do roteiro: concluir o aviso e o Tomé desfazer obra de jogador (ir à bancada se faltar ferramenta, quebrar com a certa; o item cai no chão). */
+  private villageWork(n: Npc, dt: number, out: TitanOutgoing[]): void {
+    const vil = this.villa, e = n.errand;
+    if (!vil) return;
+    this.npcCool.set(n.id, Math.max(0, (this.npcCool.get(n.id) ?? 0) - dt));
+    const vol = this.world.volume;
+    if (e) {
+      if (e.kind === 'warn') {
+        if ((e.arrived && e.t >= 0.5) || e.waited >= VILLA.giveUpS) {
+          if (e.to !== undefined && e.line && this.players.has(e.to)) out.push({ to: e.to, msg: { t: 'say', npc: n.def.id, text: e.line } });
+          endErrand(n);
+        }
+      } else if (e.kind === 'craft') {
+        if (e.arrived && e.t >= 1) { const c = e.cell ? vol.get(e.cell.x, e.cell.y, e.cell.z) : 0; craftToolFor(n.bag, c, !!tableNear(vol, n.body.x, n.body.y, n.body.z)); this.dirty = true; this.npcCool.set(n.id, 0.5); endErrand(n); }
+        else if (e.waited >= VILLA.breakGiveUpS) { endErrand(n); }
+      } else if (e.cell) {
+        const { x, y, z } = e.cell, block = vol.get(x, y, z);
+        if (block === 0 || !vil.placed.has(`${x},${y},${z}`)) { endErrand(n); return; } // já não está lá: acabou
+        const slot = bestToolSlot(n.bag, block), item = slot === null ? undefined : n.bag.get(slot)?.item, total = breakTotalMs('block', block, toolAdvantage(item, block));
+        if (e.waited >= VILLA.breakGiveUpS || total === null) { vil.clear(x, y, z); endErrand(n); return; } // não dá para quebrar: deixa para lá
+        if (e.arrived && e.t * 1000 >= total) {
+          if (slot !== null) n.bag.move(slot, 0);
+          const hotbar = [...Array(9).keys()].find((i) => !n.bag.get(i)) ?? 8, sel = slot !== null ? 0 : hotbar;
+          breakOrCollect(this.npcView(n, sel), { x, y, z, nx: 0, ny: 1, nz: 0 } as Hit);
+          vil.clear(x, y, z); this.dirty = true; this.npcCool.set(n.id, VILLA.breakEveryS); endErrand(n);
+        }
+      }
+      return;
+    }
+    if (n.def.work !== 'inspect' || n.mode === 'sleep' || n.phase === 'sleep' || n.phase === 'talk' || (this.npcCool.get(n.id) ?? 0) > 0 || !npcInside(n, vil.box)) return;
+    const c = vil.nearest(n.body.x, n.body.z);
+    if (!c) return;
+    const block = vol.get(c.x, c.y, c.z);
+    if (block === 0) { vil.clear(c.x, c.y, c.z); return; }
+    if (blockToolOf(block) && bestToolSlot(n.bag, block) === null) { // sem a ferramenta certa: fabrica na bancada (as mesmas receitas do jogador), indo até ela se preciso
+      const here = tableNear(vol, n.body.x, n.body.y, n.body.z), table = here ?? this.findTable();
+      if (here) { craftToolFor(n.bag, block, true); this.dirty = true; }
+      else if (table) { n.errand = { kind: 'craft', x: table.x + 0.5, z: table.z + 0.5, reach: VILLA.stationReachM - 0.5, t: 0, waited: 0, arrived: false, cell: c }; return; }
+    }
+    n.errand = { kind: 'break', x: c.x + 0.5, z: c.z + 0.5, reach: VILLA.breakReachM, t: 0, waited: 0, arrived: false, cell: c };
+  }
+
+  /** A bancada de carpintaria da vila (a primeira achada no andar da aldeia). */
+  private findTable(): { x: number; y: number; z: number } | null {
+    const vil = this.villa;
+    if (!vil) return null;
+    const { x0, z0, x1, z1 } = vil.box, a = this.world.volume.gen.arrival;
+    for (let y = a.y - 2; y <= a.y + 6; y++) for (let z = z0 + 1; z < z1; z++) for (let x = x0 + 1; x < x1; x++) if (isCraftingTable(this.world.volume.get(x, y, z))) return { x, y, z };
+    return null;
   }
 
   /** Porta abre/fecha; cama marca o ponto de retorno e, à noite, a noite só passa quando **todos** da sala estão na cama (o relógio é de todos). */
@@ -458,7 +538,8 @@ export class TitanRoom {
       const players = list.map((p) => ({ x: p.view.body.x, y: p.view.body.y, z: p.view.body.z }));
       for (const n of w.npcs) {
         if (!list.some((p) => Math.hypot(n.body.x - p.view.body.x, n.body.z - p.view.body.z) <= TITAN_NPC_SIM_RADIUS)) continue;
-        this.npcMoving.set(n.id, stepNpc(n, w.volume, dt, { frac: w.time, players, npcs: w.npcs, farm: (nn, d) => (nn.farm ? stepFarm : stepFeed)(w, nn, d, () => { this.dirty = true; }), door: (x, y, z, open) => { const id = w.volume.get(x, y, z); if (isDoor(id) && isDoorOpen(id) !== open) { useDoor(w, x, y, z); this.dirty = true; } } }).moving); // roteiro do dia (ADR 0155): a hora, os jogadores e as portas
+        this.npcMoving.set(n.id, stepNpc(n, w.volume, dt, { frac: w.time, players, npcs: w.npcs, village: this.villa?.box, farm: (nn, d) => (nn.farm ? stepFarm : stepFeed)(w, nn, d, () => { this.dirty = true; }), door: (x, y, z, open) => { const id = w.volume.get(x, y, z); if (isDoor(id) && isDoorOpen(id) !== open) { useDoor(w, x, y, z); this.dirty = true; } } }).moving); // roteiro do dia (ADR 0155): a hora, os jogadores e as portas
+        this.villageWork(n, dt, out);
       }
     }
     this.sinceNpcs += dt;
@@ -515,7 +596,7 @@ export class TitanRoom {
   snapshot(): TitanRoomSnapshot {
     this.dirty = false;
     for (const p of this.players.values()) this.keep(p);
-    return { v: TITAN_SNAPSHOT_VERSION, fauna: 1, header: headerOf(this.world), chunks: this.world.volume.dirtyChunks().map(({ cx, cz, edits }) => ({ cx, cz, edits })), players: Object.fromEntries(this.saved), ...(this.world.npcs.length ? { npcBags: npcBagsToData(this.world.npcs) } : {}) };
+    return { v: TITAN_SNAPSHOT_VERSION, fauna: 1, header: headerOf(this.world), chunks: this.world.volume.dirtyChunks().map(({ cx, cz, edits }) => ({ cx, cz, edits })), players: Object.fromEntries(this.saved), ...(this.world.npcs.length ? { npcBags: npcBagsToData(this.world.npcs) } : {}), ...(this.villa?.placed.size ? { villa: this.villa.toData() } : {}) };
   }
 
   /** Restaura uma sala vazia a partir de um `snapshot`; devolve `false` (sem mudar nada) se a seed ou o gerador não batem. */
@@ -537,6 +618,7 @@ export class TitanRoom {
     for (const [k, v] of Object.entries(snap.players ?? {})) this.saved.set(k, v);
     this.pending = [];
     this.hook();
+    this.villa?.fromData(snap.villa); // as obras de jogadores na vila (ADR 0210)
     this.dirty = false;
     return true;
   }

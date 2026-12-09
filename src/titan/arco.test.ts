@@ -84,7 +84,7 @@ describe('arco e flechas (ADR 0190)', () => {
     expect(s.arrows[0]!.dmg).toBe(ARROW_MAX_DAMAGE); expect(s.inventory.get(s.selected)!.wear).toBe(1);
   });
   it('protocolo 15: ação shoot é validada', () => {
-    expect(TITAN_PROTOCOL_VERSION).toBe(16);
+    expect(TITAN_PROTOCOL_VERSION).toBe(17);
     expect(parseTitanAction({ k: 'shoot', dx: 1, dy: 0, dz: 0 })).toEqual({ k: 'shoot', dx: 1, dy: 0, dz: 0 });
     expect(parseTitanAction({ k: 'shoot', dx: 'x', dy: 0, dz: 0 })).toBeNull();
     expect(parseTitanAction({ k: 'shoot', dx: 9, dy: 0, dz: 0 })).toBeNull();

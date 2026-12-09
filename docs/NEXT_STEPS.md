@@ -64,6 +64,8 @@ Os 94 PNGs estão em `assets-src/orvalis-voxel/catalogo/` (mapa em `catalogo/LEI
 **Texturas de bloco em 16 px (ADR 0200, v0.295.0):** feito para o Orvalis. **Degrau e mureta de pedra:** feitos (ADR 0201, v0.296.0). **Decisões pendentes do dono:** refazer no mesmo estilo as texturas do Titã (49 tiles de 32 px), os modelos 3D de cama/baú/cerca/porta e as criaturas/NPCs; conferir no aparelho a leitura dos tiles novos (tom da grama, solo arado, corais).
 
 **Fogo em 3D (ADR 0199, v0.294.0):** feito (modelo, chama animada, fagulhas, fumaça, crepitar). **Para o dono testar no aparelho:** leitura da chama de dia/noite, quantidade de fumaça e volume do crepitar (números em `FIRE_FX`/`crackleGain`). **Pendências:** tremular da luz do entorno (exige luz de bloco fora dos vértices), fumaça da tocha de parede saindo da parede, cozinhar na fogueira (ADR 0146), fogueira das almas (arte de estoque).
+**A vila (ADR 0210, v0.305.0):** feito; servidor: pacote novo (protocolo 17); pendentes: Gaspar repor a espada (`craftItem`), aviso preso atrás de parede, obras antigas fora da lista do Tomé.
+
 **Grutas (ADR 0209, v0.304.0):** feito; servidor: pacote novo + `generatorVersion` 110; pendentes: minério/fauna/luz na gruta.
 
 **Leite (ADR 0208, v0.303.0):** feito; servidor: pacote novo (`build:net` + `sync-net`); pendente: segurar 1,6 s para beber.

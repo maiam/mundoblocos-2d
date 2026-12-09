@@ -11,7 +11,7 @@ import { eyesSubmerged } from './underwater';
 import { creatureAim, farejadorPose, KINDS, stepFarejador } from './creature';
 import { attackCooldownOf, attackProgress, comboStep, ATTACK_REACH, isFallingStrike, knockFrom, KNOCK_SPEED, MIN_STRIKE_GAP_S, invulnDamage, attackCreature, attackFauna, attackGrunho, tickArrows, tickRespawn } from './combat';
 import { GRUNHO, grunhoAim, grunhoAlive, grunhoPose, stepGrunho } from './grunho';
-import { meetChatter, npcAim, npcPose, stepNpc } from './npc';
+import { meetChatter, NPCS, npcAim, npcPose, stepNpc } from './npc';
 import { npcChatLine, npcGreetLine, npcTalkLine } from './npcSpeech';
 import { BABY_SCALE, FAUNA_KINDS, faunaAim, faunaPose, isBreedFood, maxHp, stepFauna, tickBreeding } from './fauna';
 import { feedFaunaFromSlot, milkFaunaFromSlot } from './faunaFeed';
@@ -1221,6 +1221,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       onBag: () => { if (inited) { gameAudio.playItemPickup(); refresh(); } },
       onPlayers: () => { view.setRemotePlayers([...client!.remotes.values()]); paintRoomBtn(); },
       onHitmark: (d, c, k) => showHit({ damage: d, crit: c, dead: k }),
+      onSay: (npc, text) => notice(`${NPCS[npc]?.name ?? npc}: ${text}`), // o aviso de obra na vila (ADR 0210)
       onHurt: (d, kind, fx, fz, kn) => { if (!takeHit(d, fx, fz, kn)) return; notice(kind === 'morcego' ? 'O morcego te mordeu.' : kind === 'grunho' ? 'O Grunho te acertou com a clava.' : kind === 'grande' ? 'O Farejador grande te acertou: 2 corações.' : 'O Farejador pequeno te acertou.'); },
       onRespawn: () => { dying = false; airTop = session.body.y; wasAir = false; steps.reset(); view.setItems(visibleItems(session)); paintVitals(false); refresh(); },
       onBobber: (e) => { view.setItems(visibleItems(session)); if (e === 'bite') { notice('Fisgou! Toque para recolher'); gameAudio.playWaterPour(); } else if (e === 'lost') notice('A linha se soltou'); },

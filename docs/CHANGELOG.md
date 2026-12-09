@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.305.0 — A vila reage à obra e os moradores usam bolsa e receitas (09/12/2026, protocolo 17)
+- **ADR 0210.** Construir dentro do muro da Aldeia da Costa faz o NPC mais perto correr até o jogador e avisar (`say`, 1 por 20 s); o Tomé desfaz as obras de jogador com a ferramenta certa (fabrica na bancada pelas receitas do jogador; o item cai no chão); Tomé e Gaspar ganham kit na bolsa; teste de que nenhum NPC sai do muro. Servidor com pacote novo.
+
 ## Orvalis v0.304.0 — Grutas (09/12/2026, gerador solo v7 e Costa v110)
 - **ADR 0209.** Até 4 grutas por ilha (câmara oval + túnel de 3 × 3) na partida individual nova (v7) e uma gruta na montanha ao norte da Aldeia da Costa (v110, fora do muro); só ar escavado, escura (os morcegos se abrigam nela). Arquivos antigos da sala migram para a v110 mantendo as edições. Protocolo segue 16; servidor com pacote novo.
 
