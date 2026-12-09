@@ -392,6 +392,10 @@ export function standingCrops(s: TitanSession): Array<{ x: number; y: number; z:
 /** Chove agora neste mundo? (ADR 0118: só o Orvalis tem clima.) */
 export const isRaining = (s: TitanSession): boolean => s.weather.raining && hasWeather(s.volume.gen.world);
 /** Passa `dt` s de jogo ativo no clima; devolve se o marcador virou (o save e, na sala, os clientes precisam saber). */
+/** Tempestade (chuva e trovão juntos, ADR 0222): só no Orvalis. */
+export const isStorming = (s: TitanSession): boolean => isRaining(s) && s.weather.thunder;
+/** Topo da coluna (x, z): a célula acima do bloco mais alto não vazio (onde o raio cai). */
+export function columnTop(v: TitanVolume, x: number, z: number): number { for (let y = Y_MAX; y >= Y_MIN; y--) if (v.get(x, y, z) !== T.AIR) return y + 1; return -63; }
 export function tickWeather(s: TitanSession, dt: number, rng: () => number): boolean { return hasWeather(s.volume.gen.world) && stepWeather(s.weather, dt, rng); }
 /** Nenhum bloco sólido acima da célula (x, y, z) até o topo do mundo: a chuva e a luz do céu chegam. */
 export function skyOpenAbove(s: TitanSession, x: number, y: number, z: number): boolean {

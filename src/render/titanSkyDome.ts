@@ -14,6 +14,7 @@ void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix 
 const FRAG = /* glsl */ `
 uniform vec3 uZenith, uMid, uHorizon, uFog, uGlowDir, uGlow, uCool, uSatDir;
 uniform vec2 uStarRot;
+uniform float uFlash;
 uniform float uGlowK, uCoolK, uHaze, uStars, uTime, uSaturn, uStarRich;
 varying vec3 vDir;
 float hash(vec3 p) { p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -64,6 +65,7 @@ void main() {
     float disc = exp(-pow(length(q) / 0.035, 2.0)) * 0.35;
     col += vec3(0.95, 0.82, 0.55) * (ring * arc * 0.42 + disc * 0.45) * uSaturn * smoothstep(0.2, 0.46, d.y);
   }
+  col += vec3(0.72, 0.78, 1.0) * uFlash * (0.35 + 0.4 * (1.0 - h)); // clarão do raio (ADR 0222): o céu todo clareia, mais perto do horizonte
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -82,7 +84,7 @@ export class SkyDome {
     this.u = {
       uZenith: col(), uMid: col(), uHorizon: col(), uFog: col(), uGlow: col(),
       uGlowDir: { value: new THREE.Vector3(1, 0, 0) }, uCool: { value: new THREE.Vector3(1, 1, 1) }, uSatDir: { value: new THREE.Vector3(...SATURN_DIR) },
-      uGlowK: { value: 0 }, uCoolK: { value: 0 }, uHaze: { value: 0 }, uStars: { value: 0 }, uStarRich: { value: 0 }, uStarRot: { value: new THREE.Vector2(1, 0) }, uTime: { value: 0 }, uSaturn: { value: 0 },
+      uGlowK: { value: 0 }, uCoolK: { value: 0 }, uHaze: { value: 0 }, uFlash: { value: 0 }, uStars: { value: 0 }, uStarRich: { value: 0 }, uStarRot: { value: new THREE.Vector2(1, 0) }, uTime: { value: 0 }, uSaturn: { value: 0 },
     };
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 12), new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, side: THREE.BackSide, depthWrite: false, fog: false }));
     this.mesh.renderOrder = -1;
@@ -98,6 +100,8 @@ export class SkyDome {
     this.u.uGlowK.value = sky.glowK; this.u.uCoolK.value = sky.coolK; this.u.uHaze.value = sky.haze; this.u.uStars.value = sky.stars; this.u.uStarRich.value = sky.starSky.rich ? 1 : 0;
     (this.u.uStarRot.value as THREE.Vector2).set(Math.cos(sky.starSky.rot), Math.sin(sky.starSky.rot));
   }
+  /** Clarão do raio (0–1). */
+  setFlash(v: number): void { this.u.uFlash.value = v; }
   setTime(t: number): void { this.u.uTime.value = t; }
   /** 0–1: quanto de Saturno aparece agora. */
   setSaturn(v: number): void { this.u.uSaturn.value = v; }

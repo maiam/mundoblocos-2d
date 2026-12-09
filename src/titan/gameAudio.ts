@@ -232,6 +232,17 @@ export class GameSoundSynthesizer {
     });
   }
 
+  /** Trovão (ADR 0222): estalo seco só se for perto, depois um estrondo grave que rola; chega `delay` s depois do clarão e fica mais baixo com a distância (`gain` 0–1). */
+  playThunder(delay: number, gain: number): void {
+    if (gain <= 0.01) return;
+    this.safe((now) => {
+      const t = now + Math.max(0, delay), g = Math.min(1, gain);
+      if (g > 0.5) this.burst(t, 0.09, 2600, 0.9, 0.35 * g, 'bandpass', 0.001);
+      this.burst(t + 0.03, 1.6 + 1.4 * g, 170, 0.7, 0.55 * g, 'lowpass', 0.04, 70);
+      this.burst(t + 0.5, 1.8, 120, 0.7, 0.3 * g, 'lowpass', 0.2, 55);
+      this.tone(t, 70, 32, 1.8 + g, 'sine', 0.22 * g);
+    });
+  }
   /** Crepitar da Fogueira (ADR 0199; a Wiki sorteia `block.campfire.crackle` enquanto acesa): 2–4 estalos secos e curtos de ruído filtrado, com tom e intervalo sorteados; `gain` (0–1) vem da distância. */
   playCrackle(gain: number): void {
     if (gain <= 0.01) return;

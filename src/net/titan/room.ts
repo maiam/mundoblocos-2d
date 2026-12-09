@@ -22,13 +22,14 @@ import { stepFishing } from '../../titan/fishing';
 import { CostaGenerator, COSTA_GENERATOR_VERSION, isCostaVersion, OrvalisGenerator, orvalisGeneratorFor } from '../../titan/orvalis/generator';
 import { stepCoral } from '../../titan/coral';
 import type { VoxelWorld } from '../../titan/terrain';
+import { newLightning, stepLightning, type LightningState } from '../../titan/lightning';
 import { craft, CRAFT_MESSAGES, recipeById, type Station } from '../../titan/recipes';
 import { Inventory, type InventoryData } from '../../titan/inventory';
 import { EYE_HEIGHT, newBody, type Hit } from '../../titan/physics';
 import type { ChunkRecord, TitanHeader } from '../../titan/save';
 import { tickLeaves } from '../../titan/leaves';
 import { tickSaplings } from '../../titan/saplings';
-import { cropsToData, fresh, generatorFor, headerOf, isRaining, resume, tickCrops, tickFurnaces, tickRegrow, tickWeather, type TitanSession } from '../../titan/session';
+import { cropsToData, fresh, generatorFor, headerOf, columnTop, isRaining, isStorming, resume, tickCrops, tickFurnaces, tickRegrow, tickWeather, type TitanSession } from '../../titan/session';
 import { advanceDay, canSleep, isNightTime } from '../../titan/sky';
 import { tickAmbient } from '../../titan/ambient';
 import { FLYER, isFlyer } from '../../titan/flyers';
@@ -93,6 +94,7 @@ export class TitanRoom {
   private arrowSeq = 0;
   private hadArrows = false;
   private timeDirty = false;
+  private lightning!: LightningState; // criado no construtor (`rand` é parâmetro dele)
   private sinceFauna = 0;
   private lastBoatsSig = '[]';
   private sinceFaunaSave = 0;
@@ -115,6 +117,7 @@ export class TitanRoom {
 
   /** `kind` = o mundo da sala (ADR 0138): o Titã ou o Orvalis em voxel, cada um com o gerador, os itens e as regras dele. A fauna de fazenda é da sala (entrega B); a pesca e os botes ainda não (entrega C). */
   constructor(readonly id: number, readonly name: string, readonly seed: number, private readonly rand: () => number = Math.random, readonly kind: VoxelWorld = 'titan', readonly terrain?: 'costa') {
+    this.lightning = newLightning(rand);
     this.world = fresh(kind === 'orvalis' ? (terrain === 'costa' ? new CostaGenerator(seed) : new OrvalisGenerator(seed)) : new TitanGenerator(seed));
     this.hook();
   }
@@ -490,6 +493,8 @@ export class TitanRoom {
     w.time = advanceDay(w.time, dt);
     if (w.time < before) w.days++;
     if (tickWeather(w, dt, this.rand)) { this.timeDirty = true; this.dirty = true; } // a chuva liga ou desliga: todos recebem na próxima mensagem de hora e o save guarda
+    const strike = stepLightning(this.lightning, dt, isStorming(w), this.rand, [...this.players.values()].map((p) => ({ x: p.view.body.x, z: p.view.body.z })), (x, z) => columnTop(w.volume, x, z));
+    if (strike) out.push({ to: 'all', msg: { t: 'bolt', ...strike } }); // o raio é da sala (ADR 0222): todos veem; o aparelho só desenha e toca o trovão
     this.clock += dt;
     if (tickFurnaces(w, dt)) this.dirty = true;
     if (tickRegrow(w, dt)) this.dirty = true;
@@ -601,7 +606,7 @@ export class TitanRoom {
       this.cropsSig = sig;
     }
     if (this.sinceFurnaces >= TITAN_FURNACES_EVERY && w.furnaces.size) { this.sinceFurnaces = 0; out.push(this.furnacesMsg()); }
-    if (this.timeDirty) { this.timeDirty = false; out.push({ to: 'all', msg: { t: 'time', time: w.time, days: w.days, rain: isRaining(w) } }); }
+    if (this.timeDirty) { this.timeDirty = false; out.push({ to: 'all', msg: { t: 'time', time: w.time, days: w.days, rain: isRaining(w), thunder: w.weather.thunder } }); }
     this.sincePlayers += dt; this.sinceTime += dt;
     if (this.sincePlayers >= TITAN_PLAYERS_EVERY && this.players.size) {
       this.sincePlayers = 0;
@@ -609,7 +614,7 @@ export class TitanRoom {
       for (const p of moved) p.moved = false;
       if (moved.length) out.push({ to: 'all', msg: { t: 'players', list: moved.map((p) => this.info(p)) } });
     }
-    if (this.sinceTime >= TITAN_TIME_EVERY) { this.sinceTime = 0; out.push({ to: 'all', msg: { t: 'time', time: w.time, days: w.days, rain: isRaining(w) } }); }
+    if (this.sinceTime >= TITAN_TIME_EVERY) { this.sinceTime = 0; out.push({ to: 'all', msg: { t: 'time', time: w.time, days: w.days, rain: isRaining(w), thunder: w.weather.thunder } }); }
     return [...out, ...this.flush()];
   }
 

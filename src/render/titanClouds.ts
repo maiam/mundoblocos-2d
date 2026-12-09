@@ -23,6 +23,7 @@ void main() { vec4 w = modelMatrix * vec4(position, 1.0); vXZ = w.xz; gl_Positio
 const FRAG = /* glsl */ `
 uniform sampler2D uMask;
 uniform vec3 uColor, uEye;
+uniform float uFlash;
 uniform float uAlpha, uShift, uTone, uCell, uNear, uFar;
 varying vec2 vXZ;
 void main() {
@@ -31,7 +32,7 @@ void main() {
   float fade = 1.0 - smoothstep(uNear, uFar, distance(vXZ, uEye.xz));
   float a = t.a * uAlpha * fade;
   if (a < 0.01) discard;
-  gl_FragColor = vec4(uColor * t.r * uTone, a);
+  gl_FragColor = vec4(uColor * t.r * uTone + vec3(0.7, 0.75, 1.0) * uFlash * 0.6 * t.r, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -46,7 +47,7 @@ export class CloudLayer {
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.flipY = false; tex.needsUpdate = true;
     this.u = {
       uMask: { value: tex }, uColor: { value: new THREE.Color(1, 1, 1) }, uEye: { value: new THREE.Vector3() },
-      uAlpha: { value: 0.9 }, uShift: { value: 0 }, uCell: { value: CLOUD_CELL }, uNear: { value: FADE_NEAR }, uFar: { value: FADE_FAR },
+      uFlash: { value: 0 }, uAlpha: { value: 0.9 }, uShift: { value: 0 }, uCell: { value: CLOUD_CELL }, uNear: { value: FADE_NEAR }, uFar: { value: FADE_FAR },
     };
     const geo = new THREE.PlaneGeometry(SIZE, SIZE); geo.rotateX(-Math.PI / 2);
     this.mesh = new THREE.Group(); this.mesh.visible = false;
@@ -55,6 +56,9 @@ export class CloudLayer {
       m.position.y = L.dy; m.frustumCulled = false; m.renderOrder = -0.5; this.mesh.add(m);
     }
   }
+
+  /** Clarão do raio (0–1): as nuvens acendem por dentro. */
+  setFlash(v: number): void { this.u.uFlash.value = v; }
 
   /** Cor sRGB e opacidade da hora (de `skyAt(...).cloud`). */
   setLook(color: RGB, alpha: number): void { this.tmp.setRGB(color[0], color[1], color[2], THREE.SRGBColorSpace); (this.u.uColor.value as THREE.Color).copy(this.tmp); this.u.uAlpha.value = alpha; }

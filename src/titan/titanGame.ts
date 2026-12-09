@@ -1,3 +1,4 @@
+import { flashStrength, newLightning, stepLightning, thunderDelay, thunderGain, type Strike } from './lightning';
 import { crackleGain, crackleGap, CRACKLE_RANGE } from './fireFx';
 import './titan.css';
 import { titanAtlasUrl, titanCracksUrl, titanHotbarUrl, titanLanternAtlasUrl, titanReedUrl, titanCultivoUrl, titanWorkbenchAtlasUrl, titanBasaltUrl, titanLakeUrl, titanLake8Url, orvalisWaterUrl, orvalisWater8Url, titanAtlas8Url, titanMargemAtlasUrl, titanEscadaAtlasUrl, titanBauAtlasUrl, titanBraseiroAtlasUrl, titanJuncoTileUrl, titanDegrauPedraUrl, titanDegrauMadeiraUrl, titanCercaMadeiraUrl, titanPortaMadeiraUrl, titanMuretaPedraUrl, orvalisHortaUrl, titanPortaUrl, titanCamaAtlasUrl, titanHudUrl, titanNozAtlasUrl, titanFarejadorAtlasUrl, orvalisFazendaUrls, orvalisGrunhoUrl, orvalisBentoUrl, orvalisAmeliaUrl, orvalisTomeUrl, orvalisGasparUrl, orvalisCamasUrl, orvalisBauUrl, orvalisFogoUrl, orvalisAstrosUrl, orvalisNuvensUrl } from '../render/art/titan';
@@ -59,7 +60,7 @@ import { TitanClient } from '../net/titan/client';
 import { TitanLoopbackServer } from '../net/titan/loopback';
 import { TitanSocket } from '../net/titan/socket';
 import { TITAN_MAX_PLAYERS, titanRoomById, titanRoomsOf, type WireHit } from '../net/titan/protocol';
-import { flush, hasPendingState, openSession, type TitanSession, UnsupportedVersionError, visibleItems, discoverRecipes, standingReeds, standingNuts, standingCrops, isRaining, tickWeather, tickCrops, tickRegrow } from './session';
+import { flush, hasPendingState, openSession, type TitanSession, UnsupportedVersionError, visibleItems, discoverRecipes, standingReeds, standingNuts, standingCrops, isRaining, isStorming, columnTop, tickWeather, tickCrops, tickRegrow } from './session';
 
 /**
  * Titã — jogo solo em primeira pessoa (ADR 0039): liga entrada (teclado/mouse/toque), laço de quadros, renderer, mira e gravação.
@@ -180,7 +181,13 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   if (import.meta.env.DEV) (window as unknown as { __titan: unknown }).__titan = { session, view }; // só no dev (como o window.__game do mundo 2.5D): testes de navegador
   if (orvalis) view.setPalette('orvalis');
   view.setRelief(q.get('relevo') === '1'); // relevo do terreno (ADR 0156): experimento, ligado só por ?relevo=1
-  const forcedRain = q.get('chuva') === '1'; // teste: força a chuva (só visual e som; não grava)
+  const forcedStorm = q.get('trovao') === '1'; // teste: força a tempestade (chuva + raios; só visual e som; não grava)
+  const forcedRain = q.get('chuva') === '1' || forcedStorm; // teste: força a chuva (só visual e som; não grava)
+  const lightning = newLightning(Math.random); // só o jogo solo: na sala os raios vêm do servidor (ADR 0222)
+  const onStrike = (s: Strike): void => { // clarão e trovão pela distância até o raio (a sala e o jogo solo usam o mesmo)
+    const e = session.body, dist = Math.hypot(s.x + 0.5 - e.x, s.z + 0.5 - e.z);
+    view.strike(s, flashStrength(dist)); gameAudio.playThunder(thunderDelay(dist), thunderGain(dist));
+  };
   let rainLevel = forcedRain || isRaining(session) ? 1 : 0;
   view.setSky(forcedHour ?? session.time, rainLevel, session.days);
   view.setItems(visibleItems(session));
@@ -1233,6 +1240,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       onBag: () => { if (inited) { gameAudio.playItemPickup(); refresh(); } },
       onPlayers: () => { view.setRemotePlayers([...client!.remotes.values()]); paintRoomBtn(); },
       onHitmark: (d, c, k) => showHit({ damage: d, crit: c, dead: k }),
+      onBolt: onStrike,
       onSay: (npc, text) => notice(`${NPCS[npc]?.name ?? npc}: ${text}`), // o aviso de obra na vila (ADR 0210)
       onHurt: (d, kind, fx, fz, kn) => { if (!takeHit(d, fx, fz, kn)) return; notice(kind === 'morcego' ? 'O morcego te mordeu.' : kind === 'grunho' ? 'O Grunho te acertou com a clava.' : kind === 'grande' ? 'O Farejador grande te acertou: 2 corações.' : 'O Farejador pequeno te acertou.'); },
       onRespawn: () => { dying = false; airTop = session.body.y; wasAir = false; steps.reset(); view.setItems(visibleItems(session)); paintVitals(false); refresh(); },
@@ -1452,6 +1460,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       fauna.shown = near.length > 0;
     }
     if (!client && playing && session.furnaces.size && tickFurnaces(session, dt)) { onEdited(); if (bagOpen) refresh(); } // o braseiro corre com a tela aberta ou fechada (só não com o jogo parado)
+    if (!client && playing) { const st = stepLightning(lightning, dt, isStorming(session) || forcedStorm, Math.random, [{ x: session.body.x, z: session.body.z }], (x, z) => columnTop(session.volume, x, z)); if (st) onStrike(st); }
     if (!client && playing && tickWeather(session, dt, Math.random)) playerDirty = true; // a chuva liga e desliga sozinha (ADR 0118); na sala é do servidor
     if (bagOpen) { paintFurnace(); paintChest(); }
     if (!client && active && session.respawn.size) tickRespawn(session, dt); // o animal abatido volta à toca depois de um tempo
