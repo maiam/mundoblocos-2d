@@ -37,7 +37,7 @@ describe('Falas de encontro lendo o GOAP', () => {
   it('na conversa, rodadas pares usam a fala escrita e as ímpares o relatório; sem o outro, a escrita', async () => {
     const s = await open(), [bento, amelia] = s.npcs;
     for (const n of [bento, amelia]) { n.phase = 'meet'; n.clock = 0; }
-    const line = (slot: number) => { const sp = slot % 2 ? amelia : bento; return { slot, speaker: sp, line: sp.def.chatter[0] }; };
+    const line = (slot: number) => { const sp = slot % 2 ? amelia : bento; return { slot, round: Math.floor(slot / 2), speaker: sp, line: sp.def.chatter[0] }; };
     expect(npcChatLine(s, line(0))).toBe(bento.def.chatter[0]); // rodada 0: escrita
     expect(npcChatLine(s, line(2))).toMatch(/^Amélia, na horta/); // rodada 1 do Bento: relatório
     expect(npcChatLine(s, line(3))).toMatch(/^Bento, no cercado/);

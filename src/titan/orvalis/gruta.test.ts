@@ -64,7 +64,7 @@ describe('grutas no Orvalis solo (v7)', () => {
 
 describe('gruta da Aldeia da Costa (v110)', () => {
   it('versão 110; as anteriores abrem sem gruta e a atual tem uma só, fora do muro, ligada ao topo', () => {
-    expect(COSTA_GENERATOR_VERSION).toBe(111); expect(isCostaVersion(111)).toBe(true); expect(isCostaVersion(112)).toBe(false); expect(isCostaVersion(100)).toBe(true);
+    expect(COSTA_GENERATOR_VERSION).toBe(112); expect(isCostaVersion(112)).toBe(true); expect(isCostaVersion(113)).toBe(false); expect(isCostaVersion(100)).toBe(true);
     expect(new CostaGenerator(20261127, 109).grutas).toHaveLength(0);
     const g = new CostaGenerator(20261127, 110); expect(g.grutas).toHaveLength(1);
     const c = g.grutas[0], xs = COSTA_PLAN.muro.celulas.map((p) => p[0]), zs = COSTA_PLAN.muro.celulas.map((p) => p[1]);

@@ -17,6 +17,7 @@ export const VILLA = {
   /** Desiste de chegar (e avisa de longe) depois destes segundos. */ giveUpS: 20,
   /** Tomé: segundos entre duas quebras, alcance (m) e tempo máximo tentando um bloco. */ breakEveryS: 2, breakReachM: 2.2, breakGiveUpS: 15,
   /** Folga (m) para dentro do muro nos alvos. */ margin: 1.5,
+  /** A partir de quantos avisos ao mesmo jogador a fala é a firme (ADR 0213). */ firmFromWarning: 3,
   /** Alcance (m) da bancada para fabricar. */ stationReachM: 3,
 } as const;
 
@@ -37,12 +38,33 @@ export const WARN_LINES: Readonly<Record<string, readonly string[]>> = {
   tome: ['Ei! Nada de construir na vila! Eu mesmo desfaço isso!', 'Isso não fica aqui! A vila não quer construção sua.'],
   gaspar: ['Alto lá. Construir dentro da vila não é permitido.', 'Recolha isso. A vila não aceita obra de fora.'],
 };
-export const warnLine = (npcId: string, seed: number): string => { const l = WARN_LINES[npcId] ?? WARN_LINES.gaspar; return l[Math.abs(seed) % l.length]; };
+/** O 3º aviso em diante, ao mesmo jogador (ADR 0213): mais firme. */
+export const FIRM_WARN_LINES: Readonly<Record<string, readonly string[]>> = {
+  bento: ['Basta! A coroa não admite mais obra nenhuma aqui dentro.'],
+  amelia: ['É a última vez. Depois disso, o Tomé desfaz tudo.'],
+  tome: ['Eu avisei! Já estou indo desfazer.'],
+  gaspar: ['Última vez. Depois disso, o Tomé desfaz tudo.'],
+};
+export const warnLine = (npcId: string, seed: number, firm = false): string => { const l = (firm ? FIRM_WARN_LINES[npcId] : undefined) ?? WARN_LINES[npcId] ?? WARN_LINES.gaspar; return l[Math.abs(seed) % l.length]; };
+/** Falas do que o morador faz (ADR 0213), por `kind`; escolhidas pela semente. */
+export const DEED_LINES: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
+  tome: {
+    undo: ['Isso não ficava aqui. Desculpe, é a regra da vila.', 'Desfeito! O material volta para o chão, pode pegar.'],
+    craft: ['Peguei emprestado o seu método: tábua mais haste e pronto.', 'Essa ferramenta ainda está quentinha de carpintaria.'],
+  },
+  gaspar: {
+    craft: ['A espada gastou. Hora da bancada, que ninguém faz ronda sem ela.', 'Pedra e haste: o resto é paciência.'],
+    night: ['Noite fechada. Quem ficar fora do muro, fica por conta própria.', 'Os grunhos já acordaram. Eu também.'],
+  },
+};
+export const deedLine = (npcId: string, kind: string, seed: number): string | null => { const l = DEED_LINES[npcId]?.[kind]; return l ? l[Math.abs(seed) % l.length] : null; };
 
 /** Os blocos postos por jogadores dentro da vila (o que o Tomé desfaz) e o relógio dos avisos. Vai ao arquivo da sala (`toData`), fora do protocolo. */
 export class VillageWatch {
   readonly placed = new Map<string, { x: number; y: number; z: number }>();
   private readonly warned = new Map<number, number>();
+  /** Quantos avisos cada jogador já levou (ADR 0213: do 3º em diante a fala é a firme). */
+  private readonly strikes = new Map<number, number>();
   constructor(readonly box: Village) {}
   private key = (x: number, y: number, z: number): string => `${x},${y},${z}`;
   /** Registra um bloco posto por um jogador; só vale dentro da vila e se for construção. */
@@ -58,8 +80,12 @@ export class VillageWatch {
   canWarn(playerId: number, clock: number): boolean {
     const last = this.warned.get(playerId);
     if (last !== undefined && clock - last < VILLA.warnCooldownS) return false;
-    this.warned.set(playerId, clock);
+    this.warned.set(playerId, clock); this.strikes.set(playerId, (this.strikes.get(playerId) ?? 0) + 1);
     return true;
+  }
+  /** O aviso que acabou de ser marcado para este jogador é o firme (3º ou mais)? */
+  firm(playerId: number): boolean {
+    return (this.strikes.get(playerId) ?? 0) >= VILLA.firmFromWarning;
   }
   nearest(x: number, z: number): { x: number; y: number; z: number } | null {
     let best: { x: number; y: number; z: number } | null = null, bd = Infinity;

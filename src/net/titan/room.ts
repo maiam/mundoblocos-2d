@@ -6,7 +6,7 @@ import { grunhoAlive, grunhoNearBed, stepGrunho, type Grunho } from '../../titan
 import { feedHeld, stepFeed } from '../../titan/goapFeed';
 import { farmHeld, stepFarm } from '../../titan/goapFarm';
 import { endErrand, npcBagsFromData, npcBagsToData, npcInside, stepNpc, type Npc } from '../../titan/npc';
-import { bestToolSlot, clampToVillage, craftItem, craftToolFor, tableNear, VILLA, VillageWatch, warnLine } from '../../titan/villa';
+import { bestToolSlot, clampToVillage, craftItem, craftToolFor, tableNear, deedLine, VILLA, VillageWatch, warnLine } from '../../titan/villa';
 import { breakTotalMs, blockToolOf, toolAdvantage } from '../../titan/breaking';
 
 import { isBrazier, isCraftingTable, isFurnace, isDoor, isDoorOpen } from '../../titan/voxel';
@@ -110,6 +110,7 @@ export class TitanRoom {
   private placing: Array<[number, number, number, number]> | null = null;
   /** Segundos até o NPC poder começar outra quebra/fabricação (Tomé). */
   private readonly npcCool = new Map<string, number>();
+  private readonly npcModes = new Map<string, string>();
 
   /** `kind` = o mundo da sala (ADR 0138): o Titã ou o Orvalis em voxel, cada um com o gerador, os itens e as regras dele. A fauna de fazenda é da sala (entrega B); a pesca e os botes ainda não (entrega C). */
   constructor(readonly id: number, readonly name: string, readonly seed: number, private readonly rand: () => number = Math.random, readonly kind: VoxelWorld = 'titan', readonly terrain?: 'costa') {
@@ -272,7 +273,14 @@ export class TitanRoom {
     const cand = this.world.npcs.filter((n) => n.phase !== 'sleep' && !n.errand && npcInside(n, vil.box)).sort((m, n2) => Math.hypot(m.body.x - b.x, m.body.z - b.z) - Math.hypot(n2.body.x - b.x, n2.body.z - b.z))[0];
     if (!cand) return;
     const t = clampToVillage(vil.box, b.x, b.z);
-    cand.errand = { kind: 'warn', x: t.x, z: t.z, reach: VILLA.warnReachM, t: 0, waited: 0, arrived: false, to: p.id, line: warnLine(cand.def.id, Math.floor(this.clock * 1000)) };
+    cand.errand = { kind: 'warn', x: t.x, z: t.z, reach: VILLA.warnReachM, t: 0, waited: 0, arrived: false, to: p.id, line: warnLine(cand.def.id, Math.floor(this.clock * 1000), vil.firm(p.id)) };
+  }
+
+  /** O morador diz uma fala do que faz a quem está perto (16 m); sem fala para o `kind`, nada (ADR 0213). */
+  private sayDeed(n: Npc, kind: string, out: TitanOutgoing[]): void {
+    const text = deedLine(n.def.id, kind, Math.floor(this.clock * 1000));
+    if (!text) return;
+    for (const p of this.players.values()) if (Math.hypot(p.view.body.x - n.body.x, p.view.body.z - n.body.z) <= 16) out.push({ to: p.id, msg: { t: 'say', npc: n.def.id, text } });
   }
 
   /** A visão de um NPC: a mesma `TitanSession` que o jogador usa nas ações, com a bolsa e o corpo dele (as regras são as mesmas de `actions.ts`, ADR 0210). */
@@ -291,7 +299,7 @@ export class TitanRoom {
           endErrand(n);
         }
       } else if (e.kind === 'craft') {
-        if (e.arrived && e.t >= 1) { const at = !!tableNear(vol, n.body.x, n.body.y, n.body.z); if (e.want) craftItem(n.bag, e.want, at); else craftToolFor(n.bag, e.cell ? vol.get(e.cell.x, e.cell.y, e.cell.z) : 0, at); this.dirty = true; this.npcCool.set(n.id, 0.5); endErrand(n); }
+        if (e.arrived && e.t >= 1) { const at = !!tableNear(vol, n.body.x, n.body.y, n.body.z); if (e.want) craftItem(n.bag, e.want, at); else craftToolFor(n.bag, e.cell ? vol.get(e.cell.x, e.cell.y, e.cell.z) : 0, at); this.dirty = true; this.npcCool.set(n.id, 0.5); if (!e.want) this.sayDeed(n, 'craft', out); endErrand(n); }
         else if (e.waited >= VILLA.breakGiveUpS) { endErrand(n); }
       } else if (e.cell) {
         const { x, y, z } = e.cell, block = vol.get(x, y, z);
@@ -302,17 +310,19 @@ export class TitanRoom {
           if (slot !== null) n.bag.move(slot, 0);
           const hotbar = [...Array(9).keys()].find((i) => !n.bag.get(i)) ?? 8, sel = slot !== null ? 0 : hotbar;
           breakOrCollect(this.npcView(n, sel), { x, y, z, nx: 0, ny: 1, nz: 0 } as Hit);
-          vil.clear(x, y, z); this.dirty = true; this.npcCool.set(n.id, VILLA.breakEveryS); endErrand(n);
+          vil.clear(x, y, z); this.dirty = true; this.npcCool.set(n.id, VILLA.breakEveryS); this.sayDeed(n, 'undo', out); endErrand(n);
         }
       }
       return;
     }
+    const prevMode = this.npcModes.get(n.id); this.npcModes.set(n.id, n.mode);
+    if (n.def.work === 'guard' && n.mode === 'sleep' && prevMode !== undefined && prevMode !== 'sleep') this.sayDeed(n, 'night', out); // vai dormir: a fala da noite
     if (n.def.work === 'guard' && n.mode !== 'sleep' && n.phase !== 'sleep' && n.phase !== 'talk' && (this.npcCool.get(n.id) ?? 0) <= 0 && npcInside(n, vil.box)) { // o Gaspar repõe a espada se a bolsa ficou sem (mesmas receitas do jogador; precisa da bancada)
       const has = (it: number): boolean => [...Array(36).keys()].some((i) => n.bag.get(i)?.item === it);
       if (!has(Item.ESPADA_PEDRA) && !has(Item.ESPADA_MADEIRA)) {
         this.npcCool.set(n.id, 30);
         if (tableNear(vol, n.body.x, n.body.y, n.body.z)) { if (craftItem(n.bag, Item.ESPADA_PEDRA, true) || craftItem(n.bag, Item.ESPADA_MADEIRA, true)) this.dirty = true; }
-        else { const t = this.findTable(); if (t) { n.errand = { kind: 'craft', x: t.x + 0.5, z: t.z + 0.5, reach: VILLA.stationReachM - 0.5, t: 0, waited: 0, arrived: false, want: Item.ESPADA_PEDRA }; return; } }
+        else { const t = this.findTable(); if (t) { n.errand = { kind: 'craft', x: t.x + 0.5, z: t.z + 0.5, reach: VILLA.stationReachM - 0.5, t: 0, waited: 0, arrived: false, want: Item.ESPADA_PEDRA }; this.sayDeed(n, 'craft', out); return; } }
       }
     }
     if (n.def.work !== 'inspect' || n.mode === 'sleep' || n.phase === 'sleep' || n.phase === 'talk' || (this.npcCool.get(n.id) ?? 0) > 0 || !npcInside(n, vil.box)) return;

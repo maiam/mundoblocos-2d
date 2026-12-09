@@ -71,7 +71,7 @@ export const NPCS: Readonly<Record<string, NpcDef>> = {
       'Meu tio Gaspar diz que a ronda é coisa séria. Eu digo que as abelhas também.',
       'Sardas? Herdei da mamãe. O nariz é do papai e o topete é todo meu.',
     ],
-    chatter: [], kit: [[Item.PICARETA_MADEIRA, 1], [Item.MACHADO_MADEIRA, 1], [Item.PA_MADEIRA, 1], [Item.TABUA_CARVALHO, 8], [Item.HASTE, 8], [Item.STONE, 8]], // ADR 0210: as ferramentas para desfazer obra de jogador e o material para repor pelas receitas
+    chatter: ['Pai, a Dona Zunzum ainda não existe, mas já tem endereço: aquele canto ali.', 'Mãe, hoje conversei com sete abelhas. Seis não responderam.', 'Tio Gaspar, posso segurar a espada? Só um pouquinho. Pouquinho mesmo.'], kit: [[Item.PICARETA_MADEIRA, 1], [Item.MACHADO_MADEIRA, 1], [Item.PA_MADEIRA, 1], [Item.TABUA_CARVALHO, 8], [Item.HASTE, 8], [Item.STONE, 8]], // ADR 0210: as ferramentas para desfazer obra de jogador e o material para repor pelas receitas
   },
   // ADR 0203: irmão do Bento, guardião da aldeia; 44 anos, atarracado (modelo de 1,66 m), Espada de Pedra na mão; só fala, não luta (invulnerável como os outros)
   gaspar: {
@@ -84,7 +84,7 @@ export const NPCS: Readonly<Record<string, NpcDef>> = {
       'Calma e atenção: é o que a espada pede. O resto é paciência.',
       'Meu sobrinho Tomé acha que toda ronda é uma visita. Talvez ele tenha razão.',
     ],
-    chatter: [], kit: [[Item.ESPADA_PEDRA, 1], [Item.TABUA_CARVALHO, 2], [Item.HASTE, 4], [Item.STONE, 6]], // ADR 0210: a espada da ronda e o material para repô-la
+    chatter: ['Bento, a ronda está limpa. Sua abóbora está a salvo da realeza rival.', 'Amélia, o Tomé me seguiu a manhã inteira. Disse que era “inspeção”.', 'Tomé, espada não é brinquedo. Mas pode olhar de perto.'], kit: [[Item.ESPADA_PEDRA, 1], [Item.TABUA_CARVALHO, 2], [Item.HASTE, 4], [Item.STONE, 6]], // ADR 0210: a espada da ronda e o material para repô-la
   },
 };
 
@@ -428,9 +428,9 @@ export const npcGreeting = (frac: number): string => {
 };
 
 /** A conversa do meio-dia: quando dois NPCs estão no encontro, falam um de cada vez a cada 7 s (as falas de `chatter` em sequência). `null` fora do encontro. */
-export function meetChatter(list: readonly Npc[]): { slot: number; speaker: Npc; line: string } | null {
-  const at = list.filter((n) => n.phase === 'meet' || (n.phase === 'talk' && n.prevPhase === 'meet')).sort((a, b) => (a.id < b.id ? -1 : 1));
+export function meetChatter(list: readonly Npc[]): { slot: number; round: number; speaker: Npc; line: string } | null {
+  const at = list.filter((n) => (n.phase === 'meet' || (n.phase === 'talk' && n.prevPhase === 'meet')) && n.def.chatter.length > 0).sort((a, b) => (a.id < b.id ? -1 : 1)); // ADR 0213: todos os presentes que têm o que dizer, na ordem do id
   if (at.length < 2) return null;
-  const slot = Math.floor(at[0].clock / 7), speaker = at[slot % 2];
-  return { slot, speaker, line: speaker.def.chatter[Math.floor(slot / 2) % speaker.def.chatter.length] };
+  const slot = Math.floor(at[0].clock / 7), speaker = at[slot % at.length], round = Math.floor(slot / at.length);
+  return { slot, round, speaker, line: speaker.def.chatter[round % speaker.def.chatter.length] };
 }
