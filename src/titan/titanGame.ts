@@ -189,7 +189,8 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     view.strike(s, flashStrength(dist)); gameAudio.playThunder(thunderDelay(dist), thunderGain(dist));
   };
   let rainLevel = forcedRain || isRaining(session) ? 1 : 0;
-  view.setSky(forcedHour ?? session.time, rainLevel, session.days);
+  let stormLevel = forcedStorm || isStorming(session) ? 1 : 0; // o céu escurece na tempestade (ADR 0223)
+  view.setSky(forcedHour ?? session.time, rainLevel, session.days, stormLevel);
   view.setItems(visibleItems(session));
   view.setReeds(standingReeds(session));
   view.setNuts(standingNuts(session));
@@ -1476,7 +1477,8 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       dropFull = c.full;
     }
     rainLevel = smoothRain(rainLevel, forcedRain || isRaining(session), dt);
-    view.setSky(forcedHour ?? session.time, rainLevel, session.days);
+    stormLevel = smoothRain(stormLevel, forcedStorm || isStorming(session), dt);
+    view.setSky(forcedHour ?? session.time, rainLevel, session.days, stormLevel);
     gameAudio.setRain(rainLevel);
     view.setSaturn(orvalis ? 0 : forcedSaturn ?? saturnVisibility(session.days, forcedHour ?? session.time, session.seed)); // raro: poucos dias, janela curta
     skyLine.textContent = forcedHour !== null ? `hora fixa: ${phaseName(forcedHour)} (teste, não é gravada)` : phaseName(session.time) + (isRaining(session) || forcedRain ? ' · chuva' : '');

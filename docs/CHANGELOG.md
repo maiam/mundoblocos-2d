@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.319.0 — Céu escuro na tempestade (09/12/2026)
+- **ADR 0223.** Na tempestade o céu e as nuvens escurecem (`STORM_DIM`, `STORM_CLOUD`); a luz não muda. Só visual; sem mudança de pacote do servidor.
+
 ## Orvalis v0.318.0 — Trovão e raios (09/12/2026)
 - **ADR 0222.** Tempestade = chuva + trovão (tempos da Wiki); raios caem perto do jogador com clarão e trovão sintetizado atrasado pela distância; só visual e som. **Protocolo 18** (`bolt`, `time.thunder`): servidor com pacote novo. `?trovao=1` para teste. Sombra de nuvem: não feita (a Wiki não tem).
 

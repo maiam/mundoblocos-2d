@@ -295,3 +295,15 @@ describe('céu do Orvalis (ADR 0220): arco da Wiki, nuvens, estrelas e horas de 
     expect(parseHora('entardecer')).toBe(tickFrac(12500)); expect(parseHora('Amanhecer')).toBe(tickFrac(23200));
   });
 });
+
+describe('céu em tempestade (ADR 0223)', () => {
+  const t = tickFrac(6000);
+  it('escurece só a cor do céu e das nuvens, e só com chuva; a luz segue a da chuva', () => {
+    const rain = skyAt(t, 'orvalis', 1), storm = skyAt(t, 'orvalis', 1, 0, 1), half = skyAt(t, 'orvalis', 1, 0, 0.5);
+    expect(luma(storm.zenith)).toBeLessThan(luma(rain.zenith) * 0.7); expect(luma(half.zenith)).toBeGreaterThan(luma(storm.zenith)); expect(luma(half.zenith)).toBeLessThan(luma(rain.zenith));
+    expect(luma(storm.cloud.color)).toBeLessThan(luma(rain.cloud.color) * 0.5); expect(storm.cloud.alpha).toBeLessThanOrEqual(1);
+    expect(storm.ambient).toBe(rain.ambient);
+    expect(skyAt(t, 'orvalis', 0, 0, 1)).toEqual(skyAt(t, 'orvalis', 0, 0, 0)); // sem chuva não há tempestade
+    expect(skyAt(t, 'orvalis', 1, 0, 0)).toEqual(skyAt(t, 'orvalis', 1)); // storm 0 = o céu de sempre
+  });
+});

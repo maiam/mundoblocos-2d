@@ -103,7 +103,7 @@ Os 94 PNGs estão em `assets-src/orvalis-voxel/catalogo/` (mapa em `catalogo/LEI
 
 **Avatar da isométrica com o personagem escolhido (ADR 0184, v0.279.0):** feito avatar da isométrica. **Pendências:** mostrar o personagem de cada jogador na sala (campo novo na rede + `TITAN_PROTOCOL_VERSION`, jogo e servidor juntos, `npm run build:net` + `sync-net`); aceite no aparelho (tamanho do boneco na isométrica, balanço ao andar); sombra/luz no corpo (hoje sombreado fixo por face).
 
-**Trovão e raios (ADR 0222, v0.318.0):** feito; servidor: pacote novo (protocolo 18). **Pendências:** aceite visual e sonoro em aparelho, dano (5) e fogo do raio, para-raios, cor do céu em tempestade. Sombra de nuvem: decidido não fazer.
+**Trovão e raios (ADR 0222, v0.318.0):** feito; servidor: pacote novo (protocolo 18). **Pendências:** aceite visual e sonoro em aparelho, dano (5) e fogo do raio, para-raios, (cor do céu em tempestade: feita, ADR 0223; precisam de aprovação ADR 0116: dano e para-raios). Sombra de nuvem: decidido não fazer.
 
 **Céu do Orvalis (ADR 0220, v0.316.0):** feito (nuvens, astros, estrelas, amanhecer/entardecer; capturas por hora conferidas no Chromium, sem aparelho real). **Pendências:** aceite visual em aparelho/desempenho (plano de nuvens), (espessura: ADR 0221; relâmpago: ADR 0222; sombra de nuvem: decidido não fazer), ajuste fino de cores/tamanhos (`ASTRO_*`, `CLOUD_*`), arco da Wiki e céu novo no Titã se o dono quiser.
 
