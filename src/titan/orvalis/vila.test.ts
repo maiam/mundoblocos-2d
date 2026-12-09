@@ -116,6 +116,11 @@ describe('moradores da Costa na vila', () => {
     const r2 = costa(); expect(r2.restore(JSON.parse(JSON.stringify(snap)))).toBe(true);
     expect((r2 as unknown as { villa: VillageWatch }).villa.placed.size).toBe(1);
     expect(tableNear(vol, 0, 0, 0)).toBeNull();
+    // arquivo antigo (sem registro): o bloco posto sobre ar dentro da vila é adotado; o de fora, não (ADR 0212)
+    const old = JSON.parse(JSON.stringify(snap)); delete old.villa;
+    const r3 = costa(); expect(r3.restore(old)).toBe(true);
+    const adopted = (r3 as unknown as { villa: VillageWatch }).villa.placed;
+    expect(adopted.size).toBe(1); expect([...adopted.values()][0]).toEqual({ x: spot.x, y: spot.y + 1, z: spot.z });
   }, 60000);
 
   it('o Gaspar sem espada vai à bancada e a refaz pelas receitas do jogador, gastando o material', () => {

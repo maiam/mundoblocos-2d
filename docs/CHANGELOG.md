@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.308.0 — A vila adota obras antigas (09/12/2026)
+- **ADR 0212.** Arquivo da sala sem `villa` (antes da v0.305.0): blocos postos sobre ar dentro da vila entram na lista do Tomé (`editedOverAir`, `VillageWatch.adopt`); o snapshot grava `villa` sempre. Servidor com pacote novo; protocolo 17.
+
 ## Orvalis v0.307.0 — Tarefas dos NPCs pelas trilhas (09/12/2026)
 - **ADR 0211.** Aviso, quebra e bancada planejam o caminho: reta se livre, senão `graphPath` pelas trilhas (portas abertas/fechadas pela lógica existente) e reta final. **Costa v111**: a Casa 3 entra no grafo (`T3s/T3out/T3in/T3a/T3t`, porta oeste). Protocolo segue 17; servidor com pacote novo.
 

@@ -604,7 +604,7 @@ export class TitanRoom {
   snapshot(): TitanRoomSnapshot {
     this.dirty = false;
     for (const p of this.players.values()) this.keep(p);
-    return { v: TITAN_SNAPSHOT_VERSION, fauna: 1, header: headerOf(this.world), chunks: this.world.volume.dirtyChunks().map(({ cx, cz, edits }) => ({ cx, cz, edits })), players: Object.fromEntries(this.saved), ...(this.world.npcs.length ? { npcBags: npcBagsToData(this.world.npcs) } : {}), ...(this.villa?.placed.size ? { villa: this.villa.toData() } : {}) };
+    return { v: TITAN_SNAPSHOT_VERSION, fauna: 1, header: headerOf(this.world), chunks: this.world.volume.dirtyChunks().map(({ cx, cz, edits }) => ({ cx, cz, edits })), players: Object.fromEntries(this.saved), ...(this.world.npcs.length ? { npcBags: npcBagsToData(this.world.npcs) } : {}), ...(this.villa ? { villa: this.villa.toData() } : {}) };
   }
 
   /** Restaura uma sala vazia a partir de um `snapshot`; devolve `false` (sem mudar nada) se a seed ou o gerador não batem. */
@@ -627,6 +627,7 @@ export class TitanRoom {
     this.pending = [];
     this.hook();
     this.villa?.fromData(snap.villa); // as obras de jogadores na vila (ADR 0210)
+    if (this.villa && snap.villa === undefined) this.villa.adopt(this.world.volume.editedOverAir()); // arquivo sem registro (antes da v0.305.0): o que foi posto sobre ar vira obra (ADR 0212)
     this.dirty = false;
     return true;
   }

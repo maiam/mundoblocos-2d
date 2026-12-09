@@ -193,6 +193,15 @@ export class TitanVolume {
     }
   }
 
+  /** Células editadas onde o gerador tem ar (obra posta por quem joga), com o id atual (ADR 0212: a vila adota obras de arquivos antigos). */
+  editedOverAir(): Array<[number, number, number, number]> {
+    const out: Array<[number, number, number, number]> = [];
+    for (const [key, cells] of this.edits) {
+      const [cx, cz] = key.split(',').map(Number);
+      for (const [idx, id] of cells) { const u = unpackIndex(idx), x = cx * 16 + u.lx, z = cz * 16 + u.lz; if (id !== T.AIR && this.gen.blockAt(x, u.y, z) === T.AIR) out.push([x, u.y, z, id]); }
+    }
+    return out;
+  }
   /** Seções com edição (e as vizinhas das bordas): entram na fila inicial do renderer, mesmo acima do relevo natural (ex.: construção em Y = 150 ao reabrir). */
   editedSections(): string[] {
     const out = new Set<string>();
