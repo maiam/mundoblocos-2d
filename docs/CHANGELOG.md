@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.300.0 — Balde de Madeira (09/12/2026)
+- **ADR 0205.** Itens 190/191 (vazio/com água), 3 Tábuas de Carvalho na Mesa, mesma mecânica do balde do Titã (só lago, sem fluxo) com **32 usos** (−1 por encher; quebra no 32º); ícones 16 px novos; `Inventory.replace` mantém o desgaste. Atlas de itens 4 × 48 cheio (próximo item: 192). Sem mudança de rede.
+
 ## Orvalis v0.299.0 — Casa e cama para o Tomé e o Gaspar (09/12/2026)
 - **ADR 0204.** O Gaspar e o Tomé dormem nas camas da Casa 1 (x −11 e −9) e seguem o roteiro do dia (acordam, saem pela porta norte, trabalham na rua, voltam e dormem); trilha nova da rua até a porta (`COSTA_NPC_GRAPH_109`). Costa **v109** (arquivos até a v108 migram), mapa e protocolo 15 intactos. **Servidor: pacote novo.**
 

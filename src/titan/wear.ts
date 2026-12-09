@@ -11,6 +11,7 @@ export const MAX_DURABILITY: Readonly<Record<number, number>> = {
   [Item.COPPER_PICK]: 190, [Item.COPPER_DAGGER]: 190,
   // Orvalis (ADR 0112), como o Minecraft: madeira 59, pedra 131
   [Item.PICARETA_MADEIRA]: 59, [Item.MACHADO_MADEIRA]: 59, [Item.PA_MADEIRA]: 59, [Item.ENXADA_MADEIRA]: 59,
+  [Item.BALDE_MADEIRA]: 32, [Item.BALDE_MADEIRA_CHEIO]: 32, // balde de madeira do Orvalis (ADR 0205): 32 usos, 1 por encher
   [Item.VARA_PESCA]: 64, // Wiki (Java): 64 usos, 1 por captura (ADR 0133)
   [Item.PICARETA_PEDRA]: 131, [Item.MACHADO_PEDRA]: 131, [Item.PA_PEDRA]: 131, [Item.ENXADA_PEDRA]: 131,
   [Item.ARCO]: 385, // Wiki: 385 usos, 1 por disparo (ADR 0190)

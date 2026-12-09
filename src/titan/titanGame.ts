@@ -30,7 +30,7 @@ import { loadPersonagem } from '../landing/personagens';
 import { BENCH_OUT, BENCH_SLOTS, BENCH_START, HOTBAR, SLOTS } from './inventory';
 import { CHEST_SLOTS, ORVALIS_CHEST_SLOTS } from './chest';
 import { burstFxOf, fxOf, type FxKind } from './toolFx';
-import { aimsLiquid, isBoatItem, isBow, blockOfItem, foodOf, isBucket, Item, ITEM_NAMES } from './items';
+import { aimsLiquid, isBoatItem, isBow, blockOfItem, foodOf, isBucket, isBucketEmpty, Item, ITEM_NAMES } from './items';
 import { stepFishing } from './fishing';
 import { dismountBoat, mountBoat, shootBow } from './actions';
 import { stepCoral } from './coral';
@@ -1166,7 +1166,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       const held = session.inventory.get(session.selected); // antes de gastar a unidade: o som depende do que foi posto
       const plantsHeld = !!held && t.kind === 'block' && (canPlantHeld(session, t, held.item) || (held.item === Item.NOZ && canPlantNut(session, t))); // comida que também é semente e tem onde plantar: planta, não come
       if (client && !(held && foodOf(held.item) && !plantsHeld)) { // na sala a ação vai ao servidor e só vale com a resposta dele (ADR 0104)
-        const b0 = held ? blockOfItem(held.item) : null, bucket = !!held && isBucket(held.item), bucketEmpty = held?.item === Item.BALDE;
+        const b0 = held ? blockOfItem(held.item) : null, bucket = !!held && isBucket(held.item), bucketEmpty = isBucketEmpty(held?.item);
         void client.place(wireHit(t), session.selected).then((r) => { if (r.msg) notice(r.msg); if (!r.ok) return; if (held && (held.item === Item.VARA_PESCA || isBoatItem(held.item))) gameAudio.playWaterPour(); else if (bucket) { if (bucketEmpty) gameAudio.playWaterScoop(); else gameAudio.playWaterPour(); } else if (b0 === T.LANTERN) gameAudio.playLanternPlace(); else gameAudio.playBlockPlace(surfaceOf(b0 ?? undefined) ?? 'rock'); refresh(); });
         return { ok: true };
       }
@@ -1177,7 +1177,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
         const b = held ? blockOfItem(held.item) : null;
         if (isBoatItem(held?.item)) { gameAudio.playWaterPour(); view.setBoats(session.boats); } // bote na água (ADR 0137)
         else if (held?.item === Item.VARA_PESCA) { if (session.fishing) gameAudio.playWaterPour(); else gameAudio.playWaterScoop(); view.setItems(visibleItems(session)); } // lançar e recolher a linha (ADR 0133)
-        else if (held && isBucket(held.item)) { if (held.item === Item.BALDE) gameAudio.playWaterScoop(); else gameAudio.playWaterPour(); } // recolher e despejar têm som de água (ADR 0095)
+        else if (held && isBucket(held.item)) { if (isBucketEmpty(held.item)) gameAudio.playWaterScoop(); else gameAudio.playWaterPour(); } // recolher e despejar têm som de água (ADR 0095)
         else if (b === T.LANTERN) gameAudio.playLanternPlace(); else gameAudio.playBlockPlace(surfaceOf(b ?? undefined) ?? 'rock');
         onEdited(); refresh();
       }

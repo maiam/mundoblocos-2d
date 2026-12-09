@@ -33,6 +33,7 @@ F.MAT.update({
     'batata': [(120, 84, 48), (170, 126, 76), (204, 160, 104), (228, 194, 140)],
     'tomate': [(140, 30, 30), (204, 52, 44), (232, 90, 76), (250, 140, 126)],
     'la': [(170, 176, 190), (214, 220, 232), (240, 244, 250), (255, 255, 255)],
+    'agua': [(30, 80, 150), (50, 120, 200), (86, 160, 230), (150, 200, 245)],
     'fogo': [(180, 50, 20), (236, 110, 30), (255, 170, 50), (255, 235, 130)],
 })
 
@@ -136,6 +137,22 @@ def tomate():
     return c.render()
 
 
+def balde_madeira(agua):
+    """Balde de Madeira (ADR 0205): aduelas de tábua com dois aros escuros e alça; cheio, mostra a água na boca."""
+    c = C()
+    c.line(4, 5, 4, 3, 'madeira', tone=0); c.line(11, 5, 11, 3, 'madeira', tone=0); c.rect(5, 2, 10, 2, 'madeira', 0); c.put(4, 2, 'madeira', 0); c.put(11, 2, 'madeira', 0)  # alça
+    c.rows({5: (3, 12), 6: (3, 12), 7: (3, 12), 8: (4, 11), 9: (4, 11), 10: (4, 11), 11: (4, 11), 12: (5, 10), 13: (5, 10)}, 'tabua')
+    for y in range(6, 14):  # aduelas: faixa clara à esquerda, sombra à direita
+        x0, x1 = (3, 12) if y < 8 else ((4, 11) if y < 12 else (5, 10))
+        c.put(x0, y, 'tabua', 3); c.put(x1, y, 'tabua', 0)
+        for x in range(x0 + 2, x1, 2): c.put(x, y, 'tabua', 1)
+    c.rect(3, 5, 12, 5, 'madeira', 1)  # boca
+    c.rect(4, 8, 11, 8, 'madeira', 1); c.rect(4, 12, 11, 12, 'madeira', 1)  # aros
+    if agua:
+        c.rect(4, 5, 11, 5, 'agua', 2); c.put(5, 5, 'agua', 3); c.put(8, 5, 'agua', 3)
+    return c.render()
+
+
 def bote(w):
     lo, esc = WOODS[w]
     c = C()
@@ -236,7 +253,7 @@ def bau(w):
 
 
 def todos():
-    d = {'haste_madeira': haste(), 'bola_argila': bola_argila(), 'tijolo': tijolo(), 'trigo': trigo(), 'cenoura': cenoura(), 'batata': batata(), 'tomate': tomate(), 'fogueira': fogueira(), 'tocha': tocha()}
+    d = {'haste_madeira': haste(), 'bola_argila': bola_argila(), 'tijolo': tijolo(), 'trigo': trigo(), 'cenoura': cenoura(), 'batata': batata(), 'tomate': tomate(), 'fogueira': fogueira(), 'tocha': tocha(), 'balde_madeira': balde_madeira(False), 'balde_madeira_agua': balde_madeira(True)}
     for w in WOODS:
         d[f'bote_{w}'] = bote(w); d[f'cerca_{w}'] = cerca(w); d[f'portao_{w}'] = portao(w); d[f'porta_{w}'] = porta(w); d[f'alcapao_{w}'] = alcapao(w)
         d[f'cama_palha_{w}'] = cama(w, 'trigo'); d[f'cama_branca_{w}'] = cama(w, 'la'); d[f'bau_{w}'] = bau(w)
