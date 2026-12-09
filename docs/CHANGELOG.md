@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.314.0 — Fluxo da água (09/12/2026)
+- **ADR 0218.** A água flui: a fonte espalha 7 blocos a cada 0,25 s, desce até o apoio e seca quando a fonte sai; leva tocha, esteira, muda e planta cultivada; o balde só recolhe fonte e despeja em qualquer altura (na água que corre, faz fonte). Fluxo só de execução (fora do save); sem fonte infinita ainda. Servidor: pacote novo.
+
 ## Orvalis v0.313.0 — Muda de árvore (09/12/2026)
 - **ADR 0217.** Mudas de carvalho, cerejeira e bétula (itens 194–196, blocos 486–488): caem das folhas (1/20), plantam-se em grama ou terra e viram árvore por random tick (luz ≥ 9, `SAPLING.grow` 1/14 ≈ 16 min, espaço no tronco); forma extraída do gerador sem mudar o mapa (`orvalis/trees.ts`); folhas crescidas decaem como as geradas (`header.grown`, `TITAN_SAVE_VERSION` 9). Atlas de itens cheio (4 × 49). Protocolo e Costa iguais; servidor com pacote novo.
 

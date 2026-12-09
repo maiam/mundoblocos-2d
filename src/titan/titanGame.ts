@@ -37,7 +37,7 @@ import { CHEST_SLOTS, ORVALIS_CHEST_SLOTS } from './chest';
 import { burstFxOf, fxOf, type FxKind } from './toolFx';
 import { aimsLiquid, isBoatItem, isBow, blockOfItem, foodOf, DRINK_S, isBucket, isBucketEmpty, isMilkBucket, Item, ITEM_NAMES } from './items';
 import { stepFishing } from './fishing';
-import { dropLeafLoot, dismountBoat, mountBoat, shootBow } from './actions';
+import { stepWater, dropLeafLoot, dismountBoat, mountBoat, shootBow } from './actions';
 import { stepCoral } from './coral';
 import { BOAT_NAMES, BOAT_REACH, boatAim, boatSeat, stepBoat } from './boat';
 import { LANTERN_PAD_MOUSE, LANTERN_PAD_TOUCH } from './lantern';
@@ -1454,6 +1454,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     if (bagOpen) { paintFurnace(); paintChest(); }
     if (!client && active && session.respawn.size) tickRespawn(session, dt); // o animal abatido volta à toca depois de um tempo
     if (!client && active && session.crops.size && tickCrops(session, dt, Math.random, b)) { view.setCrops(standingCrops(session)); playerDirty = true; } // o junco cultivado cresce por sorteio (ADR 0083)
+    if (!client && active && stepWater(session, dt)) { onEdited(); view.setCrops(standingCrops(session)); } // a água corre (ADR 0218)
     if (!client && active && tickSaplings(session, dt, Math.random, b)) onEdited(); // a muda vira árvore por sorteio (ADR 0217)
     if (!client && active && session.regrow.size && tickRegrow(session, dt)) { view.setNuts(standingNuts(session)); playerDirty = true; } // a planta colhida volta a dar frutos
     if (!client && playing && session.drops.size) {

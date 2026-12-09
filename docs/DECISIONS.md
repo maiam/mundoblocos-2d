@@ -32,6 +32,7 @@
 | 0060 | **Balde de Madeira (09/12/2026, ADR 0205):** itens 190/191, 32 usos, mesma mecânica do balde do Titã. |
 | 0061 | **Passarinho e Morcego (09/12/2026, ADR 0206):** fauna ambiente que voa, morcego só revida; protocolo 16. |
 | 0065 | **A vila reage à obra; moradores usam bolsa e receitas (09/12/2026, ADR 0210).** |
+| 0073 | **Fluxo da água: alcance 7, queda, balde só na fonte, lavar (09/12/2026, ADR 0218).** |
 | 0072 | **Muda de árvore: item, plantio, crescimento e folhas crescidas (09/12/2026, ADR 0217).** |
 | 0071 | **Folhas soltam maçã e graveto; Maçã, atlas 4 × 49 (09/12/2026, ADR 0216).** |
 | 0070 | **Arte das mudas de árvore, só estoque (09/12/2026, ADR 0215).** |
@@ -99,6 +100,7 @@
 | 0068 | **Aceita** — Orvalis: falas dos moradores, encontro de quatro, aviso firme | [adr/0213](adr/0213-falas-dos-moradores.md) |
 | 0069 | **Aceita** — Orvalis: o Tomé leva o Balde de Madeira | [adr/0214](adr/0214-balde-do-tome.md) |
 | 0070 | **Aceita** — Orvalis: arte das mudas de árvore (estoque) | [adr/0215](adr/0215-arte-das-mudas.md) |
+| 0073 | **Aceita** — Orvalis/Titã: fluxo da água | [adr/0218](adr/0218-fluxo-da-agua.md) |
 | 0072 | **Aceita** — Orvalis: muda de árvore (plantio, crescimento, folhas crescidas) | [adr/0217](adr/0217-muda-de-arvore.md) |
 | 0071 | **Aceita** — Orvalis: folhas soltam maçã e graveto (Wiki), item Maçã | [adr/0216](adr/0216-folhas-soltam-maca-e-graveto.md) |
 | 0067 | **Aceita** — Titã: durabilidade das ferramentas (contador `wear` no espaço, 131 rocha e 190 cobre, picareta −1/−2 e adaga −2/−1, barra verde→vermelho, quebra com estilhaço, vai no save e na pilha da morte) |

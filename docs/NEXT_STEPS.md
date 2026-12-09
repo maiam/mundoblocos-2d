@@ -103,6 +103,7 @@ Os 94 PNGs estão em `assets-src/orvalis-voxel/catalogo/` (mapa em `catalogo/LEI
 
 **Avatar da isométrica com o personagem escolhido (ADR 0184, v0.279.0):** feito avatar da isométrica. **Pendências:** mostrar o personagem de cada jogador na sala (campo novo na rede + `TITAN_PROTOCOL_VERSION`, jogo e servidor juntos, `npm run build:net` + `sync-net`); aceite no aparelho (tamanho do boneco na isométrica, balanço ao andar); sombra/luz no corpo (hoje sombreado fixo por face).
 
+**Fluxo da água (ADR 0218, v0.314.0):** feito; servidor: pacote novo. **Pendências:** fonte infinita (2 fontes + apoio, A2), corrente, superfície inclinada, obsidiana/pedregulho (sem lava), aceite visual (despejar no alto, queda, secar, tocha levada).
 **Muda de árvore (ADR 0217, v0.313.0):** feita; servidor: pacote novo (`build:net` + `sync-net`; grava `header.grown`). **Pendências:** aceite visual em aparelho (muda em cruz, árvore crescendo, folhas decaindo ao cortar o tronco); farinha de osso e muda em terra arada/caminho (Wiki); árvore de 4 mudas; `SAPLING.grow` é fácil de ajustar se o dono achar lento/rápido. Atlas de itens cheio: item novo (197) amplia.
 **Folhas (ADR 0167, v0.261.0):** feito o decaimento e a enxada. **Pendências:** tesoura (#38; drops de muda, graveto e maçã já feitos, ADR 0216/0217), folha posta na posição de uma gerada (hoje decai; bit por célula se o dono quiser), olhar no jogo: cortar uma árvore e ver as folhas sumirem em ~1–2 min.
 

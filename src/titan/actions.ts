@@ -1,3 +1,4 @@
+import { tickWater } from './water';
 import { hoeResult, shovelResult } from './soil';
 import { isMilkBucket, bedItemOf, blockOfItem, dropCountOf, foodOf, bucketEmptied, bucketFilled, isBoatItem, isBow, isBucket, isBucketEmpty, isHoe, isPick, isShovel, Item, ITEM_NAMES, itemOfBlock, maxStack } from './items';
 import type { Drop } from './save';
@@ -227,6 +228,14 @@ function releaseSapling(s: TitanSession, x: number, y: number, z: number): void 
   const id = s.volume.get(x, y, z), item = isSapling(id) ? itemOfBlock(id) : null;
   if (item === null || !s.volume.remove(x, y, z)) return;
   spillBlock(s, item, 1, x, y, z);
+}
+
+/** Passo do fluxo da água sobre a sessão (ADR 0218): a água leva tocha, esteira e muda como item e arranca a planta cultivada. Devolve se algo mudou. */
+export function stepWater(s: TitanSession, dt: number): boolean {
+  return tickWater(s.volume, dt, {
+    crop: (x, y, z) => s.crops.has(cropKey(x, y, z)),
+    washed: (x, y, z, id) => { if (id === 0) releaseCrop(s, x, y, z); else { const item = itemOfBlock(id); if (item !== null) spillBlock(s, item, 1, x, y, z); } },
+  });
 }
 
 /** O piso de uma esteira foi quebrado: a esteira sai do lugar e cai como item solto. */
@@ -733,16 +742,19 @@ function useBucket(s: TitanSession, hit: Hit, slot: number): ActionResult {
   const v = s.volume;
   if (isBucketEmpty(stack.item)) {
     if (v.get(hit.x, hit.y, hit.z) !== T.LAKE) return { ok: false, msg: 'Aponte o balde para o lago' };
-    if (v.get(hit.x, hit.y + 1, hit.z) === T.LAKE) return { ok: false, msg: 'O balde só recolhe a superfície do lago' };
+    if (v.flow.has(`${hit.x},${hit.y},${hit.z}`)) return { ok: false, msg: 'O balde só recolhe a fonte, não a água que corre' }; // ADR 0218 (Wiki)
     if (!v.set(hit.x, hit.y, hit.z, T.AIR)) return { ok: false };
     const name = ITEM_NAMES[stack.item];
     s.inventory.replace(slot, bucketFilled(stack.item));
     if (s.inventory.damage(slot, maxDurability(stack.item) === null ? 0 : 1)?.broken) return { ok: true, broken: true, msg: `${name} quebrou` }; // balde de madeira: −1 por encher (ADR 0205)
     return { ok: true, msg: 'Balde cheio' };
   }
+  if (!hit.item && v.get(hit.x, hit.y, hit.z) === T.LAKE && v.makeSource(hit.x, hit.y, hit.z)) { // despejar na água que corre a torna fonte (ADR 0218)
+    s.inventory.replace(slot, bucketEmptied(stack.item));
+    return { ok: true, msg: 'Líquido despejado' };
+  }
   const x = hit.x + hit.nx, y = hit.y + hit.ny, z = hit.z + hit.nz;
   if (hit.item || !v.editable(x, y, z) || v.get(x, y, z) !== T.AIR) return { ok: false, msg: 'Aqui não dá para despejar' };
-  if (y > LAKE_LAST_Y) return { ok: false, msg: 'O líquido só se despeja em cavidade abaixo da superfície do lago' };
   const occupied = s.items.at(x, y, z) ?? [...s.drops.values()].find((d) => d.x === x && d.y === y && d.z === z)?.id ?? null;
   if (occupied || !v.set(x, y, z, T.LAKE)) return { ok: false, msg: 'Aqui não dá para despejar' };
   s.inventory.replace(slot, bucketEmptied(stack.item));
