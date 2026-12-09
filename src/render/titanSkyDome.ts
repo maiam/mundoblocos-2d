@@ -13,7 +13,8 @@ void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix 
 
 const FRAG = /* glsl */ `
 uniform vec3 uZenith, uMid, uHorizon, uFog, uGlowDir, uGlow, uCool, uSatDir;
-uniform float uGlowK, uCoolK, uHaze, uStars, uTime, uSaturn;
+uniform vec2 uStarRot;
+uniform float uGlowK, uCoolK, uHaze, uStars, uTime, uSaturn, uStarRich;
 varying vec3 vDir;
 float hash(vec3 p) { p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 void main() {
@@ -31,13 +32,26 @@ void main() {
   float n2 = 0.5 + 0.5 * sin(az * 4.0 - uTime * 0.02 + 1.7);
   float b1 = exp(-pow((h - 0.09) / 0.045, 2.0)), b2 = exp(-pow((h - 0.22) / 0.035, 2.0));
   col = mix(col, uFog + uGlow * uGlowK * 0.15 * max(gd, 0.0), clamp(uHaze * (0.30 * b1 * n1 + 0.20 * b2 * n2), 0.0, 0.6));
-  // estrelas: poucas, fracas, só no alto
-  float sv = uStars * smoothstep(0.32, 0.85, d.y);
+  // estrelas: poucas e fracas (Titã) ou, no Orvalis (ADR 0220), três brilhos que giram com o céu (nascem a leste, põem-se a oeste) e cintilam
+  float sv = uStars * smoothstep(uStarRich > 0.5 ? 0.06 : 0.32, uStarRich > 0.5 ? 0.45 : 0.85, d.y);
   if (sv > 0.001) {
-    vec3 p = d * 42.0; vec3 id = floor(p); vec3 f = fract(p) - 0.5;
-    float r = hash(id);
-    float star = step(0.9925, r) * (1.0 - smoothstep(0.08, 0.22, length(f)));
-    col += vec3(0.85, 0.88, 1.0) * star * (0.65 + 0.35 * sin(uTime * 1.1 + r * 80.0)) * sv * 0.8;
+    vec3 sd = vec3(uStarRot.x * d.x + uStarRot.y * d.y, -uStarRot.y * d.x + uStarRot.x * d.y, d.z);
+    if (uStarRich > 0.5) {
+      float acc = 0.0; vec3 tint = vec3(0.0);
+      for (int L = 0; L < 3; L++) {
+        float sc = L == 0 ? 40.0 : L == 1 ? 24.0 : 13.0, thr = L == 0 ? 0.962 : L == 1 ? 0.978 : 0.989, rad = L == 0 ? 0.2 : L == 1 ? 0.27 : 0.36, gain = L == 0 ? 0.55 : L == 1 ? 0.85 : 1.25;
+        vec3 p = sd * sc + float(L) * 17.3; vec3 id = floor(p); vec3 f = fract(p) - 0.5;
+        float r = hash(id), s = step(thr, r) * (1.0 - smoothstep(rad * 0.45, rad, length(f)));
+        float tw = 0.7 + 0.3 * sin(uTime * (1.0 + float(L) * 0.6) + r * 90.0);
+        acc += s * tw * gain; tint += s * mix(vec3(1.0, 0.86, 0.72), vec3(0.75, 0.85, 1.0), fract(r * 37.0)) * gain;
+      }
+      col += (acc > 0.0 ? tint / max(acc, 0.001) : vec3(1.0)) * min(acc, 1.5) * sv * 0.85;
+    } else {
+      vec3 p = sd * 42.0; vec3 id = floor(p); vec3 f = fract(p) - 0.5;
+      float r = hash(id);
+      float star = step(0.9925, r) * (1.0 - smoothstep(0.08, 0.22, length(f)));
+      col += vec3(0.85, 0.88, 1.0) * star * (0.65 + 0.35 * sin(uTime * 1.1 + r * 80.0)) * sv * 0.8;
+    }
   }
   // Saturno: um trecho tênue dos anéis e o disco quase apagado, no mesmo ponto do céu; a bruma o encobre abaixo de certa altura
   if (uSaturn > 0.001 && dot(d, uSatDir) > 0.9) {
@@ -68,7 +82,7 @@ export class SkyDome {
     this.u = {
       uZenith: col(), uMid: col(), uHorizon: col(), uFog: col(), uGlow: col(),
       uGlowDir: { value: new THREE.Vector3(1, 0, 0) }, uCool: { value: new THREE.Vector3(1, 1, 1) }, uSatDir: { value: new THREE.Vector3(...SATURN_DIR) },
-      uGlowK: { value: 0 }, uCoolK: { value: 0 }, uHaze: { value: 0 }, uStars: { value: 0 }, uTime: { value: 0 }, uSaturn: { value: 0 },
+      uGlowK: { value: 0 }, uCoolK: { value: 0 }, uHaze: { value: 0 }, uStars: { value: 0 }, uStarRich: { value: 0 }, uStarRot: { value: new THREE.Vector2(1, 0) }, uTime: { value: 0 }, uSaturn: { value: 0 },
     };
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 12), new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, side: THREE.BackSide, depthWrite: false, fog: false }));
     this.mesh.renderOrder = -1;
@@ -81,7 +95,8 @@ export class SkyDome {
     this.setColor('uZenith', sky.zenith); this.setColor('uMid', sky.mid); this.setColor('uHorizon', sky.horizon); this.setColor('uFog', sky.fog); this.setColor('uGlow', sky.glow);
     (this.u.uGlowDir.value as THREE.Vector3).set(...sky.glowDir);
     (this.u.uCool.value as THREE.Vector3).set(...sky.cool);
-    this.u.uGlowK.value = sky.glowK; this.u.uCoolK.value = sky.coolK; this.u.uHaze.value = sky.haze; this.u.uStars.value = sky.stars;
+    this.u.uGlowK.value = sky.glowK; this.u.uCoolK.value = sky.coolK; this.u.uHaze.value = sky.haze; this.u.uStars.value = sky.stars; this.u.uStarRich.value = sky.starSky.rich ? 1 : 0;
+    (this.u.uStarRot.value as THREE.Vector2).set(Math.cos(sky.starSky.rot), Math.sin(sky.starSky.rot));
   }
   setTime(t: number): void { this.u.uTime.value = t; }
   /** 0–1: quanto de Saturno aparece agora. */
