@@ -218,12 +218,12 @@ def main() -> None:
     }
     for name, spec in icons.items():
         cube_icon(disk[spec[0]], disk[spec[1]], disk[spec[2]] if len(spec) > 2 else None, half=name.startswith('laje_de_')).save(f'{ICO}{name}.png')
-    dg = {nome: a32(f'orvalis_degrau_pedra_{nome}', f'{DEGRAU}{nome}.png') for nome in ('topo', 'frente', 'perfil')}
+    dg = {nome: Image.open(f'{DEGRAU}{nome}_v2.png').convert('RGBA') for nome in ('topo', 'frente', 'perfil')}  # ADR 0200: fonte original de 16 px
     stair_icon(dg['topo'], dg['frente'], dg['perfil']).save(f'{ICO}degrau_de_pedra.png')  # item 60 (ADR 0109)
     for w in ('carvalho', 'cerejeira', 'betula'):  # degraus de madeira (itens 159–161, ADR 0139): topo = a tábua, frente = a lateral da laje (metade de baixo), perfil do pacote
         pk = lambda n: a32(f'orvalis_{w}_{n}', f'assets-src/orvalis-voxel/catalogo/P1-02-vedacao-de-madeira/orvalis_{w}_{n}_16x16.png')
         stair_icon(pk('laje_topo'), pk('laje_face'), pk('degrau_perfil')).save(f'{ICO}degrau_de_{w}.png')
-    mu = {nome: a32(f'orvalis_mureta_pedra_{nome}', f'{MURETA}{nome}.png') for nome in ('topo', 'face')}
+    mu = {nome: Image.open(f'{MURETA}{nome}_v2.png').convert('RGBA') for nome in ('topo', 'face')}  # ADR 0200
     wall_icon(mu['topo'], mu['face']).save(f'{ICO}mureta_de_pedra.png')  # item 61 (ADR 0110)
     if force or not os.path.exists(WATER_SRC):
         small(load('agua/top')).save(WATER_SRC)

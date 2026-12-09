@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.296.0 — Degrau e mureta de pedra em 16 px (09/12/2026)
+- **ADR 0201.** O Degrau de Pedra (topo, frente, perfil em L) e a Mureta de Pedra (topo, face) ganham arte original de 16 px no estilo da pedra lisa (`make-orvalis-blocos16.py` → `*_v2.png`); degrau, mureta e ícones deixam de ler a arte de 32 px do Drive. Tiras e ícones regenerados; modelo e regras iguais.
+
 ## Orvalis v0.295.0 — Texturas de bloco originais de 16 px (09/12/2026)
 - **ADR 0200.** 38 tiles do terreno do Orvalis refeitos em 16 px por `scripts/make-orvalis-blocos16.py` (grama, terra, areia, pedra lisa, tijolo e laje de pedra, solo arado/caminho/infértil, argila, tijolos, fornalha, carvão, abóbora, melancia, alga seca e 10 corais); a Pedra bruta v2 do dono e a madeira/folhas/vidro já originais ficam. Atlas e ícones regenerados; ids, layout e regras iguais. Titã, degrau/mureta de pedra e modelos 3D seguem como estavam.
 

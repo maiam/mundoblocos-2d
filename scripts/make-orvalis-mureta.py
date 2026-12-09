@@ -16,7 +16,7 @@ OUT = 'src/assets/titan-mureta-pedra.webp'
 
 
 def tile(name: str) -> Image.Image:
-    im = Image.open(A32 % name if os.path.exists(A32 % name) else SRC + name + '.png').convert('RGBA')
+    im = Image.open(SRC + name + '_v2.png').convert('RGBA')  # ADR 0200: a fonte original de 16 px (make-orvalis-blocos16.py); a arte de 32 px do Drive (A32) não é mais lida
     assert im.width == im.height, (name, im.size)
     if im.width == T:
         return im
