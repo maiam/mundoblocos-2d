@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.299.0 — Casa e cama para o Tomé e o Gaspar (09/12/2026)
+- **ADR 0204.** O Gaspar e o Tomé dormem nas camas da Casa 1 (x −11 e −9) e seguem o roteiro do dia (acordam, saem pela porta norte, trabalham na rua, voltam e dormem); trilha nova da rua até a porta (`COSTA_NPC_GRAPH_109`). Costa **v109** (arquivos até a v108 migram), mapa e protocolo 15 intactos. **Servidor: pacote novo.**
+
 ## Orvalis v0.298.0 — Tomé e Gaspar Barrodoce na Aldeia da Costa (09/12/2026)
 - **ADR 0203.** Dois NPCs novos na sala 102: o **Tomé** (jovem aprendiz de apicultor, menor que os adultos, inspeciona a rua do oeste) e o **Gaspar** (guardião, ronda a rua do leste com a Espada de Pedra na mão); só falam, invulneráveis, sem casa nem GOAP. Costa **v108** (arquivos até a v107 migram), protocolo 15 intacto; script `make-orvalis-tome-gaspar.py`. **Servidor: pacote novo.**
 

@@ -29,8 +29,9 @@ describe('Tomé e Gaspar Barrodoce (ADR 0203)', () => {
   it('a Costa v108 tem os dois, em pé no chão; a v107 não', () => {
     const gen = new CostaGenerator(128064), list = gen.npcs!;
     expect(list.map((n) => n.def)).toEqual(['bento', 'amelia', 'tome', 'gaspar']);
-    for (const id of ['tome', 'gaspar']) { const n = list.find((e) => e.def === id)!; expect(n.id).toBe(`npc:${id}`); expect(n.y).toBe(gen.column(Math.floor(n.x), Math.floor(n.z)).top + 1); expect(n.home).toBeUndefined(); }
+    for (const id of ['tome', 'gaspar']) { const n = list.find((e) => e.def === id)!; expect(n.id).toBe(`npc:${id}`); expect(n.y).toBe(gen.column(Math.floor(n.x), Math.floor(n.z)).top + 1); expect(n.home).toBeDefined(); expect(n.graph).toBeDefined(); }
     expect(new CostaGenerator(128064, 107).npcs!.map((n) => n.def)).toEqual(['bento', 'amelia']);
+    expect(new CostaGenerator(128064, 108).npcs!.every((n) => n.def === 'bento' || n.def === 'amelia' || (!n.home && !n.graph))).toBe(true); // na v108 os dois só tinham rota
   });
 
   it('o Tomé é menor que os adultos; o Gaspar tem a altura de um adulto (modelo e caixa de toque)', () => {
@@ -46,6 +47,23 @@ describe('Tomé e Gaspar Barrodoce (ADR 0203)', () => {
     for (let i = 0; i < 9000; i++) { stepNpc(n, s.volume, 0.05, { frac: 0.25, door: door(s) }); seen.add(n.stop); if (n.phase === 'work') works.add(n.stop); }
     expect(seen.size).toBe(n.route.length); expect(works.size).toBe(n.route.filter((p) => p.workS > 0).length);
   });
+
+  it('um dia inteiro: dormem na Casa 1 (camas de x −11 e −9), saem pela porta norte, trabalham na rua e voltam, com a porta fechada atrás', async () => {
+    const s = await costa(), tome = s.npcs.find((e) => e.def.id === 'tome')!, gaspar = s.npcs.find((e) => e.def.id === 'gaspar')!, doorKey = [-8, 71, 22] as const;
+    const home = (n: typeof tome) => n.home!.bed;
+    for (const n of [tome, gaspar]) { n.phase = 'sleep'; n.mode = 'sleep'; n.at = n.home!.via; n.body.x = home(n).x; n.body.z = home(n).z; n.body.y = home(n).y; }
+    const seen = { asleep: 0, out: new Set<string>(), open: false }, dt = 0.1, total = 1200;
+    let sleepLate = false, closedLate = false;
+    for (let i = 0; i < total / dt; i++) {
+      const frac = (i * dt) / total, t = frac * 24000;
+      for (const n of s.npcs) stepNpc(n, s.volume, dt, { frac, players: [], npcs: s.npcs, door: door(s) });
+      for (const n of [tome, gaspar]) { if (n.phase === 'work' && n.body.z < 20) seen.out.add(n.id); if (n.phase === 'sleep' && t < 400) seen.asleep++; }
+      if (isDoorOpen(s.volume.get(...doorKey))) seen.open = true;
+      if (t > 13500 && t < 13600 && tome.phase === 'sleep' && gaspar.phase === 'sleep') { sleepLate = true; closedLate = !isDoorOpen(s.volume.get(...doorKey)); }
+    }
+    expect(seen.asleep).toBeGreaterThan(0); expect([...seen.out].sort()).toEqual(['npc:gaspar', 'npc:tome']); expect(seen.open).toBe(true); expect(sleepLate).toBe(true); expect(closedLate).toBe(true);
+    expect(Math.abs(tome.body.x - home(tome).x)).toBeLessThan(0.3); expect(Math.abs(gaspar.body.x - home(gaspar).x)).toBeLessThan(0.3); // acabam o dia deitados nas camas certas
+  }, 60000);
 
   it('poses: o Tomé se abaixa e olha de lado a lado; o Gaspar olha em volta com a Espada de Pedra na mão', async () => {
     const s = await costa(), t = s.npcs.find((e) => e.def.id === 'tome')!, g = s.npcs.find((e) => e.def.id === 'gaspar')!;
