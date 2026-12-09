@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FAUNA_KINDS, GROW_S } from '../../titan/fauna';
+import { FAUNA_KINDS, GROW_S, hurtFauna, newFauna } from '../../titan/fauna';
 import { Item } from '../../titan/items';
 import { TitanClient } from './client';
 import { TitanLoopbackServer } from './loopback';
@@ -60,7 +60,7 @@ describe('fauna na sala do Orvalis (ADR 0138)', () => {
   });
   it('alimentar por ação: só com a comida da espécie e só gasta se tem efeito', () => {
     const r = orv(), { id, f } = stage(r);
-    const food = { porco: Item.CENOURA, vaca: Item.TRIGO, ovelha: Item.TRIGO, galinha: Item.SEMENTE_TRIGO }[f.kind];
+    const food = ({ porco: Item.CENOURA, vaca: Item.TRIGO, ovelha: Item.TRIGO, galinha: Item.SEMENTE_TRIGO } as Record<string, number>)[f.kind];
     give(r, id, Item.PEDRA_LISA, 2);
     expect(applied(r.handle(id, { t: 'act', seq: 1, a: { k: 'feedFauna', id: f.id } })).ok).toBe(false); // pedra não é comida
     give(r, id, food, 3);
@@ -91,5 +91,25 @@ describe('fauna na sala do Orvalis (ADR 0138)', () => {
     for (let i = 0; i < 5; i++) srv.tick(0.1);
     await flush();
     expect(c.session.fauna.find((e) => e.id === f.id)?.hp).toBe(f.hp);
+  });
+});
+
+describe('voadores na sala (ADR 0206)', () => {
+  const bat = (r: TitanRoom, x: number, y: number, z: number) => { const f = newFauna({ id: 'a-bat', kind: 'morcego', x: Math.floor(x), y, z: Math.floor(z) }, 3); f.body.x = x; f.body.y = y; f.body.z = z; f.home = { x, z }; f.goal = { x, z }; f.pause = 0; r.world.fauna.push(f); return f; };
+  it('morcego ferido revida: o dono do golpe recebe `hurt` do morcego (1 de dano, no máximo 1 por segundo); sem golpe, nada', () => {
+    const r = orv(), { id, f: cow } = stage(r), b = r.viewOf(id)!.body;
+    const m = bat(r, b.x + 0.5, b.y + 1, b.z); r.world.fauna = r.world.fauna.filter((e) => e === m || e === cow);
+    const hurts = (secs: number): number => { let n = 0; for (let t = 0; t < secs; t += 0.1) for (const o of r.tick(0.1)) if (o.msg.t === 'hurt' && o.msg.kind === 'morcego') { n++; expect(o.to).toBe(id); expect(o.msg.damage).toBe(1); } return n; };
+    expect(hurts(5)).toBe(0); // não ataca quem não o feriu
+    hurtFauna(m, 1, b.x, b.z);
+    const n = hurts(5);
+    expect(n).toBeGreaterThanOrEqual(3); expect(n).toBeLessThanOrEqual(6);
+  });
+  it('a lista de fauna leva o voador com a fase (`roost`/`chase`) e o snapshot não o guarda', () => {
+    const r = orv(), { id } = stage(r), b = r.viewOf(id)!.body, m = bat(r, b.x + 2, b.y + 1, b.z);
+    m.phase = 'chase'; m.rage = 5;
+    const out = r.tick(TITAN_FAUNA_EVERY + 0.01), w = (out.find((o) => o.msg.t === 'fauna')!.msg as Extract<TitanServerMessage, { t: 'fauna' }>).list.find((e) => e.id === m.id)!;
+    expect(w).toMatchObject({ k: 'morcego', ph: 'chase' });
+    expect(JSON.stringify(r.snapshot())).not.toContain('a-bat');
   });
 });

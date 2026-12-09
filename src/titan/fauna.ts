@@ -4,13 +4,14 @@ import { newBody, stepBody, type Body } from './physics';
 import { isSolid, T } from './voxel';
 import type { TitanVolume } from './volume';
 import { Item } from './items';
+import { isFlyer, stepFlyer, type FlyEnv } from './flyers';
 
 /**
  * Fauna de fazenda do Orvalis em voxel (ADR 0124): porco, vaca, ovelha e galinha. Animais **passivos** (passeiam, fogem ao levar dano, soltam espólio), à parte dos Farejadores do Titã (`creature.ts`,
  * hostis e presos à toca). Regras da Minecraft Wiki (ADR 0116): vida, caixa de colisão/acerto (Java), grupos de 4 em grama na geração, pesos 12/10/10/8, fuga ao ser ferido e espólio por espécie.
  * Puro, sem DOM e sem `Math.random()` (sorteios por `hash2` da seed): testável em Node. Estado só de execução: não vai ao save.
  */
-export type FaunaKind = 'porco' | 'vaca' | 'ovelha' | 'galinha';
+export type FaunaKind = 'porco' | 'vaca' | 'ovelha' | 'galinha' | 'passaro' | 'morcego';
 
 export interface FaunaSpecies {
   name: string;
@@ -32,6 +33,9 @@ export const FAUNA_KINDS: Readonly<Record<FaunaKind, FaunaSpecies>> = {
   vaca: { name: 'Vaca', hp: 10, width: 0.9, height: 1.4, walk: 1.1, panic: 1.25, weight: 8 },
   ovelha: { name: 'Ovelha', hp: 8, width: 0.9, height: 1.3, walk: 1.2, panic: 1.25, weight: 12 },
   galinha: { name: 'Galinha', hp: 4, width: 0.4, height: 0.7, walk: 1.3, panic: 1.4, weight: 10 },
+  // Voadores (ADR 0206): fauna ambiente, nascem em volta de quem joga (`flyers.ts`), não entram na geração por chunk nem no save; `walk` = voo em m/s.
+  passaro: { name: 'Passarinho', hp: 4, width: 0.3, height: 0.3, walk: 3.2, panic: 1.7, weight: 0 },
+  morcego: { name: 'Morcego', hp: 6, width: 0.5, height: 0.9, walk: 3.5, panic: 1.3, weight: 0 }, // Wiki (Bat): vida 6, caixa 0,5 × 0,9
 };
 export const FAUNA_ORDER: readonly FaunaKind[] = ['ovelha', 'galinha', 'porco', 'vaca'];
 
@@ -46,6 +50,8 @@ export const GROUP_CHANCE_V3 = 0.4;
 export const groupChanceFor = (version: number): number => (version >= 4 ? GROUP_CHANCE : GROUP_CHANCE_V3);
 /** Fuga depois do golpe (s). */
 export const PANIC_S = 5;
+/** Segundos que o morcego atacado persegue quem o feriu (ADR 0206, aprovado: 10 s). */
+export const BAT_RAGE_S = 10;
 const WALK_REF = 4.3; // a caminhada do jogador (physics.ts): o `stepBody` lê a entrada como fração dela
 const WANDER_RADIUS = 6;
 const SPAWN_MIN_Y = 64; // acima da água (superfície do lago em Y = 64)
@@ -68,6 +74,7 @@ export const BREED_FOOD: Readonly<Record<FaunaKind, readonly number[]>> = {
   porco: [Item.CENOURA, Item.BATATA, Item.BETERRABA],
   vaca: [Item.TRIGO],
   ovelha: [Item.TRIGO],
+  passaro: [], morcego: [], // voadores não cruzam (Wiki: morcego não se reproduz; ADR 0206)
   galinha: [Item.SEMENTE_TRIGO, Item.SEMENTE_BETERRABA, Item.SEMENTE_ABOBORA, Item.SEMENTE_MELANCIA], // Wiki: sementes de trigo, beterraba, abóbora e melancia (ADR 0160, Fase 4)
 };
 export const isBreedFood = (kind: FaunaKind, item: number | undefined | null): boolean => !!item && BREED_FOOD[kind].includes(item);
@@ -104,7 +111,8 @@ export function faunaSpecs(g: FaunaSource & { region: { min: number; max: number
   return out;
 }
 
-export type FaunaPhase = 'wander' | 'panic';
+/** `roost` = pousado/dormindo/pendurado (só voadores); `chase` = morcego atacado, atrás de quem o feriu. */
+export type FaunaPhase = 'wander' | 'panic' | 'roost' | 'chase';
 export interface Fauna {
   id: string;
   kind: FaunaKind;
@@ -127,6 +135,8 @@ export interface Fauna {
   from: { x: number; z: number };
   clock: number;
   seed: number;
+  /** Voadores (ADR 0206), só de execução: altitude do destino, poleiro/teto, segundos de revide, intervalo da mordida e marca de saída (some sem espólio). */
+  gy?: number; roost?: { x: number; y: number; z: number }; rage?: number; bite?: number; gone?: boolean; /** Segundos procurando poleiro/teto sem achar: passado `lostS`, o voador some. */ lost?: number;
   /** Filhote (ADR 0125): metade da caixa e da vida, sem espólio, cresce em `grow` s. */
   baby: boolean;
   /** Segundos que faltam para o filhote virar adulto (0 num adulto). */
@@ -157,7 +167,8 @@ function pickGoal(f: Fauna, vol: TitanVolume): { x: number; z: number } {
 }
 
 /** Um passo do animal: passeia em volta de `home` (anda, para e farejando outro ponto) ou, ferido, foge no sentido oposto ao do golpe. Devolve se está andando (som e pose). */
-export function stepFauna(f: Fauna, vol: TitanVolume, dt: number): { moving: boolean } {
+export function stepFauna(f: Fauna, vol: TitanVolume, dt: number, env?: FlyEnv): { moving: boolean; bite?: boolean } {
+  if (isFlyer(f.kind)) return stepFlyer(f, vol, dt, env ?? { night: false, player: null });
   const K = FAUNA_KINDS[f.kind];
   f.clock += dt; f.t += dt; f.hurt += dt;
   if (f.love > 0) f.love = Math.max(0, f.love - dt);
@@ -189,7 +200,9 @@ export function hurtFauna(f: Fauna, damage: number, fromX: number, fromZ: number
   if (dealt <= 0) return { dead: false, dealt: 0 }; // janela de invulnerabilidade (ADR 0188)
   f.lastDmg = damage; knockMob(f.body, fromX, fromZ, knock);
   f.hp = Math.max(0, f.hp - dealt);
-  f.hurt = 0; f.phase = 'panic'; f.t = 0; f.from = { x: fromX, z: fromZ };
+  f.hurt = 0; f.t = 0; f.from = { x: fromX, z: fromZ };
+  if (f.kind === 'morcego') { f.phase = 'chase'; f.rage = BAT_RAGE_S; f.roost = undefined; } // o morcego não foge: revida (ADR 0206)
+  else { f.phase = 'panic'; f.roost = undefined; }
   return { dead: f.hp <= 0, dealt };
 }
 
@@ -232,6 +245,8 @@ export function faunaLoot(kind: FaunaKind, seed: number, roll: number, baby = fa
   const r = (i: number, lo: number, hi: number): number => lo + Math.floor(hash2(seed, roll, 700 + i) * (hi - lo + 1));
   const out: Array<{ item: number; count: number }> = [];
   const add = (item: number, count: number): void => { if (count > 0) out.push({ item, count }); };
+  if (kind === 'morcego') return out; // Wiki: o morcego não solta nada
+  if (kind === 'passaro') { if (hash2(seed, roll, 710) < 0.5) add(Item.PENA, 1); return out; } // ADR 0206: 50 % de 1 Pena
   if (kind === 'porco') add(Item.PORCO_CRU, r(0, 1, 3));
   else if (kind === 'vaca') { add(Item.COURO, r(0, 0, 2)); add(Item.BOVINA_CRUA, r(1, 1, 3)); }
   else if (kind === 'ovelha') { add(Item.LA, 1); add(Item.CARNEIRO_CRU, r(0, 1, 2)); }
@@ -240,8 +255,9 @@ export function faunaLoot(kind: FaunaKind, seed: number, roll: number, baby = fa
 }
 
 /** Pose das partes (rad): pernas em diagonais, cabeça que abaixa e sobe, asas da galinha batendo na fuga e recuo curto ao levar um golpe. Pura do estado. */
-export interface FaunaPose { legs: [number, number, number, number]; headPitch: number; headYaw: number; wing: number; bob: number; /** Clarão de dano 0..1 (ADR 0192): o modelo fica avermelhado enquanto > 0. */ flash?: number }
+export interface FaunaPose { legs: [number, number, number, number]; headPitch: number; headYaw: number; wing: number; bob: number; /** Morcego pendurado de cabeça para baixo (ADR 0206): o desenho vira o modelo e o prende ao teto. */ hang?: boolean; /** Clarão de dano 0..1 (ADR 0192): o modelo fica avermelhado enquanto > 0. */ flash?: number }
 export function faunaPose(f: Fauna, moving: boolean): FaunaPose {
+  if (isFlyer(f.kind)) return flyerPose(f, moving);
   const c = f.clock, flinch = f.hurt < 0.3 ? 1 - f.hurt / 0.3 : 0, panic = f.phase === 'panic';
   const w = c * (panic ? 13 : 7), amp = moving ? (panic ? 0.9 : 0.55) : 0;
   const s = Math.sin(w) * amp, o = -s;
@@ -253,6 +269,13 @@ export function faunaPose(f: Fauna, moving: boolean): FaunaPose {
     bob: moving ? Math.abs(Math.sin(w)) * 0.02 : 0,
     flash: flinch,
   };
+}
+
+/** Pose dos voadores (ADR 0206): asas batendo no voo, dobradas pousado; o morcego pendurado fica de cabeça para baixo. */
+function flyerPose(f: Fauna, moving: boolean): FaunaPose {
+  const c = f.clock, flinch = f.hurt < 0.3 ? 1 - f.hurt / 0.3 : 0, roost = f.phase === 'roost', bat = f.kind === 'morcego';
+  const wing = roost ? 0 : 0.85 + Math.sin(c * (bat ? 17 : 26)) * 0.55;
+  return { legs: [0, 0, 0, 0], headPitch: roost ? 0 : 0.15 + Math.sin(c * 2.1 + f.seed) * 0.1, headYaw: roost ? Math.sin(c * 0.4 + f.seed) * (bat ? 0.5 : 0.35) : 0, wing, bob: moving && !roost ? Math.sin(c * (bat ? 17 : 26)) * 0.02 : 0, hang: bat && roost, flash: flinch };
 }
 
 /** Vida máxima do animal (o filhote tem a metade, arredondada para cima). */
@@ -313,7 +336,7 @@ export function tickBreeding(list: Fauna[], counter: { n: number }): Fauna[] {
  */
 export interface FaunaData { id: string; k: FaunaKind; x: number; y: number; z: number; hp: number; b?: 1; g?: number; r?: number }
 const r2 = (n: number): number => Math.round(n * 100) / 100;
-export const faunaToData = (list: readonly Fauna[]): FaunaData[] => list.map((f) => ({ id: f.id, k: f.kind, x: r2(f.body.x), y: r2(f.body.y), z: r2(f.body.z), hp: f.hp, ...(f.baby ? { b: 1 as const, g: r2(f.grow) } : {}), ...(f.rest > 0 ? { r: r2(f.rest) } : {}) }));
+export const faunaToData = (list: readonly Fauna[]): FaunaData[] => list.filter((f) => !isFlyer(f.kind)).map((f) => ({ id: f.id, k: f.kind, x: r2(f.body.x), y: r2(f.body.y), z: r2(f.body.z), hp: f.hp, ...(f.baby ? { b: 1 as const, g: r2(f.grow) } : {}), ...(f.rest > 0 ? { r: r2(f.rest) } : {}) }));
 
 /** Lê `header.fauna` com cuidado (save de fora): descarta o que não é um animal válido; sem o campo devolve `null` (vale a seed). Vida, crescimento e descanso são limitados; no máximo `MAX_FAUNA`. */
 export function faunaFromData(raw: unknown, seed: number, inRegion: (x: number, z: number) => boolean): Fauna[] | null {
