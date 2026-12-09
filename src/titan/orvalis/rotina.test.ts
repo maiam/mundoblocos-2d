@@ -23,7 +23,7 @@ describe('roteiro do dia dos NPCs (ADR 0155)', () => {
 
   it('a Costa v103 tem as trilhas, o encontro, a casa e as duas camas da Casa 2; a v102 só tem a rota de trabalho', async () => {
     const gen = new CostaGenerator(128064), old = new CostaGenerator(128064, 102);
-    for (const sp of gen.npcs!) { expect(sp.graph && sp.meet && sp.home && sp.workVia).toBeTruthy(); expect(sp.home!.via).toBe('Din'); }
+    for (const sp of gen.npcs!.filter((e) => e.def === 'bento' || e.def === 'amelia')) { expect(sp.graph && sp.meet && sp.home && sp.workVia).toBeTruthy(); expect(sp.home!.via).toBe('Din'); }
     for (const sp of old.npcs!) { expect(sp.graph ?? sp.meet ?? sp.home ?? sp.workVia).toBeUndefined(); }
     expect(gen.blockAt(0, 71, 29)).toBe(bedFootId(2, 0)); expect(gen.blockAt(0, 71, 28)).toBe(bedHeadId(2, 0)); // Bento: palha
     expect(gen.blockAt(0, 71, 23)).toBe(bedFootId(0, 1)); expect(gen.blockAt(0, 71, 24)).toBe(bedHeadId(0, 1)); // Amélia: branca
@@ -47,7 +47,7 @@ describe('roteiro do dia dos NPCs (ADR 0155)', () => {
       if (t > 8400 && t < 9800 && bento.phase === 'meet' && amelia.phase === 'meet') { seen.meet = true; seen.meetDist = Math.hypot(bento.body.x - amelia.body.x, bento.body.z - amelia.body.z); }
       if (t > 13500 && t < 13600 && bento.phase === 'sleep' && amelia.phase === 'sleep') { asleepAtNight = true; doorClosedAtNight = !isDoorOpen(s.volume.get(...doorKey)); }
     }
-    expect([...seen.work].sort()).toEqual(['npc:amelia', 'npc:bento']);
+    expect([...seen.work].filter((id) => id === 'npc:amelia' || id === 'npc:bento').sort()).toEqual(['npc:amelia', 'npc:bento']); // o Tomé e o Gaspar (ADR 0203) só têm rota e não dormem
     expect(seen.meet).toBe(true); expect(seen.meetDist).toBeLessThan(2.5); expect(seen.meetDist).toBeGreaterThan(1.2); // frente a frente no cruzamento
     expect(seen.openSeen).toBe(true); expect(asleepAtNight).toBe(true); expect(doorClosedAtNight).toBe(true);
     // deitados: nas camas, de costas
@@ -84,10 +84,10 @@ describe('roteiro do dia dos NPCs (ADR 0155)', () => {
     const got: Array<{ to: number; msg: TitanServerMessage }> = [];
     for (let i = 0; i < 12; i++) got.push(...(r.tick(TITAN_NPC_EVERY + 0.01) as Array<{ to: number; msg: TitanServerMessage }>));
     const first = (got.find((o) => o.msg.t === 'npcs')!.msg as Extract<TitanServerMessage, { t: 'npcs' }>).list;
-    expect(first.every((w) => w.ph === 'sleep')).toBe(true);
+    expect(first.filter((w) => w.def === 'bento' || w.def === 'amelia').every((w) => w.ph === 'sleep')).toBe(true); // só os NPCs com casa dormem (ADR 0203: o Tomé e o Gaspar ficam na rua)
     const snap = r.snapshot(), r2 = new TitanRoom(102, 'Orvalis 1', 128064, () => 0.5, 'orvalis', 'costa');
     expect(r2.restore({ ...snap, header: { ...snap.header, generatorVersion: 102 } })).toBe(true);
-    expect(r2.world.volume.gen.version).toBe(COSTA_GENERATOR_VERSION); expect(r2.world.npcs.every((n) => n.home && n.graph)).toBe(true); // a sala sobe o arquivo antigo para a versão atual (ADR 0160)
+    expect(r2.world.volume.gen.version).toBe(COSTA_GENERATOR_VERSION); expect(r2.world.npcs.filter((n) => n.def.id === 'bento' || n.def.id === 'amelia').every((n) => n.home && n.graph)).toBe(true); expect(r2.world.npcs).toHaveLength(4); // a sala sobe o arquivo antigo para a versão atual (ADR 0160)
     const r3 = new TitanRoom(102, 'Orvalis 1', 128064, () => 0.5, 'orvalis', 'costa');
     expect(r3.restore({ ...snap, header: { ...snap.header, generatorVersion: 101 } })).toBe(false);
     expect(newNpc(new CostaGenerator(128064, 102).npcs![0], 1, 0.1).phase).toBe('walk'); // sem casa, não dorme de madrugada

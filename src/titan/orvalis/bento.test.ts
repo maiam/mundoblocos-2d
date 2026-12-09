@@ -17,10 +17,10 @@ const hello = (name: string) => ({ t: 'hello' as const, v: TITAN_PROTOCOL_VERSIO
 describe('Bento Barrodoce (ADR 0152)', () => {
   it('a Costa v102 tem o Bento na horta; a v101 e a partida individual, nenhum NPC', async () => {
     const gen = new CostaGenerator(128064), specs = gen.npcs!;
-    expect(specs).toHaveLength(2); expect(specs[0]).toMatchObject({ id: 'npc:bento', def: 'bento' }); expect(specs[1].def).toBe('amelia'); expect(specs[0].route.length).toBeGreaterThan(3);
+    expect(specs).toHaveLength(4); expect(specs[0]).toMatchObject({ id: 'npc:bento', def: 'bento' }); expect(specs[1].def).toBe('amelia'); expect(specs[0].route.length).toBeGreaterThan(3);
     expect(specs[0].y).toBe(gen.column(Math.floor(specs[0].x), Math.floor(specs[0].z)).top + 1);
     expect(new CostaGenerator(128064, 101).npcs).toBeUndefined();
-    expect((await costa()).npcs).toHaveLength(2);
+    expect((await costa()).npcs).toHaveLength(4);
     const solo = await openSession(new MemoryTitanStorage(), 7, () => 1, orvalisGeneratorFor, 6); expect(solo.npcs).toHaveLength(0);
   });
 
@@ -70,7 +70,7 @@ describe('Bento Barrodoce (ADR 0152)', () => {
 
   it('na sala 102: o servidor simula o Bento perto de um jogador e manda `npcs`; sem jogador, parado', () => {
     const r = new TitanRoom(102, 'Orvalis 1', 128064, () => 0.5, 'orvalis', 'costa'), n = r.world.npcs[0], p0 = `${n.body.x.toFixed(3)},${n.body.z.toFixed(3)}`;
-    expect(r.world.npcs).toHaveLength(2); r.tick(5); expect(`${n.body.x.toFixed(3)},${n.body.z.toFixed(3)}`).toBe(p0);
+    expect(r.world.npcs).toHaveLength(4); r.tick(5); expect(`${n.body.x.toFixed(3)},${n.body.z.toFixed(3)}`).toBe(p0);
     r.world.time = 0.25; for (const e of r.world.npcs) { e.phase = 'walk'; e.mode = 'work'; e.path = []; e.body.x = e.route[0].x; e.body.z = e.route[0].z; e.body.y = e.route[0].x ? e.body.y : e.body.y; e.at = e.workVia ?? ''; } // meio da manhã, já na rota
     const id = r.join(hello('Ana')).id!;
     r.handle(id, { t: 'state', s: { x: n.body.x + 6, y: n.body.y, z: n.body.z + 6, yaw: 0, pitch: 0, sel: 0 } });

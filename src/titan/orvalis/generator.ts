@@ -319,7 +319,7 @@ export class OrvalisGenerator implements TerrainGen {
  * com o relevo por ruído (`ORVALIS_GENERATOR_VERSION`). Herda do `OrvalisGenerator` o que continua valendo — flora marinha, recifes e veios de carvão (regras v6) — e a fauna espalhada de `faunaSpecs`; soma os animais dos
  * cercados (`farmFauna`). Muda o mapa, o muro ou a regra → versão nova.
  */
-export const COSTA_GENERATOR_VERSION = 107; // 107 (ADR 0160, Fase 4): a Amélia alimenta os cercados por GOAP (`NpcSpec.feed`; nós `Cm`/`Cn`/`Co` do corredor entre os cercados nas trilhas); a sala ainda abre arquivo da v106;  // 106 (ADR 0160): o Bento mantém a lavoura por GOAP (`NpcSpec.farm`, nó `Bau` das trilhas) e o rebanho inicial tem pelo menos 2 de cada espécie; a sala ainda abre arquivo da v105; 105 (ADR 0158): um Baú de Carvalho em cada casa e 2 tochas de parede em cada casa e no Celeiro; a sala ainda abre arquivo da v104, v103 e v102; 104 (ADR 0156): mobília das casas (camas, mesas com cadeiras, Mesa de Carpintaria e Fornalha); a sala ainda abre arquivo da v102 e da v103; 103 (ADR 0155): duas camas na Casa 2 (dos NPCs); a sala ainda abre arquivo da v102 (sem camas, os NPCs só trabalham); 102 (ADR 0149): Casa 1, 2, 3 e Celeiro (paredes de carvalho, telhado de degraus, alçapões nas janelas, portas na entrada); um arquivo salvo da v101 é recusado (a sala recomeça; o antigo fica na cópia `.bak` do servidor); 101 (ADR 0147): 4 acampamentos de goblins fora do muro; 100 era a aldeia sem eles (um arquivo salvo da sala 100 é recusado: a sala começa de novo, o antigo fica numa cópia `.bak` do servidor)
+export const COSTA_GENERATOR_VERSION = 108; // 108 (ADR 0203): o Tomé e o Gaspar Barrodoce na rua principal (só rota e fala; não mexe nos blocos); a sala ainda abre arquivo da v107; 107 (ADR 0160, Fase 4): a Amélia alimenta os cercados por GOAP (`NpcSpec.feed`; nós `Cm`/`Cn`/`Co` do corredor entre os cercados nas trilhas); a sala ainda abre arquivo da v106;  // 106 (ADR 0160): o Bento mantém a lavoura por GOAP (`NpcSpec.farm`, nó `Bau` das trilhas) e o rebanho inicial tem pelo menos 2 de cada espécie; a sala ainda abre arquivo da v105; 105 (ADR 0158): um Baú de Carvalho em cada casa e 2 tochas de parede em cada casa e no Celeiro; a sala ainda abre arquivo da v104, v103 e v102; 104 (ADR 0156): mobília das casas (camas, mesas com cadeiras, Mesa de Carpintaria e Fornalha); a sala ainda abre arquivo da v102 e da v103; 103 (ADR 0155): duas camas na Casa 2 (dos NPCs); a sala ainda abre arquivo da v102 (sem camas, os NPCs só trabalham); 102 (ADR 0149): Casa 1, 2, 3 e Celeiro (paredes de carvalho, telhado de degraus, alçapões nas janelas, portas na entrada); um arquivo salvo da v101 é recusado (a sala recomeça; o antigo fica na cópia `.bak` do servidor); 101 (ADR 0147): 4 acampamentos de goblins fora do muro; 100 era a aldeia sem eles (um arquivo salvo da sala 100 é recusado: a sala começa de novo, o antigo fica numa cópia `.bak` do servidor)
 export const COSTA_LEGACY_VERSION = 100;
 /** As construções da aldeia (ADR 0149), na ordem das bases do pacote; só a partir da v102. */
 const COSTA_BUILDS: readonly Building[] = COSTA_PLAN.bases.map((b, i) => ({ ...COSTA_BUILDINGS[i], caixa: b.caixa }));
@@ -363,6 +363,14 @@ const COSTA_NPC_GRAPH_107: NpcGraph = {
   edges: [...COSTA_NPC_GRAPH.edges, ['E', 'Cm'], ['Cm', 'Cn'], ['Cn', 'Co'], ['P2', 'Co']],
   doors: COSTA_NPC_GRAPH.doors,
 };
+/** A rota do Tomé (ADR 0203): inspeciona três pontos da rua do oeste (a linha R–H, z 16,5, livre de canteiro e de cerca), olhando para o norte, 8 s em cada. */
+const TOME_ROUTE: readonly NpcStop[] = [
+  { x: 3.5, z: 16.5, faceX: 3.5, faceZ: 14, workS: 8 }, { x: -0.5, z: 16.5, faceX: -0.5, faceZ: 14, workS: 8 }, { x: -4.5, z: 16.5, faceX: -4.5, faceZ: 19, workS: 8 }, { x: -0.5, z: 16.5, faceX: -0.5, faceZ: 19, workS: 0 },
+];
+/** A ronda do Gaspar (ADR 0203): vai e volta pela rua do leste (a linha R–E, z 16,5), parando 6 s para olhar em volta; o último ponto fica no meio do caminho de volta. */
+const GASPAR_ROUTE: readonly NpcStop[] = [
+  { x: 10.5, z: 16.5, faceX: 10.5, faceZ: 14, workS: 6 }, { x: 14.5, z: 16.5, faceX: 14.5, faceZ: 19, workS: 6 }, { x: 18.5, z: 16.5, faceX: 21, faceZ: 16.5, workS: 6 }, { x: 14.5, z: 16.5, faceX: 14.5, faceZ: 14, workS: 0 },
+];
 /** O encontro do meio-dia no cruzamento (ADR 0155): um de cada lado, de frente. */
 const BENTO_MEET: NpcMeet = { via: 'R', x: 6.5, z: 16.5, faceX: 8.5, faceZ: 16.5 };
 const AMELIA_MEET: NpcMeet = { via: 'R', x: 8.5, z: 16.5, faceX: 6.5, faceZ: 16.5 };
@@ -436,7 +444,9 @@ export class CostaGenerator extends OrvalisGenerator {
     if (this.version >= 106) bento.farm = BENTO_FARM; // a lavoura por GOAP (ADR 0160, Fase 3)
     const amelia = at('npc:amelia', 'amelia', AMELIA_ROUTE, 'P2', AMELIA_MEET, AMELIA_HOME);
     if (this.version >= 107) { amelia.feed = AMELIA_FEED; amelia.graph = COSTA_NPC_GRAPH_107; bento.graph = COSTA_NPC_GRAPH_107; } // a criação por GOAP (ADR 0160, Fase 4)
-    return [bento, amelia];
+    if (this.version < 108) return [bento, amelia];
+    const rota = (id: string, def: string, route: readonly NpcStop[]): NpcSpec => ({ id, def, x: route[0].x, y: this.column(Math.floor(route[0].x), Math.floor(route[0].z)).top + 1, z: route[0].z, route: route.map((s) => ({ ...s })) }); // só rota: sem casa, encontro nem GOAP (dia e noite na rua)
+    return [bento, amelia, rota('npc:tome', 'tome', TOME_ROUTE), rota('npc:gaspar', 'gaspar', GASPAR_ROUTE)];
   }
 
   /** Chegada no portão da praia (vão do muro em Z = 35, X 5–9), de frente para a aldeia (norte). */
@@ -523,4 +533,4 @@ export class CostaGenerator extends OrvalisGenerator {
 }
 
 export const orvalisGeneratorFor = (seed: number, version: number): OrvalisGenerator | null =>
-  version === COSTA_GENERATOR_VERSION || version === COSTA_LEGACY_VERSION || version === 101 || version === 102 || version === 103 || version === 104 || version === 105 || version === 106 ? new CostaGenerator(seed, version) : Number.isInteger(version) && version >= 1 && version <= ORVALIS_GENERATOR_VERSION ? new OrvalisGenerator(seed, version) : null;
+  version === COSTA_GENERATOR_VERSION || version === COSTA_LEGACY_VERSION || version === 101 || version === 102 || version === 103 || version === 104 || version === 105 || version === 106 || version === 107 ? new CostaGenerator(seed, version) : Number.isInteger(version) && version >= 1 && version <= ORVALIS_GENERATOR_VERSION ? new OrvalisGenerator(seed, version) : null;

@@ -22,8 +22,8 @@ export interface NpcDef {
   width: number; height: number;
   /** Velocidade de caminhada (m/s). */
   walk: number;
-  /** O que faz nas paradas de trabalho: `hoe` (capina com a enxada, o Bento) ou `feed` (joga ração, a Amélia). */
-  work: 'hoe' | 'feed';
+  /** O que faz nas paradas de trabalho: `hoe` (capina com a enxada, o Bento), `feed` (joga ração, a Amélia), `inspect` (o Tomé se abaixa e inspeciona, ADR 0203) ou `guard` (o Gaspar faz a ronda, olha em volta com a espada na mão, ADR 0203). */
+  work: 'hoe' | 'feed' | 'inspect' | 'guard';
   /** Falas (provisórias, do dono: o texto da ficha); uma por toque, sorteada. */
   lines: readonly string[];
   /** Falas da conversa do meio-dia com o outro NPC (ADR 0155), uma por vez, em sequência. */
@@ -58,6 +58,32 @@ export const NPCS: Readonly<Record<string, NpcDef>> = {
     ],
     kit: [[Item.TRIGO, 12], [Item.CENOURA, 4], [Item.BATATA, 4], [Item.SEMENTE_TRIGO, 8]], // estoque da casa calibrado por simulação (ADR 0160, v0.251.0): leva vacas, galinhas e ovelhas a 6 sem esperar o trigo do Bento (~2 dias)
     chatter: ['Bento, rei de abóbora não paga imposto, mas rende uma sopa e tanto.', 'As galinhas já comeram duas vezes e ainda pedem mais.', 'Se for coroar mais um legume, avisa antes: eu quero o cetro de colher.'],
+  },
+  // ADR 0203: filho do Bento e da Amélia; 14 anos, **menor** que os adultos (modelo de 1,49 m); só fala, rota de inspeção, sem GOAP nem bolsa útil (falas provisórias do texto da ficha do Drive)
+  tome: {
+    id: 'tome', name: 'Tomé Barrodoce', role: 'Aprendiz de apicultor', width: 0.8, height: 1.5, walk: 1.1, work: 'inspect',
+    lines: [
+      'Oi! Estou fazendo a ronda das colmeias. Não tenho nenhuma ainda, mas já cumprimento todas.',
+      'Meu pai batiza abóboras, minha mãe alimenta galinhas e eu converso com abelhas. Somos uma família ocupada.',
+      'O balde é para o mel. Por enquanto só levo água, mas é treino.',
+      'Quando eu tiver uma colmeia, ela vai se chamar Dona Zunzum.',
+      'Meu tio Gaspar diz que a ronda é coisa séria. Eu digo que as abelhas também.',
+      'Sardas? Herdei da mamãe. O nariz é do papai e o topete é todo meu.',
+    ],
+    chatter: [], kit: [],
+  },
+  // ADR 0203: irmão do Bento, guardião da aldeia; 44 anos, atarracado (modelo de 1,66 m), Espada de Pedra na mão; só fala, não luta (invulnerável como os outros)
+  gaspar: {
+    id: 'gaspar', name: 'Gaspar Barrodoce', role: 'Guardião', width: 0.8, height: 1.7, walk: 0.9, work: 'guard',
+    lines: [
+      'Ronda tranquila. Os grunhos ficam do lado de fora enquanto eu estiver de pé.',
+      'Dois toques no portão e as crianças sabem que a ronda acabou.',
+      'Bom dia. Se ouvir um grunho, volte para dentro do muro e me chame.',
+      'Sou irmão do Bento, mas a coroação de abóbora eu deixo para ele.',
+      'Calma e atenção: é o que a espada pede. O resto é paciência.',
+      'Meu sobrinho Tomé acha que toda ronda é uma visita. Talvez ele tenha razão.',
+    ],
+    chatter: [], kit: [],
   },
 };
 
@@ -152,6 +178,8 @@ const STUCK_S = 6, ARRIVE = 0.25;
 export const HOE_CYCLE_S = 1.6;
 /** Duração do ciclo de um punhado de ração (s). */
 export const FEED_CYCLE_S = 2.2;
+/** Duração de uma inspeção do Tomé e de uma varredura de olhar do Gaspar (s, ADR 0203). */
+export const INSPECT_CYCLE_S = 4, GUARD_LOOK_S = 6;
 /** Roteiro do dia em ticks (Wiki, adaptado; ADR 0155): acorda às 500, trabalha até 8000, encontra o outro até 10000, trabalha até 12000 e vai dormir. */
 export const NPC_SCHEDULE = { wake: 500, meet: 8000, afternoon: 10000, home: 12000, day: 24000 } as const;
 /** Fala com o jogador a até `TALK_NEAR` m e só retoma o que fazia quando ele passa de `TALK_FAR`. */
@@ -296,13 +324,21 @@ export const npcLine = (n: Npc, seed: number, count: number): string => n.def.li
 
 /** Pose (a mesma forma do Grunho, que o `GrunhoView` lê): andando, pernas e braços em contrafase (com a enxada ao ombro, no Bento); trabalhando, o braço da enxada sobe e desce olhando para o chão (`hoe`) ou o braço varre à frente jogando ração (`feed`). */
 export function npcPose(n: Npc, moving: boolean): GrunhoPose {
-  return { ...poseOf(n, moving), held: n.phase === 'sleep' ? null : n.held !== undefined ? n.held : n.def.work === 'hoe' ? Item.ENXADA_PEDRA : null };
+  return { ...poseOf(n, moving), held: n.phase === 'sleep' ? null : n.held !== undefined ? n.held : n.def.work === 'hoe' ? Item.ENXADA_PEDRA : n.def.work === 'guard' ? Item.ESPADA_PEDRA : null };
 }
 function poseOf(n: Npc, moving: boolean): GrunhoPose {
   const c = n.clock, w = c * 6, s = Math.sin(w) * (moving ? 0.5 : 0);
   if (n.phase === 'sleep') return { legs: [0, 0], armL: 0.05, armR: 0.05, headYaw: 0, headPitch: 0, bob: 0, lie: true };
   if (n.phase === 'meet') return { legs: [0, 0], armL: Math.sin(c * 1.3 + n.seed) * 0.15, armR: -0.35 + Math.sin(c * 2.1 + n.seed) * 0.3, headYaw: Math.sin(c * 0.9 + n.seed) * 0.15, headPitch: Math.sin(c * 1.7 + n.seed) * 0.08, bob: 0 }; // conversa: gesticula e acena com a cabeça
-  if (n.phase === 'talk') return { legs: [0, 0], armL: 0.05, armR: n.def.work === 'hoe' ? -0.4 : -0.1, headYaw: 0, headPitch: 0, bob: 0 }; // parado, atento ao jogador
+  if (n.phase === 'talk') return { legs: [0, 0], armL: 0.05, armR: n.def.work === 'hoe' ? -0.4 : n.def.work === 'guard' ? -0.25 : -0.1, headYaw: 0, headPitch: 0, bob: 0 }; // parado, atento ao jogador
+  if (n.phase === 'work' && !moving && n.def.work === 'inspect') {
+    const p = (n.t % INSPECT_CYCLE_S) / INSPECT_CYCLE_S; // o Tomé se abaixa (cabeça e braço descem), espia à frente e se levanta: 0–0,3 desce, 0,3–0,7 olha de um lado a outro, 0,7–1 volta
+    const k = p < 0.3 ? p / 0.3 : p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3;
+    return { legs: [0, 0], armL: -0.2 * k, armR: -0.9 * k, headYaw: p >= 0.3 && p < 0.7 ? Math.sin((p - 0.3) / 0.4 * Math.PI * 2) * 0.5 : 0, headPitch: 0.45 * k, bob: 0 };
+  }
+  if (n.phase === 'work' && !moving && n.def.work === 'guard') {
+    return { legs: [0, 0], armL: 0.05, armR: -0.25, headYaw: Math.sin(n.t / GUARD_LOOK_S * Math.PI * 2) * 0.7, headPitch: 0, bob: 0 }; // a ronda: parado, a espada na mão, olha devagar de um lado ao outro
+  }
   if (n.phase === 'work' && !moving && n.def.work === 'feed') {
     const p = (n.t % FEED_CYCLE_S) / FEED_CYCLE_S; // 0 → 1 por punhado: o braço desce ao cesto (0–0,3), varre à frente (0,3–0,6) e volta
     const armR = p < 0.3 ? -0.1 - 0.5 * (p / 0.3) : p < 0.6 ? -0.6 - 0.9 * ((p - 0.3) / 0.3) : -1.5 + 1.4 * ((p - 0.6) / 0.4);

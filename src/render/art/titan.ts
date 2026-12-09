@@ -63,6 +63,10 @@ import bentoModelos from './bento-modelos.json';
 import bentoAtlas from '../../assets/orvalis-bento.webp';
 import ameliaModelos from './amelia-modelos.json';
 import ameliaAtlas from '../../assets/orvalis-amelia.webp';
+import tomeModelos from './tome-modelos.json';
+import tomeAtlas from '../../assets/orvalis-tome.webp';
+import gasparModelos from './gaspar-modelos.json';
+import gasparAtlas from '../../assets/orvalis-gaspar.webp';
 import camasAtlas from '../../assets/orvalis-camas.webp';
 import bauOrvalisAtlas from '../../assets/orvalis-bau.webp';
 import fogoOrvalisAtlas from '../../assets/orvalis-fogo.webp';
@@ -141,6 +145,10 @@ export const orvalisBauUrl = bauOrvalisAtlas; // Baú de Carvalho do Orvalis (AD
 export const orvalisCamasUrl = camasAtlas; // camas do Orvalis (ADR 0153): atlas de 64 × 144 (cor × topo/frente)
 export const orvalisAmeliaUrl = ameliaAtlas; // Amélia Barrodoce (NPC, ADR 0154): atlas UV de 512 × 512
 export const orvalisAmeliaModelos = ameliaModelos; // peças em malha da Amélia
+export const orvalisTomeUrl = tomeAtlas; // Tomé Barrodoce (NPC, ADR 0203): atlas UV de 512 × 512
+export const orvalisTomeModelos = tomeModelos; // peças em malha do Tomé
+export const orvalisGasparUrl = gasparAtlas; // Gaspar Barrodoce (NPC, ADR 0203): atlas UV de 512 × 512
+export const orvalisGasparModelos = gasparModelos; // peças em malha do Gaspar
 export const orvalisBentoUrl = bentoAtlas; // Bento Barrodoce (NPC, ADR 0152): atlas UV de 512 × 512
 export const orvalisBentoModelos = bentoModelos; // peças em malha do Bento
 export const orvalisGrunhoModelos = grunhoModelos; // ficha de caixas do Grunho
