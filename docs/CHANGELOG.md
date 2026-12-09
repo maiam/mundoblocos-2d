@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.297.0 — Ícones e brilho da Tocha e da Fogueira (09/12/2026)
+- **ADR 0202.** Ícones 16 px novos da Fogueira (176) e da Tocha (85), par dos modelos 3D; na mão ambos **brilham** (`glowsInHand`, material sem luz ambiente), sem animação nem luz dinâmica (decisão do dono; a Wiki não dá luz a item segurado). Sem mudança de rede.
+
 ## Orvalis v0.296.0 — Degrau e mureta de pedra em 16 px (09/12/2026)
 - **ADR 0201.** O Degrau de Pedra (topo, frente, perfil em L) e a Mureta de Pedra (topo, face) ganham arte original de 16 px no estilo da pedra lisa (`make-orvalis-blocos16.py` → `*_v2.png`); degrau, mureta e ícones deixam de ler a arte de 32 px do Drive. Tiras e ícones regenerados; modelo e regras iguais.
 

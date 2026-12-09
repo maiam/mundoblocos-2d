@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { FOV_DEG, SPRINT_FOV_DEG } from '../titan/aim';
 import { DIP_SINGLE, EquipAnim, HandAnim, SWING_S, type HandKind } from './heldPose';
 import { extrudeMask, itemMask } from '../titan/extrude';
-import { heldBlockTiles, heldCategory } from '../titan/heldKinds';
+import { glowsInHand, heldBlockTiles, heldCategory } from '../titan/heldKinds';
 import { orvalisBoatUrls, titanFarejadorRigUrl, EMPTY_TITA_MODELS, type TitaModels, titanMarcoModel, titanBauModel, titanDegrauPedraModel, titanDegrauMadeiraModels, titanPortaMadeiraModels, orvalisFazendaModelos, orvalisGrunhoModelos, orvalisBentoModelos, orvalisAmeliaModelos, orvalisPersonagensUrl, titanDegrauModel, titanCadeiraModel, titanWorkbenchModel, type LanternBatch, type ModelData } from './art/titan';
 import type { Box } from '../titan/lantern';
 import { meshSection, tileUV, warm, type MeshData } from '../titan/mesher';
@@ -158,6 +158,8 @@ export class TitanRenderer {
   private trailCrit = false;
   private readonly equip = new EquipAnim();
   private heldFlatMat: THREE.MeshBasicMaterial | null = null;
+  /** Material do item que brilha na mão (`glowsInHand`): sem luz do dia nem de bloco, cor cheia (ADR 0202). */
+  private heldGlowMat: THREE.MeshBasicMaterial | null = null;
   private readonly handAnim = new HandAnim();
   private sprintFov = 0; // 0 = FOV normal; 1 = corrida (ADR 0076)
   private sprintOn = false;
@@ -993,7 +995,8 @@ export class TitanRenderer {
     geo.setIndex(ex.idx);
     shadeHeld(geo, (nx, ny, nz) => (Math.abs(nz) > 0.5 ? 0.95 : 0.62 + 0.25 * Math.max(0, ny) + 0.1 * nx));
     this.heldFlatMat ??= (() => { const mat = new THREE.MeshBasicMaterial({ map: this.hotbarTex, vertexColors: true, side: THREE.DoubleSide }); patchDayLight(mat, this.handAmbient); return mat; })();
-    const mesh = new THREE.Mesh(geo, this.heldFlatMat);
+    this.heldGlowMat ??= new THREE.MeshBasicMaterial({ map: this.hotbarTex, vertexColors: true, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(geo, glowsInHand(item) ? this.heldGlowMat : this.heldFlatMat);
     mesh.frustumCulled = false;
     if (handle) mesh.position.set(0.5, 0.5, 0); // o cabo (canto de baixo à esquerda do sprite) fica na origem: é o pivô do golpe
     const g = new THREE.Group();
