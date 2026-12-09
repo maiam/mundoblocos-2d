@@ -36,7 +36,7 @@ import { CHEST_SLOTS, ORVALIS_CHEST_SLOTS } from './chest';
 import { burstFxOf, fxOf, type FxKind } from './toolFx';
 import { aimsLiquid, isBoatItem, isBow, blockOfItem, foodOf, DRINK_S, isBucket, isBucketEmpty, isMilkBucket, Item, ITEM_NAMES } from './items';
 import { stepFishing } from './fishing';
-import { dismountBoat, mountBoat, shootBow } from './actions';
+import { dropLeafLoot, dismountBoat, mountBoat, shootBow } from './actions';
 import { stepCoral } from './coral';
 import { BOAT_NAMES, BOAT_REACH, boatAim, boatSeat, stepBoat } from './boat';
 import { LANTERN_PAD_MOUSE, LANTERN_PAD_TOUCH } from './lantern';
@@ -1411,7 +1411,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       const drawn = near.filter(grunhoAlive).slice(0, 40); grunhosShown = drawn.length > 0;
       view.setGrunhos(drawn.map((g) => ({ x: g.body.x, y: g.body.y, z: g.body.z, yaw: g.yaw, pose: grunhoPose(g, gmoving.get(g.id) ?? Math.hypot(g.body.vx, g.body.vz) > 0.05) })));
     }
-    if (!client && active && tickLeaves(session.volume, dt, Math.random)) onEdited(); // folha gerada sem tora ao alcance some por sorteio (ADR 0167)
+    if (!client && active && tickLeaves(session.volume, dt, Math.random, (x, y, z, id) => dropLeafLoot(session, x, y, z, id))) onEdited(); // folha gerada sem tora ao alcance some por sorteio (ADR 0167)
     if (active) { // crepitar da fogueira (ADR 0199): sorteado de tempos em tempos, mais alto quanto mais perto
       crackleLeft -= dt;
       if (crackleLeft <= 0) {

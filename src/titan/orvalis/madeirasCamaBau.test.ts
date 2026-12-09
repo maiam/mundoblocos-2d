@@ -45,7 +45,7 @@ describe('madeiras das camas e dos baús do Orvalis (ADR 0187)', () => {
   });
 
   it('itens 182–187: nomes, ida e volta com o bloco e só do Orvalis; receitas com a tábua da madeira', () => {
-    expect(isItem(187) && !isItem(193)).toBe(true);
+    expect(isItem(187) && !isItem(194)).toBe(true);
     const names = ['Cama de Palha de Cerejeira', 'Cama Branca de Cerejeira', 'Cama de Palha de Bétula', 'Cama Branca de Bétula', 'Baú de Cerejeira', 'Baú de Bétula'];
     names.forEach((n, i) => expect(ITEM_NAMES[182 + i]).toBe(n));
     for (const item of [182, 183, 184, 185, 186, 187]) expect(itemOfBlock(blockOfItem(item)!)).toBe(item);

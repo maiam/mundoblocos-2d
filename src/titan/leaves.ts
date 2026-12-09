@@ -1,12 +1,25 @@
 import type { TitanVolume } from './volume';
-import { isLeaves, isLog } from './voxel';
+import { hash2 } from '../world/random';
+import { isLeaves, isLog, T } from './voxel';
+import { Item } from './items';
 
 /**
  * Decaimento das folhas (ADR 0167, Minecraft Wiki "Leaves"): a folha **gerada com a árvore** some sozinha quando não há tora a até `LEAF_RANGE` blocos, contando só por outras
  * folhas (distância de táxi). Quem decide é um sorteio por folha (`LEAF_TICK_MEAN_S`, o random tick da Wiki); folha **posta pelo jogador** nunca decai (é uma edição do mapa).
- * Puro sobre o volume; o estado (fila e vigia) vive no `TitanVolume`, só de execução, fora do save. Nada cai como item (a Wiki sorteia muda, graveto e maçã; ainda não existem).
+ * Puro sobre o volume; o estado (fila e vigia) vive no `TitanVolume`, só de execução, fora do save. Ao decair soltam maçã e graveto por `leafLoot` (ADR 0216); a muda ainda não existe.
  */
 export const LEAF_RANGE = 6;
+/**
+ * O que a folha solta ao ser quebrada ou ao decair (ADR 0216, Minecraft Wiki "Leaves", sem Fortune): maçã 1/200 (só carvalho), graveto 1/50 (1 ou 2); o bloco da folha não cai (só com tesoura ou Toque Suave,
+ * que o Orvalis não tem). A muda (1/20) ainda não existe. Sorteio determinístico pela célula e pela seed, para o servidor e o aparelho concordarem.
+ */
+export const LEAF_DROP = { apple: 1 / 200, stick: 1 / 50 } as const;
+export function leafLoot(seed: number, x: number, y: number, z: number, id: number): Array<[item: number, count: number]> {
+  const cell = (Math.imul(x, 73856093) ^ Math.imul(z, 83492791)) | 0, out: Array<[number, number]> = [];
+  if (id === T.LEAVES_OAK && hash2(seed, cell, y) < LEAF_DROP.apple) out.push([Item.MACA, 1]);
+  if (hash2(seed + 7919, cell, y) < LEAF_DROP.stick) out.push([Item.HASTE, hash2(seed + 104729, cell, y) < 0.5 ? 1 : 2]);
+  return out;
+}
 /** Segundos médios entre dois sorteios de uma folha: 4096 / 3 ticks de 0,05 s (randomTickSpeed 3 da Wiki). */
 export const LEAF_TICK_MEAN_S = 4096 / 3 / 20;
 
@@ -54,7 +67,7 @@ export function seedLeaves(v: TitanVolume, x: number, y: number, z: number): voi
  * Passo do decaimento (`dt` em segundos de jogo, `rng` injetável): lê as remoções novas do volume, e cada folha vigiada, no seu sorteio, ou se firma (há tora ao alcance) ou some.
  * Devolve se alguma sumiu (o desenho e o save precisam refazer). Na sala só o servidor chama; o aparelho espelha as edições.
  */
-export function tickLeaves(v: TitanVolume, dt: number, rng: () => number): boolean {
+export function tickLeaves(v: TitanVolume, dt: number, rng: () => number, onDecay?: (x: number, y: number, z: number, id: number) => void): boolean {
   if (!v.leafScanned) { v.leafScanned = true; for (const [x, y, z] of v.leafSeedsFromEdits()) seedLeaves(v, x, y, z); } // arquivo reaberto: as toras já cortadas
   const pend = v.takeLeafPending();
   for (let i = 0; i + 2 < pend.length; i += 3) seedLeaves(v, pend[i], pend[i + 1], pend[i + 2]);
@@ -65,7 +78,7 @@ export function tickLeaves(v: TitanVolume, dt: number, rng: () => number): boole
     if (!isGeneratedLeaf(v, x, y, z)) { v.leafWatch.delete(key); continue; }
     if (rng() >= p) continue;
     v.leafWatch.delete(key);
-    if (leafDistance(v, x, y, z) > LEAF_RANGE && v.remove(x, y, z)) changed = true;
+    if (leafDistance(v, x, y, z) > LEAF_RANGE) { const id = v.get(x, y, z); if (v.remove(x, y, z)) { changed = true; onDecay?.(x, y, z, id); } }
   }
   return changed;
 }

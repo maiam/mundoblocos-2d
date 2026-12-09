@@ -21,7 +21,7 @@ const FWD = { x: 1, y: 0, z: 0 };
 
 describe('arco e flechas (ADR 0190)', () => {
   it('itens 188/189, arco é ferramenta de durabilidade 385 e flecha empilha', () => {
-    expect(Item.ARCO).toBe(188); expect(Item.FLECHA).toBe(189); expect(isItem(188) && isItem(189) && !isItem(193)).toBe(true);
+    expect(Item.ARCO).toBe(188); expect(Item.FLECHA).toBe(189); expect(isItem(188) && isItem(189) && !isItem(194)).toBe(true);
     expect(ITEM_NAMES[188]).toBe('Arco de Madeira'); expect(ITEM_NAMES[189]).toBe('Flecha');
     expect(isTool(188)).toBe(true); expect(toolOf(188)).toEqual({ kind: 'bow', tier: 'wood' }); expect(isBow(188) && !isBow(189)).toBe(true);
     expect(maxDurability(188)).toBe(385); expect(maxStack(188)).toBe(1); expect(maxStack(189)).toBeGreaterThan(1);

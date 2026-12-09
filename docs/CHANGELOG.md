@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.312.0 — Folhas soltam maçã e graveto (09/12/2026)
+- **ADR 0216.** Quebrar ou decair folha sorteia Maçã (1/200, só carvalho) e Haste (1/50, 1–2) pela Wiki; o bloco da folha deixa de cair. **Maçã** (item 193, 4 de fome), atlas de itens 4 × 49. Muda adiada. Protocolo 17; servidor com pacote novo.
+
 ## Orvalis v0.311.0 — Arte das mudas de árvore (09/12/2026)
 - **ADR 0215.** Ícones de 16 px das mudas de carvalho, cerejeira e bétula (`make-orvalis-itens16.py`, estoque até o item e a regra de drop existirem). Sem mudança de regra, mapa ou protocolo.
 

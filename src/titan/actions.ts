@@ -11,6 +11,7 @@ import { accepts, type FurnaceSlot, type FurnaceState, furnaceKey, newFurnace, r
 import { canSleep, tickFrac, WAKE_TICKS } from './sky';
 import { clearWeather, hasWeather } from './weather';
 import { grunhoNearBed } from './grunho';
+import { leafLoot } from './leaves';
 import { orvalisChestId, isOrvalisChest, chestWood, bedWood, isCoralBlock, isCoralFan, isCoralPlant, isWaterPlant, carpentryId, carpentryTurnFacing, furnaceId, isFurnace, isLeaves, isWallTorch, wallTorchId, wallTorchTurn, blockBoxes, doorId, doorRight, doorToggled, doorTurn, isDoor, isDoorHingeRight, isDoorOpen, isDoorUpper, BED_HEIGHT, bedFootId, bedHeadId, bedPartnerOffset, bedTurn, bedTurnFacing, bedColor, blockSpan, chestId, chestTurnFacing, isBed, isBedFoot, isBrazier, isChest, isFull, isLadder, isMat, isSlabBottom, isWoodStair, woodOf, woodStairId, gateId, gateTurn, isGate, isGateOpen, isSolid as isSolidBlock, doorFamily, isTrapdoor, isTrapdoorOpen, trapdoorId, trapdoorToggled, stairId, chairId, ladderFacing, ladderId, ladderTurn, ladderTurnOf, isCopperVein, isAmberVein, isSolid, isVein, LAKE_LAST_Y, marcoId, marcoTurnFacing, panelIdFacing, T, workbenchId, workbenchTurnFacing, Y_MIN } from './voxel';
 import { BODY_HALF, BODY_HEIGHT, canPlaceAt, EYE_HEIGHT, newBody, type Hit } from './physics';
 import { BOW_MIN_PROGRESS, bowPower, bowProgress, newArrow } from './arrow';
@@ -581,6 +582,7 @@ function breakOrCollectBlock(s: TitanSession, hit: Hit): ActionResult {
   if (direct && !s.inventory.canAdd(item, count)) return FULL;
   if (!s.volume.remove(x, y, z)) return { ok: false };
   if (direct) s.inventory.add(item, count);
+  else if (isLeaves(block)) dropLeafLoot(s, x, y, z, block); // ADR 0216: a folha não solta o bloco; sorteia maçã e graveto (Wiki)
   else if (block === T.GLASS) { /* Wiki: o vidro não solta nada (só com Toque Suave, que o Orvalis não tem; ADR 0150) */ }
   else if (block === T.COAL_ORE && !isPick(s.inventory.get(s.selected)?.item)) { /* Wiki: o minério de carvão só dropa com picareta (qualquer uma, ADR 0122) */ }
   else spillBlock(s, item, count, x, y, z); // ADR 0082: o bloco comum cai no chão e é recolhido por proximidade
@@ -637,6 +639,11 @@ function spillBlock(s: TitanSession, item: number, count: number, x: number, y: 
   s.drops.set(id, { id, item, ...(count > 1 ? { count } : {}), x, y, z }); // cai por gravidade (ADR 0098)
   s.dropFx.set(id, { delay: PICKUP_DELAY_S, age: 0 });
   s.dropsRev++;
+}
+
+/** O que a folha em (x, y, z) solta ao sumir (quebrada ou decaída): maçã e graveto por `leafLoot`, como itens soltos no lugar (ADR 0216). */
+export function dropLeafLoot(s: TitanSession, x: number, y: number, z: number, id: number): void {
+  for (const [item, count] of leafLoot(s.seed, x, y, z, id)) spillBlock(s, item, count, x, y, z);
 }
 
 /** A flecha que erra e crava num bloco (ADR 0192) cai como item solto na última célula livre dela, com atraso de coleta e relógio de vida como o drop de bloco. */

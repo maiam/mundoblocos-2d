@@ -1,4 +1,4 @@
-import { dismountBoat, mountBoat, breakOrCollect, chestAt, chestMoveIn, chestTakeOut, collectNearby, dieAndRespawn, eatFromSlot, shootBow, furnaceMoveIn, furnaceTakeOut, placeFromSlot, useBed, useDoor, type ActionResult } from '../../titan/actions';
+import { dropLeafLoot, dismountBoat, mountBoat, breakOrCollect, chestAt, chestMoveIn, chestTakeOut, collectNearby, dieAndRespawn, eatFromSlot, shootBow, furnaceMoveIn, furnaceTakeOut, placeFromSlot, useBed, useDoor, type ActionResult } from '../../titan/actions';
 import { tickArrows } from '../../titan/combat';
 import { ATTACK_REACH, attackCooldownOf, attackProgress, comboStep, MIN_STRIKE_GAP_S, attackCreature, attackFauna, attackGrunho, tickRespawn } from '../../titan/combat';
 import { type Fauna, newFauna, stepFauna, tickBreeding } from '../../titan/fauna';
@@ -493,7 +493,7 @@ export class TitanRoom {
     if (tickFurnaces(w, dt)) this.dirty = true;
     if (tickRegrow(w, dt)) this.dirty = true;
     stepDrops(w, dt);
-    if (tickLeaves(w.volume, dt, this.rand)) this.dirty = true; // folha gerada sem tora ao alcance some também na sala (ADR 0167); a edição segue pelo `onSet`
+    if (tickLeaves(w.volume, dt, this.rand, (x, y, z, id) => dropLeafLoot(w, x, y, z, id))) this.dirty = true; // folha gerada sem tora ao alcance some também na sala (ADR 0167); a edição segue pelo `onSet`
     if (w.coralWatch.size && stepCoral(w, dt)) this.dirty = true; // o bloco de coral vivo sem água morre também na sala (ADR 0136)
     const n = Math.max(1, this.players.size);
     for (const p of this.players.values()) {
