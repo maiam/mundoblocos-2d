@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.293.0 — Ícones de 16 px para os itens restantes (09/12/2026)
+- **ADR 0198.** 32 ícones originais de 16 px (haste, argila, tijolo, trigo, cenoura, batata, tomate, botes, cercas, portões, portas, alçapões, fogueira, camas e baús) na mesma direção de arte das ferramentas, por `scripts/make-orvalis-itens16.py`; `arte32/itens.json` fica vazio. Sem mudança de regra, protocolo ou save.
+
 ## Orvalis v0.292.0 — Menu acessível na pausa (09/12/2026)
 - **ADR 0197.** Correção: no computador, o Esc abria a tela de pausa por cima do menu do canto superior direito (Visão, Som, Sala, Nova partida) e os botões ficavam inalcançáveis; agora o menu sobe acima da pausa enquanto ela está aberta (`titan.css`). Sem mudança de regra, protocolo ou save.
 
