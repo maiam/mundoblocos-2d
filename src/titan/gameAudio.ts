@@ -180,6 +180,19 @@ export class GameSoundSynthesizer {
       this.burst(now + 0.14, 0.14, 1800 * j, 1.4, 0.08, 'bandpass', 0.02);
     });
   }
+  /** Crepitar da Fogueira (ADR 0199; a Wiki sorteia `block.campfire.crackle` enquanto acesa): 2–4 estalos secos e curtos de ruído filtrado, com tom e intervalo sorteados; `gain` (0–1) vem da distância. */
+  playCrackle(gain: number): void {
+    if (gain <= 0.01) return;
+    this.safe((now) => {
+      const n = 2 + Math.floor(Math.random() * 3);
+      let t = now;
+      for (let i = 0; i < n; i++) {
+        t += 0.015 + Math.random() * 0.07;
+        this.burst(t, 0.012 + Math.random() * 0.03, 1500 + Math.random() * 3200, 2.4, (0.05 + Math.random() * 0.06) * gain, 'bandpass', 0.001);
+      }
+      this.burst(now, 0.1, 380 + Math.random() * 200, 1.1, 0.03 * gain, 'lowpass', 0.01); // o abafado de brasa por baixo
+    });
+  }
   /** Despejar: um fio de água que cai (ruído mais longo e descendo) e um glub grave no fim. */
   playWaterPour(): void {
     this.safe((now) => {

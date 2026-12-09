@@ -28,6 +28,7 @@ import { fenceModelData, gateModelData } from './cercaModel';
 import { bauOrvalisModels, bauOrvalisPivot } from './bauOrvalisModel';
 import { camaOrvalisModel } from './camaOrvalisModel';
 import { PARTS, partData, PX } from './personagemModel';
+import { fireParticles, FIRE_FX_RANGE, FIRE_FX_MAX_LIVE, type FireKind } from '../titan/fireFx';
 import { burstBreak, burstMine, stepParticles, particleScale, MAX_PARTICLES, PARTICLE_SIZE, TEXTURE_SUB, type BurstFx, type Particle } from '../titan/particles';
 import { TOOL_FX, crescent, fxOf, trailAlpha, trailReach, TRAIL_SEGMENTS, type FxKind } from '../titan/toolFx';
 import { DOOR_THICK, ORVALIS_BED_KINDS, TRAPDOOR_KINDS, WOOD_DOOR_KINDS, FENCE_KINDS, GATE_KINDS, MURETA_KINDS, WOOD_STAIR_KINDS, type ModelKindName, T, isSolid, tileForFace } from '../titan/voxel';
@@ -35,7 +36,7 @@ import { wallModelData } from './muretaModel';
 import { doorAngle, doorMoving, doorPivot, DOOR_CLOSED_CENTER, stepDoor } from '../titan/doorPose';
 import { lidIdle, stepLid } from '../titan/lid';
 import { moonTexture } from './titanMoon';
-import { fogueiraModel, tochaModels } from './tochaModel';
+import { fogueiraModel, tochaModels, FIRE_U0, FIRE_FRAME_U, FIRE_FRAMES } from './fogoModel';
 import { RainLayer } from './titanRain';
 
 /**
@@ -204,7 +205,7 @@ export class TitanRenderer {
   private avatarAmp = 0; private avatarPhase = 0; // balanço de braços e pernas ao andar
   private readonly itemMats: Record<number, THREE.SpriteMaterial> = {};
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly volume: TitanVolume, atlas: HTMLImageElement, hotbarAtlas: HTMLImageElement, cracksAtlas: HTMLImageElement, lanternAtlas: HTMLImageElement, extra: { workbenchAtlas: HTMLImageElement; escadaAtlas: HTMLImageElement; bauAtlas: HTMLImageElement; camaAtlas: HTMLImageElement; braseiroAtlas: HTMLImageElement; juncoTile: HTMLImageElement; degrauPedra: HTMLImageElement; degrauMadeira: HTMLImageElement; cercaMadeira: HTMLImageElement; portaMadeira: HTMLImageElement; muretaPedra: HTMLImageElement; horta: HTMLImageElement; porta: HTMLImageElement; reed: HTMLImageElement; cultivo: HTMLImageElement; lake: HTMLImageElement; margemAtlas: HTMLImageElement; nozAtlas: HTMLImageElement; farejadorAtlas: HTMLImageElement; /** Fauna de fazenda do Orvalis (ADR 0124): um atlas UV de 64 × 64 por animal. */ fazenda?: Record<FaunaKind, HTMLImageElement>; grunho?: HTMLImageElement; bento?: HTMLImageElement; amelia?: HTMLImageElement; camas?: HTMLImageElement; bauO?: HTMLImageElement; /** Texturas de 8 px da vista isométrica (atlas de terreno e água; ADR 0106). */ iso?: { atlas: HTMLImageElement; lake: HTMLImageElement }; /** Modelos só do Titã (ADR 0163); ausentes no Orvalis. */ models?: TitaModels }, private readonly perf: TitanPerf | null = null) {
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly volume: TitanVolume, atlas: HTMLImageElement, hotbarAtlas: HTMLImageElement, cracksAtlas: HTMLImageElement, lanternAtlas: HTMLImageElement, extra: { workbenchAtlas: HTMLImageElement; escadaAtlas: HTMLImageElement; bauAtlas: HTMLImageElement; camaAtlas: HTMLImageElement; braseiroAtlas: HTMLImageElement; juncoTile: HTMLImageElement; degrauPedra: HTMLImageElement; degrauMadeira: HTMLImageElement; cercaMadeira: HTMLImageElement; portaMadeira: HTMLImageElement; muretaPedra: HTMLImageElement; horta: HTMLImageElement; porta: HTMLImageElement; reed: HTMLImageElement; cultivo: HTMLImageElement; lake: HTMLImageElement; margemAtlas: HTMLImageElement; nozAtlas: HTMLImageElement; farejadorAtlas: HTMLImageElement; /** Fauna de fazenda do Orvalis (ADR 0124): um atlas UV de 64 × 64 por animal. */ fazenda?: Record<FaunaKind, HTMLImageElement>; grunho?: HTMLImageElement; bento?: HTMLImageElement; amelia?: HTMLImageElement; camas?: HTMLImageElement; bauO?: HTMLImageElement; fogo?: HTMLImageElement; /** Texturas de 8 px da vista isométrica (atlas de terreno e água; ADR 0106). */ iso?: { atlas: HTMLImageElement; lake: HTMLImageElement }; /** Modelos só do Titã (ADR 0163); ausentes no Orvalis. */ models?: TitaModels }, private readonly perf: TitanPerf | null = null) {
     this.tm = extra.models ?? EMPTY_TITA_MODELS;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -431,10 +432,12 @@ export class TitanRenderer {
     ptex.needsUpdate = true;
     const pmat = new THREE.MeshBasicMaterial({ map: ptex, vertexColors: true, fog: true, side: THREE.DoubleSide });
     patchDayLight(pmat, this.ambient, { instGlow: true, instSky: true });
-    // Tocha do Orvalis (ADR 0121): sprites extrudados com a textura do atlas de itens (a mesma `hotbarTex`), sem arquivo de modelo
-    const tmat = new THREE.MeshBasicMaterial({ map: this.hotbarTex, vertexColors: true, fog: true });
-    patchDayLight(tmat, this.ambient, { instGlow: true, instSky: true });
-    const tocha = tochaModels(ITEM_ROWS);
+    // Tochas e Fogueira do Orvalis (ADR 0199): caixas + chama animada no shader (atlas `orvalis-fogo.webp` de 128 × 32); sem ele (Titã) as malhas existem, vazias, com o atlas de terreno de reserva
+    const fogotex = new THREE.Texture(extra.fogo ?? atlas);
+    fogotex.colorSpace = THREE.SRGBColorSpace; fogotex.magFilter = THREE.NearestFilter; fogotex.minFilter = THREE.NearestFilter; fogotex.generateMipmaps = false; fogotex.flipY = false; fogotex.needsUpdate = true;
+    const tmat = new THREE.MeshBasicMaterial({ map: fogotex, vertexColors: true, fog: true, alphaTest: 0.5, side: THREE.DoubleSide });
+    patchDayLight(tmat, this.ambient, { instGlow: true, instSky: true, time: this.timeU, fire: true });
+    const tocha = tochaModels();
     // Flora marinha (ADR 0135): planos cruzados com a textura do atlas de itens; recorte por alfa, dois lados
     const floraMat = new THREE.MeshBasicMaterial({ map: this.hotbarTex, vertexColors: true, fog: true, alphaTest: 0.5, side: THREE.DoubleSide });
     patchDayLight(floraMat, this.ambient, { instGlow: true, instSky: true });
@@ -449,7 +452,7 @@ export class TitanRenderer {
     const bauomat = new THREE.MeshBasicMaterial({ map: bauotex, vertexColors: true, fog: true, alphaTest: 0.5 });
     patchDayLight(bauomat, this.ambient, { instGlow: true, instSky: true });
     const bauO = bauOrvalisModels(0), bauC = bauOrvalisModels(1), bauB = bauOrvalisModels(2); // carvalho, cerejeira, bétula: uma linha de 16 px do atlas cada (ADR 0187)
-    const batches: Array<[ModelKind, ModelData, THREE.Material]> = [...flora, ['tocha', tocha.standing, tmat], ['tochaParede', tocha.wall, tmat], ['fogueira', fogueiraModel(ITEM_ROWS), tmat], ['porta', doorModelData(), pmat], ['workbench', titanWorkbenchModel, wmat], ['marco', titanMarcoModel, mmat], ['painel', this.tm.painel, mmat], ['escada', this.tm.escada, emat], ['bau', titanBauModel, bmat], ['bauTampa', this.tm.bauTampa, bmat], ['bauO', bauO.body, bauomat], ['bauOTampa', bauO.lid, bauomat], ['bauC', bauC.body, bauomat], ['bauCTampa', bauC.lid, bauomat], ['bauB', bauB.body, bauomat], ['bauBTampa', bauB.lid, bauomat], ['cama', this.tm.cama, camat], ...ORVALIS_BED_KINDS.map((k, c): [ModelKind, ModelData, THREE.Material] => [k, camaOrvalisModel(c & 1, c >> 1), camasmat]), ['braseiro', this.tm.braseiro, brmat], ['braseiroAceso', this.tm.braseiroAceso, brmat], ['degrau', titanDegrauModel, jmat], ['degrauPedra', titanDegrauPedraModel, dmat], ...WOOD_STAIR_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, titanDegrauMadeiraModels[(['carvalho', 'cerejeira', 'betula'] as const)[i]], wdmat]), ...FENCE_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, fenceModelData(i >> 4, i & 15), cemat]), ...GATE_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, gateModelData(i >> 1, (i & 1) === 1), cemat]), ...WOOD_DOOR_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, titanPortaMadeiraModels.portas[(['carvalho', 'cerejeira', 'betula'] as const)[i]], pwmat]), ...TRAPDOOR_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, titanPortaMadeiraModels.alcapoes[(['carvalho', 'cerejeira', 'betula'] as const)[(i / 3) | 0]][(['baixo', 'cima', 'aberto'] as const)[i % 3]], pwmat]), ...MURETA_KINDS.map((k, m): [ModelKind, ModelData, THREE.Material] => [k, wallModelData(m), mumat]), ['cadeira', titanCadeiraModel, jmat]];
+    const batches: Array<[ModelKind, ModelData, THREE.Material]> = [...flora, ['tocha', tocha.standing, tmat], ['tochaParede', tocha.wall, tmat], ['fogueira', fogueiraModel(), tmat], ['porta', doorModelData(), pmat], ['workbench', titanWorkbenchModel, wmat], ['marco', titanMarcoModel, mmat], ['painel', this.tm.painel, mmat], ['escada', this.tm.escada, emat], ['bau', titanBauModel, bmat], ['bauTampa', this.tm.bauTampa, bmat], ['bauO', bauO.body, bauomat], ['bauOTampa', bauO.lid, bauomat], ['bauC', bauC.body, bauomat], ['bauCTampa', bauC.lid, bauomat], ['bauB', bauB.body, bauomat], ['bauBTampa', bauB.lid, bauomat], ['cama', this.tm.cama, camat], ...ORVALIS_BED_KINDS.map((k, c): [ModelKind, ModelData, THREE.Material] => [k, camaOrvalisModel(c & 1, c >> 1), camasmat]), ['braseiro', this.tm.braseiro, brmat], ['braseiroAceso', this.tm.braseiroAceso, brmat], ['degrau', titanDegrauModel, jmat], ['degrauPedra', titanDegrauPedraModel, dmat], ...WOOD_STAIR_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, titanDegrauMadeiraModels[(['carvalho', 'cerejeira', 'betula'] as const)[i]], wdmat]), ...FENCE_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, fenceModelData(i >> 4, i & 15), cemat]), ...GATE_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, gateModelData(i >> 1, (i & 1) === 1), cemat]), ...WOOD_DOOR_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, titanPortaMadeiraModels.portas[(['carvalho', 'cerejeira', 'betula'] as const)[i]], pwmat]), ...TRAPDOOR_KINDS.map((k, i): [ModelKind, ModelData, THREE.Material] => [k, titanPortaMadeiraModels.alcapoes[(['carvalho', 'cerejeira', 'betula'] as const)[(i / 3) | 0]][(['baixo', 'cima', 'aberto'] as const)[i % 3]], pwmat]), ...MURETA_KINDS.map((k, m): [ModelKind, ModelData, THREE.Material] => [k, wallModelData(m), mumat]), ['cadeira', titanCadeiraModel, jmat]];
     for (const [kind, model, material] of batches) {
       const mesh = new THREE.InstancedMesh(modelGeometry(model), material, 8);
       mesh.count = 0;
@@ -578,26 +581,10 @@ export class TitanRenderer {
     this.lanternStructure.instanceMatrix.needsUpdate = this.lanternCore.instanceMatrix.needsUpdate = true;
   }
 
-  /** Fogueira (ADR 0146): cada instância é um plano só, girado em Y para a câmera (a vista de frente, de qualquer lado); só remonta a matriz se o giro mudou. */
-  private campfireYaw: number[] = [];
-  private faceCampfires(): void {
-    const mesh = this.modelMeshes.fogueira;
-    if (!mesh || mesh.count === 0) return;
-    const cells = this.volume.modelCells('fogueira'), cam = (this.mode === 'iso' ? this.isoCam : this.camera).position, m = new THREE.Matrix4();
-    let dirty = false;
-    cells.forEach(([x, y, z], i) => {
-      const yaw = Math.atan2(cam.x - (x + 0.5), cam.z - (z + 0.5));
-      if (this.campfireYaw[i] !== undefined && Math.abs(yaw - this.campfireYaw[i]) < 0.02) return;
-      this.campfireYaw[i] = yaw; m.makeRotationY(yaw).setPosition(x + 0.5, y, z + 0.5); mesh.setMatrixAt(i, m); dirty = true;
-    });
-    if (dirty) mesh.instanceMatrix.needsUpdate = true;
-  }
-
   /** Refaz as instâncias dos modelos 3D (mesa, Marco, Painel: postos, retirados, carregados) e o brilho de cada uma (maior luz de lanterna nas 6 células vizinhas). */
   private syncModels(force: boolean): void {
     if (!force && this.modelSeen === this.volume.modelVersion) return;
     this.modelSeen = this.volume.modelVersion;
-    this.campfireYaw.length = 0; // as matrizes foram refeitas: a fogueira volta a se virar para a câmera no quadro
     const mat = new THREE.Matrix4();
     for (const kind of ['workbench', 'marco', 'painel', 'escada', 'bau', 'bauO', 'bauC', 'bauB', 'cama', ...ORVALIS_BED_KINDS, 'braseiro', 'braseiroAceso', 'degrau', 'degrauPedra', ...WOOD_STAIR_KINDS, ...FENCE_KINDS, ...GATE_KINDS, ...WOOD_DOOR_KINDS, ...TRAPDOOR_KINDS, ...MURETA_KINDS, 'cadeira', 'porta', 'tocha', 'tochaParede', 'fogueira', ...(Object.keys(FLORA_CELLS) as ModelKindName[])] as const) {
       const cells = this.volume.modelCells(kind);
@@ -1249,7 +1236,6 @@ export class TitanRenderer {
     this.syncModels(this.built > 0);
     this.animateLids(time);
     this.animateDoors(time);
-    this.faceCampfires();
     this.timeU.value = time;
     let n = 0;
     this.clock = time;
@@ -1421,11 +1407,25 @@ export class TitanRenderer {
     const face = n[1] > 0 ? 'top' : n[1] < 0 ? 'bottom' : 'side';
     this.addParticles(burstMine(this.partRng, cell, n, tileForFace(block, face, n), this.litAt(cell.x + n[0], cell.y + n[1], cell.z + n[2]), fx));
   }
+  /** Fagulhas e fumaça da Fogueira e das Tochas perto da câmera (ADR 0199): só enquanto sobra espaço no teto de partículas; a cor-base é o tile da pedra (cinza que o `tint` escurece ou esquenta). */
+  private emitFire(cam: THREE.Camera, dt: number): void {
+    if (this.particles.length > FIRE_FX_MAX_LIVE) return;
+    const tile = tileForFace(T.STONE, 'side', [1, 0, 0]), r2 = FIRE_FX_RANGE * FIRE_FX_RANGE;
+    const kinds: Array<[ModelKindName, FireKind]> = [['fogueira', 'campfire'], ['tocha', 'torch'], ['tochaParede', 'torch']];
+    for (const [model, kind] of kinds) {
+      for (const [x, y, z] of this.volume.modelCells(model)) {
+        const dx = x + 0.5 - cam.position.x, dy = y - cam.position.y, dz = z + 0.5 - cam.position.z;
+        if (dx * dx + dy * dy + dz * dz > r2) continue;
+        this.addParticles(fireParticles(this.partRng, kind, { x, y, z }, dt, tile, this.litAt(x, y, z)));
+      }
+    }
+  }
   /** Número de partículas vivas (diagnóstico e testes de navegador). */
   particleCount(): number { return this.particles.length; }
   private updateParticles(cam: THREE.Camera): void {
     const now = performance.now(), dt = this.partMs ? Math.min(0.1, (now - this.partMs) / 1000) : 0;
     this.partMs = now;
+    if (dt > 0) this.emitFire(cam, dt);
     if (!this.particles.length) { this.partGeo.setDrawRange(0, 0); return; }
     this.particles = stepParticles(this.particles, dt, (x, y, z) => isSolid(this.volume.get(x, y, z)));
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion), up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
@@ -1642,19 +1642,23 @@ if (uRelief > 0.0) {
 #endif
 `;
 
-function patchDayLight(mat: THREE.MeshBasicMaterial, ambient: { value: THREE.Vector3 }, opts: { instGlow?: boolean; time?: { value: number }; sky?: boolean; instSky?: boolean; relief?: { sun: { value: THREE.Vector3 }; k: { value: number } } } = {}): void {
+function patchDayLight(mat: THREE.MeshBasicMaterial, ambient: { value: THREE.Vector3 }, opts: { instGlow?: boolean; time?: { value: number }; fire?: boolean; sky?: boolean; instSky?: boolean; relief?: { sun: { value: THREE.Vector3 }; k: { value: number } } } = {}): void {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uAmbient = ambient;
     if (opts.relief) { sh.uniforms.uSunDir = opts.relief.sun; sh.uniforms.uRelief = opts.relief.k; }
     if (opts.time) sh.uniforms.uTime = opts.time;
-    const sway = opts.time ? '\n#ifdef USE_INSTANCING\ntransformed.x += sin(uTime * 1.7 + instanceMatrix[3].x * 0.9 + instanceMatrix[3].z * 0.7) * 0.07 * position.y;\ntransformed.z += cos(uTime * 1.3 + instanceMatrix[3].z * 0.8) * 0.04 * position.y;\n#endif' : '';
+    // chama animada (ADR 0199): nos vértices de `u ≥ FIRE_U0` o quadro do atlas muda com o tempo (um defasamento por instância) e o brilho da instância tremula levemente
+    const fireUv = opts.fire ? `\n#ifdef USE_INSTANCING\nfloat fPh = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.53;\n#else\nfloat fPh = 0.0;\n#endif\nvMapUv.x += step(${FIRE_U0.toFixed(4)}, vMapUv.x) * floor(mod(uTime * 9.0 + fPh * 7.0, ${FIRE_FRAMES}.0)) * ${FIRE_FRAME_U.toFixed(5)};` : '';
+    const fireGlow = opts.fire ? '\nvGlow *= 0.92 + 0.08 * sin(uTime * 17.0 + fPh * 5.0) * sin(uTime * 7.3 + fPh);' : '';
+    const sway = opts.time && !opts.fire ? '\n#ifdef USE_INSTANCING\ntransformed.x += sin(uTime * 1.7 + instanceMatrix[3].x * 0.9 + instanceMatrix[3].z * 0.7) * 0.07 * position.y;\ntransformed.z += cos(uTime * 1.3 + instanceMatrix[3].z * 0.8) * 0.04 * position.y;\n#endif' : '';
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\nattribute vec3 glow;\n${opts.instGlow ? 'attribute vec3 iGlow;\n' : ''}${opts.sky ? 'attribute float sky;\n' : ''}${opts.instSky ? 'attribute float iSky;\n' : ''}${opts.time ? 'uniform float uTime;\n' : ''}varying vec3 vGlow;${opts.sky || opts.instSky ? '\nvarying float vSky;' : ''}${opts.relief ? '\nvarying vec3 vRelPos;' : ''}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>${opts.relief ? '\nvRelPos = (modelViewMatrix * vec4(transformed, 1.0)).xyz;' : ''}\nvGlow = glow${opts.instGlow ? ' + iGlow' : ''};${opts.sky ? '\nvSky = sky;' : opts.instSky ? '\nvSky = iSky;' : ''}${sway}`);
+      .replace('#include <uv_vertex>', `#include <uv_vertex>${fireUv}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>${opts.relief ? '\nvRelPos = (modelViewMatrix * vec4(transformed, 1.0)).xyz;' : ''}\nvGlow = glow${opts.instGlow ? ' + iGlow' : ''};${fireGlow}${opts.sky ? '\nvSky = sky;' : opts.instSky ? '\nvSky = iSky;' : ''}${sway}`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\nuniform vec3 uAmbient;\nvarying vec3 vGlow;${opts.sky || opts.instSky ? '\nvarying float vSky;' : ''}${opts.relief ? '\nvarying vec3 vRelPos;\nuniform vec3 uSunDir;\nuniform float uRelief;' : ''}`)
       // luz do céu (ADR 0123): a luz do dia vale só onde o céu chega (curva suave) e nunca cai de ~5 % (o escuro total da Wiki); a luz de bloco (`vGlow`) soma por cima
       .replace('#include <color_fragment>', (opts.relief ? RELIEF_GLSL : '') + (opts.sky || opts.instSky ? 'diffuseColor.rgb *= vColor.rgb * max(uAmbient * pow(clamp(vSky, 0.0, 1.0), 1.4), vec3(0.05)) + vGlow;' : 'diffuseColor.rgb *= vColor.rgb * uAmbient + vGlow;'));
   };
-  mat.customProgramCacheKey = () => `titan-daylight${opts.instGlow ? '-ig' : ''}${opts.time ? '-sway' : ''}${opts.sky ? '-sky' : ''}${opts.instSky ? '-isky' : ''}${opts.relief ? '-rel' : ''}`;
+  mat.customProgramCacheKey = () => `titan-daylight${opts.instGlow ? '-ig' : ''}${opts.time ? (opts.fire ? '-fire' : '-sway') : ''}${opts.sky ? '-sky' : ''}${opts.instSky ? '-isky' : ''}${opts.relief ? '-rel' : ''}`;
 }
