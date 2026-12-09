@@ -46,6 +46,8 @@ export const aimsLiquid = (item: number | undefined | null): boolean => isBucket
 export const isBucket = (item: number | undefined | null): boolean => item === Item.BALDE || item === Item.BALDE_CHEIO || item === Item.BALDE_MADEIRA || item === Item.BALDE_MADEIRA_CHEIO;
 /** Balde de Madeira com Leite (ADR 0208): sai da vaca adulta; beber devolve o balde vazio. Não é líquido do mundo (nunca despeja nem aponta a água). */
 export const isMilkBucket = (item: number | undefined | null): boolean => item === Item.BALDE_MADEIRA_LEITE;
+/** Segundos segurando para beber o leite (Wiki: ~1,6 s); o jogador pode cancelar trocando de item. */
+export const DRINK_S = 1.6;
 /** Balde vazio (recolhe)? */
 export const isBucketEmpty = (item: number | undefined | null): boolean => item === Item.BALDE || item === Item.BALDE_MADEIRA;
 /** O balde cheio que sai de um vazio, e o vazio que sai de um cheio. */

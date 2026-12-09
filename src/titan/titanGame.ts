@@ -34,7 +34,7 @@ import { loadPersonagem } from '../landing/personagens';
 import { BENCH_OUT, BENCH_SLOTS, BENCH_START, HOTBAR, SLOTS } from './inventory';
 import { CHEST_SLOTS, ORVALIS_CHEST_SLOTS } from './chest';
 import { burstFxOf, fxOf, type FxKind } from './toolFx';
-import { aimsLiquid, isBoatItem, isBow, blockOfItem, foodOf, isBucket, isBucketEmpty, isMilkBucket, Item, ITEM_NAMES } from './items';
+import { aimsLiquid, isBoatItem, isBow, blockOfItem, foodOf, DRINK_S, isBucket, isBucketEmpty, isMilkBucket, Item, ITEM_NAMES } from './items';
 import { stepFishing } from './fishing';
 import { dismountBoat, mountBoat, shootBow } from './actions';
 import { stepCoral } from './coral';
@@ -609,7 +609,16 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   useBtn.addEventListener('click', openStation);
 
   /** Come a comida do espaço escolhido (ADR 0060): toque no espaço, tecla Q ou toque no mundo com a comida na mão. */
+  /** Beber leva `DRINK_S` (ADR 0208): o gole começa aqui e só termina no quadro, se o item segue na mão; trocar de espaço cancela. */
+  let drinking: { slot: number; at: number } | null = null;
   function eatSelected(): void {
+    if (isMilkBucket(session.inventory.get(session.selected)?.item)) {
+      if (!drinking) { drinking = { slot: session.selected, at: performance.now() }; notice('Bebendo…'); }
+      return;
+    }
+    eatNow();
+  }
+  function eatNow(): void {
     if (client) {
       void client.eat(session.selected).then((r) => {
         if (r.msg) notice(r.msg);
@@ -1283,6 +1292,10 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   const fauna = { shown: false, counter: { n: 0 }, moving: new Map<string, boolean>() }; // fauna de fazenda: o que está desenhado e quem anda (estado de execução, ADR 0124)
   let nextScrape = 0; // instante do próximo raspar de pata de um Farejador em investida
   const frame = (now: number): void => {
+    if (drinking) { // o gole do leite (ADR 0208)
+      if (session.selected !== drinking.slot || !isMilkBucket(session.inventory.get(drinking.slot)?.item)) drinking = null;
+      else if (performance.now() - drinking.at >= DRINK_S * 1000) { drinking = null; eatNow(); }
+    }
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     const b = session.body;

@@ -172,7 +172,7 @@ export interface Errand {
   /** Segundos desde que chegou; segundos desde que partiu; chegou? */
   t: number; waited: number; arrived: boolean;
   /** `warn`: quem avisar e a fala. `break`: o bloco. */
-  to?: number; line?: string; cell?: { x: number; y: number; z: number };
+  to?: number; line?: string; /** `craft`: o item a repor (o Gaspar, a espada). */ want?: number; cell?: { x: number; y: number; z: number };
 }
 
 /** Quem está por perto e o que o mundo oferece a um passo do NPC: a hora do dia, os jogadores e como abrir ou fechar uma porta. */
