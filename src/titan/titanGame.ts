@@ -14,7 +14,7 @@ import { GRUNHO, grunhoAim, grunhoAlive, grunhoPose, stepGrunho } from './grunho
 import { meetChatter, npcAim, npcPose, stepNpc } from './npc';
 import { npcChatLine, npcGreetLine, npcTalkLine } from './npcSpeech';
 import { BABY_SCALE, FAUNA_KINDS, faunaAim, faunaPose, isBreedFood, maxHp, stepFauna, tickBreeding } from './fauna';
-import { feedFaunaFromSlot } from './faunaFeed';
+import { feedFaunaFromSlot, milkFaunaFromSlot } from './faunaFeed';
 import { tickAmbient } from './ambient';
 import { birdVariant, FLYER, isFlyer } from './flyers';
 import type { FazendaKey } from '../render/fazenda';
@@ -34,7 +34,7 @@ import { loadPersonagem } from '../landing/personagens';
 import { BENCH_OUT, BENCH_SLOTS, BENCH_START, HOTBAR, SLOTS } from './inventory';
 import { CHEST_SLOTS, ORVALIS_CHEST_SLOTS } from './chest';
 import { burstFxOf, fxOf, type FxKind } from './toolFx';
-import { aimsLiquid, isBoatItem, isBow, blockOfItem, foodOf, isBucket, isBucketEmpty, Item, ITEM_NAMES } from './items';
+import { aimsLiquid, isBoatItem, isBow, blockOfItem, foodOf, isBucket, isBucketEmpty, isMilkBucket, Item, ITEM_NAMES } from './items';
 import { stepFishing } from './fishing';
 import { dismountBoat, mountBoat, shootBow } from './actions';
 import { stepCoral } from './coral';
@@ -613,7 +613,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     if (client) {
       void client.eat(session.selected).then((r) => {
         if (r.msg) notice(r.msg);
-        if (r.ok) { gameAudio.playEat(); paintVitals(false); refresh(); }
+        if (r.ok) { if (isMilkBucket(session.inventory.get(session.selected)?.item) || r.msg === 'Você bebeu o leite') gameAudio.playDrink(); else gameAudio.playEat(); paintVitals(false); refresh(); }
       });
       return;
     }
@@ -623,7 +623,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   }
   function tapSlot(i: number): void {
     if (i === BENCH_OUT) { takeBench(); return; }
-    if (!bagOpen || bookOpen) { if (i < HOTBAR) { if (i === session.selected && !bagOpen && foodOf(inv.get(i)?.item ?? 0)) eatSelected(); else select(i); } return; } // tocar de novo no espaço de comida escolhido: come // só em "Bolsa" os toques movem itens
+    if (!bagOpen || bookOpen) { if (i < HOTBAR) { if (i === session.selected && !bagOpen && (foodOf(inv.get(i)?.item ?? 0) || isMilkBucket(inv.get(i)?.item))) eatSelected(); else select(i); } return; } // tocar de novo no espaço de comida escolhido: come // só em "Bolsa" os toques movem itens
     if (sel === null) { if (inv.get(i)) sel = i; }
     else if (sel === i) sel = null;
     else {
@@ -1160,6 +1160,10 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       if (t.kind === 'creature' && t.item?.startsWith('g:')) return { ok: strikeGrunho(Number(t.item.slice(2))) }; // Grunho (ADR 0147): o toque curto golpeia
       if (t.kind === 'creature' && t.item?.startsWith('f:')) { // fauna de fazenda: comida da espécie na mão alimenta; qualquer outra coisa golpeia (ADR 0125)
         const fi = Number(t.item.slice(2)), fa = session.fauna[fi], held = session.inventory.get(session.selected);
+        if (fa && held && held.item === Item.BALDE_MADEIRA && fa.kind === 'vaca') { // ordenha (ADR 0208): balde vazio na vaca; bezerro não dá leite
+          if (client) { void client.feedFauna(fa.id).then((r) => { if (r.msg) notice(r.msg); if (r.ok) { gameAudio.playMilk(); view.swingHand(); } refresh(); }); return { ok: true }; }
+          const r = milkFaunaFromSlot(session, fi); if (r.msg) notice(r.msg); if (r.consumed) { gameAudio.playMilk(); view.swingHand(); onEdited(); refresh(); } return { ok: r.ok };
+        }
         if (fa && held && isBreedFood(fa.kind, held.item) && client) { void client.feedFauna(fa.id).then((r) => { if (r.msg) notice(r.msg); if (r.ok) view.swingHand(); refresh(); }); return { ok: true }; } // na sala o servidor alimenta (ADR 0138)
         if (fa && held && isBreedFood(fa.kind, held.item)) { const r = feedFaunaFromSlot(session, fi); if (r.msg) notice(r.msg); if (r.consumed) { view.swingHand(); onEdited(); refresh(); } return { ok: r.ok }; }
         return { ok: strikeFauna(fi) };
@@ -1174,7 +1178,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
         void client.place(wireHit(t), session.selected).then((r) => { if (r.msg) notice(r.msg); if (!r.ok) return; if (held && (held.item === Item.VARA_PESCA || isBoatItem(held.item))) gameAudio.playWaterPour(); else if (bucket) { if (bucketEmpty) gameAudio.playWaterScoop(); else gameAudio.playWaterPour(); } else if (b0 === T.LANTERN) gameAudio.playLanternPlace(); else gameAudio.playBlockPlace(surfaceOf(b0 ?? undefined) ?? 'rock'); refresh(); });
         return { ok: true };
       }
-      if (held && foodOf(held.item) && !plantsHeld) { eatSelected(); return { ok: true }; } // comida na mão: o toque no mundo também come (a noz, só se não houver onde plantá-la)
+      if (held && (foodOf(held.item) || isMilkBucket(held.item)) && !plantsHeld) { eatSelected(); return { ok: true }; } // comida na mão: o toque no mundo também come (a noz, só se não houver onde plantá-la)
       const r = placeFromSlot(session, t, session.selected);
       if (r.msg) notice(r.msg);
       if (r.ok) {
