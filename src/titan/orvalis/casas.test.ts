@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MemoryTitanStorage } from '../save';
 import { openSession } from '../session';
 import { meshSection } from '../mesher';
-import { isDoor, isDoorHingeRight, isDoorUpper, isLog, isPlanks, isTrapdoor, isTrapdoorOpen, isWoodStair, modelOf, T } from '../voxel';
+import { doorFamily, isDoor, isDoorHingeRight, isDoorUpper, isLog, isPlanks, isTrapdoor, isTrapdoorOpen, isWoodStair, modelOf, T } from '../voxel';
 import { COSTA_PLAN } from './costaData';
 import { COSTA_BUILDINGS, windowOffsets, FLOOR_Y, type Building } from './casas';
 import { CostaGenerator, COSTA_GENERATOR_VERSION, orvalisGeneratorFor } from './generator';
@@ -18,7 +18,7 @@ const cells = (b: Building, pred: (id: number) => boolean): Array<[number, numbe
 
 describe('Casas e Celeiro da Aldeia da Costa (ADR 0149)', () => {
   it('a v102 tem as construções; a v101 segue sem elas', () => {
-    expect(COSTA_GENERATOR_VERSION).toBe(112);
+    expect(COSTA_GENERATOR_VERSION).toBe(113);
     const old = new CostaGenerator(128064, 101);
     for (const b of BUILDS) { const [x0, z0] = b.caixa; expect(gen.blockAt(x0, 71, z0)).toBe(T.LOG_OAK); expect(old.blockAt(x0, 71, z0)).toBe(T.AIR); }
     expect(orvalisGeneratorFor(128064, 101)).not.toBeNull();
@@ -32,6 +32,17 @@ describe('Casas e Celeiro da Aldeia da Costa (ADR 0149)', () => {
       expect(bare.blockAt((x0 + x1) >> 1, 71, (z0 + z1) >> 1)).toBe(T.AIR); // sem a mobília (v102): a mobília da v104 é do ADR 0156
       expect(gen.blockAt((x0 + x1) >> 1, 70 + b.wall + 1, (z0 + z1) >> 1)).toBe(T.AIR); // sob a cumeeira o vão é aberto
       expect(gen.column((x0 + x1) >> 1, (z0 + z1) >> 1).surface).toBe(T.PLANKS_OAK); // o piso é o da base
+    }
+  });
+
+  it('as portas são de carvalho a partir da v113; a v112 mantém a de junco (ADR 0225: o junco é só do Titã)', () => {
+    const old = new CostaGenerator(128064, 112);
+    for (const b of BUILDS) {
+      const [x0, z0, x1, z1] = b.caixa;
+      for (let y = FLOOR_Y + 1; y <= FLOOR_Y + 3; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+        if (isDoor(gen.blockAt(x, y, z))) expect(doorFamily(gen.blockAt(x, y, z))).toBe(1);
+        if (isDoor(old.blockAt(x, y, z))) expect(doorFamily(old.blockAt(x, y, z))).toBe(0);
+      }
     }
   });
 

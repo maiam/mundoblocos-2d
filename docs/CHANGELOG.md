@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.321.0 — Portas em 16 px e junco só no Titã (09/12/2026)
+- **ADR 0225.** Portas e alçapões de madeira redesenhados em 16 px por script (porta 16 × 32). As casas da Costa deixam de usar a Porta de Junco (**Costa v113**, portas de carvalho); os atlas só do Titã não baixam mais no Orvalis. **Servidor: pacote novo** (`build:net` + `sync-net`).
+
 ## Orvalis v0.320.0 — Portas sem bloqueio (09/12/2026)
 - **ADR 0224.** Correção: o corpo encosta na face real de caixas finas (porta, portão, cerca, alçapão) por bisseção, em vez da grade das células; some o recuo/quicar ao bater na folha. Sem mudança de save nem de protocolo.
 
