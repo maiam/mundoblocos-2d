@@ -61,6 +61,8 @@ Os 94 PNGs estão em `assets-src/orvalis-voxel/catalogo/` (mapa em `catalogo/LEI
 
 **Seis personagens e tela Personagem na landing (ADR 0183, v0.278.0):** feito personagens e tela de escolha. **Pendências:** usar a skin escolhida no avatar da isométrica (hoje um boneco de caixas provisório) e nos jogadores da sala (campo novo na rede, `TITAN_PROTOCOL_VERSION`, jogo e servidor juntos); aceite no aparelho (toque, paisagem de ~360 px); decidir se há mais de 6 personagens, cores e animação de andar.
 
+**Fogo em 3D (ADR 0199, v0.294.0):** feito (modelo, chama animada, fagulhas, fumaça, crepitar). **Para o dono testar no aparelho:** leitura da chama de dia/noite, quantidade de fumaça e volume do crepitar (números em `FIRE_FX`/`crackleGain`). **Pendências:** tremular da luz do entorno (exige luz de bloco fora dos vértices), fumaça da tocha de parede saindo da parede, cozinhar na fogueira (ADR 0146), fogueira das almas (arte de estoque).
+
 **Ícones de 16 px dos itens restantes (ADR 0198, v0.293.0):** feito. **Decisão pendente do dono:** refazer no mesmo estilo as texturas de bloco de 32 px, os modelos de camas/baú/cerca/porta, as criaturas/NPCs e os ícones de 32 px do Titã (cada um com regras próprias; ver a ADR 0198).
 
 **Assinatura das ferramentas (ADR 0196, v0.291.0):** feito. **Pendências:** conferir no aparelho o rastro, as faíscas e o som de cada ferramenta (números adaptados); outros jogadores da sala verem/ouvirem o golpe (campo na rede + protocolo); ranger da corda do arco ao esticar.

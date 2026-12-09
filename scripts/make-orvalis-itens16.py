@@ -198,6 +198,18 @@ def fogueira():
     return c.render()
 
 
+def tocha():
+    """Tocha em pé (item 85; ADR 0199, par do modelo 3D): cabo de madeira com a ponta chamuscada e a chama da mesma rampa da fogueira."""
+    c = C()
+    c.rect(7, 8, 8, 14, 'madeira')
+    c.rect(7, 7, 8, 8, 'madeira', 0)
+    c.rows({1: (7, 8), 2: (7, 8), 3: (6, 9), 4: (6, 9), 5: (6, 9), 6: (6, 9), 7: (7, 8)}, 'fogo', 1)
+    c.rows({3: (7, 8), 4: (7, 8), 5: (7, 8), 6: (7, 8)}, 'fogo', 2)
+    c.rows({5: (7, 8), 6: (7, 8)}, 'fogo', 3)
+    c.put(11, 3, 'fogo', 2); c.put(4, 5, 'fogo', 1)  # faíscas
+    return c.render()
+
+
 def cama(w, cor):
     lo, esc = WOODS[w]
     c = C()
@@ -221,7 +233,7 @@ def bau(w):
 
 
 def todos():
-    d = {'haste_madeira': haste(), 'bola_argila': bola_argila(), 'tijolo': tijolo(), 'trigo': trigo(), 'cenoura': cenoura(), 'batata': batata(), 'tomate': tomate(), 'fogueira': fogueira()}
+    d = {'haste_madeira': haste(), 'bola_argila': bola_argila(), 'tijolo': tijolo(), 'trigo': trigo(), 'cenoura': cenoura(), 'batata': batata(), 'tomate': tomate(), 'fogueira': fogueira(), 'tocha': tocha()}
     for w in WOODS:
         d[f'bote_{w}'] = bote(w); d[f'cerca_{w}'] = cerca(w); d[f'portao_{w}'] = portao(w); d[f'porta_{w}'] = porta(w); d[f'alcapao_{w}'] = alcapao(w)
         d[f'cama_palha_{w}'] = cama(w, 'trigo'); d[f'cama_branca_{w}'] = cama(w, 'la'); d[f'bau_{w}'] = bau(w)

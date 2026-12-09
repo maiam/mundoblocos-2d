@@ -8,7 +8,7 @@ import { MemoryTitanStorage } from '../save';
 import { openSession } from '../session';
 import { surfaceOf } from '../sounds';
 import { blocksLight, isFull, isSolid, isTarget, isTorch, isWallTorch, ladderFacing, lightLevelOf, modelOf, T, wallTorchId, wallTorchTurn } from '../voxel';
-import { tochaModels } from '../../render/tochaModel';
+import { tochaModels, fogueiraModel, FIRE_U0, FOGO_ATLAS } from '../../render/fogoModel';
 import { ORVALIS_GENERATOR_VERSION, OrvalisGenerator, orvalisGeneratorFor } from './generator';
 
 /** Tocha do Orvalis (ADR 0121, auditoria #33): em pé ou presa à parede, luz 14, quebra instantânea, solta-se sem apoio. */
@@ -95,14 +95,21 @@ describe('Tocha: caixa de mira e modelo', () => {
     expect(w[0]).toBe(4); expect(w[3]).toBeCloseTo(4 + TORCH_BOX.reach, 5);
     const n = modelBox(modelOf(T.TORCH_WALL_270) ? T.TORCH_WALL_270 : T.TORCH, 4, 7, 9); expect(n[3]).toBe(5); // chama para −x: parede em x = 5
   });
-  it('o modelo em pé tem dois planos cruzados pousados na célula; o de parede cola o sprite à parede (z local −0,5)', () => {
-    const { standing, wall } = tochaModels(22);
+  it('o modelo em pé é caixa (cabo de 2 × 10 px) + chama cruzada, pousado na célula; o de parede encosta no apoio e se inclina para fora (ADR 0199)', () => {
+    const { standing, wall } = tochaModels();
     const rng = (a: number[], k: number): [number, number] => { let lo = Infinity, hi = -Infinity; for (let i = k; i < a.length; i += 3) { lo = Math.min(lo, a[i]); hi = Math.max(hi, a[i]); } return [lo, hi]; };
-    expect(rng(standing.pos, 1)[0]).toBeCloseTo(0, 5); expect(rng(standing.pos, 1)[1]).toBeLessThan(0.8);
+    expect(rng(standing.pos, 1)[0]).toBeCloseTo(0, 5); expect(rng(standing.pos, 1)[1]).toBeLessThanOrEqual(1);
     expect(Math.abs(rng(standing.pos, 0)[0] + rng(standing.pos, 0)[1])).toBeLessThan(0.05); expect(Math.abs(rng(standing.pos, 2)[0] + rng(standing.pos, 2)[1])).toBeLessThan(0.05); // centrada
-    expect(rng(wall.pos, 2)[0]).toBeGreaterThanOrEqual(-0.5); expect(rng(wall.pos, 2)[0]).toBeLessThan(-0.4); expect(rng(wall.pos, 2)[1]).toBeLessThan(0);
-    expect(rng(wall.pos, 1)[0]).toBeGreaterThan(0.1); expect(rng(wall.pos, 1)[1]).toBeLessThan(1);
-    for (const m of [standing, wall]) { expect(m.idx.length % 3).toBe(0); expect(m.uv.length / 2).toBe(m.pos.length / 3); expect(Math.max(...m.idx)).toBeLessThan(m.pos.length / 3); }
-    expect(standing.idx.length).toBeGreaterThan(wall.idx.length); // dois planos contra um
+    expect(rng(wall.pos, 2)[0]).toBeGreaterThanOrEqual(-0.5); expect(rng(wall.pos, 2)[0]).toBeLessThan(-0.4); expect(rng(wall.pos, 2)[1]).toBeGreaterThan(-0.2); // o alto sai da parede
+    expect(rng(wall.pos, 1)[0]).toBeGreaterThan(0.1); expect(rng(wall.pos, 1)[1]).toBeLessThan(1.2);
+    for (const m of [standing, wall, fogueiraModel()]) { expect(m.idx.length % 3).toBe(0); expect(m.uv.length / 2).toBe(m.pos.length / 3); expect(Math.max(...m.idx)).toBeLessThan(m.pos.length / 3); expect(Math.min(...m.uv)).toBeGreaterThanOrEqual(0); expect(Math.max(...m.uv)).toBeLessThanOrEqual(1); }
+    expect(wall.idx.length).toBe(standing.idx.length); // o mesmo conjunto, só inclinado
+  });
+  it('a chama usa só UV do quadro 0 em u ≥ FIRE_U0 (o shader soma o quadro) e quadro algum sai do atlas; o resto da malha fica abaixo de FIRE_U0', () => {
+    for (const m of [tochaModels().standing, fogueiraModel()]) {
+      const us = m.uv.filter((_, i) => i % 2 === 0), flame = us.filter((u) => u >= FIRE_U0), still = us.filter((u) => u < FIRE_U0);
+      expect(flame.length).toBe(8); expect(still.length).toBeGreaterThan(0); // dois planos × 4 vértices
+      expect(Math.max(...flame) + (3 * 16) / FOGO_ATLAS.w).toBeLessThanOrEqual(1); // o quadro 3 ainda cabe
+    }
   });
 });

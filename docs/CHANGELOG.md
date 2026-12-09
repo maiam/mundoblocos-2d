@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.294.0 — Fogueira e Tochas em 3D com chama animada (09/12/2026)
+- **ADR 0199.** Pela Wiki (modelos 3D, chama animada, fagulhas/fumaça, `crackle`), a tocha, a tocha de parede e a fogueira deixam de ser sprites planos: caixas de arte própria (`scripts/make-orvalis-fogo.py` → `orvalis-fogo.webp`, 128 × 32) com **chama de 4 quadros animada no shader**, tremular de ±8 % no brilho da chama, **fagulhas e fumaça** (`titan/fireFx.ts`) e **crepitar sintetizado** da fogueira (≤ 16 m). A fogueira não gira mais para a câmera. Ícone da Tocha refeito em 16 px. Luz 14/15 e regras iguais; só do aparelho (sem save, rede ou servidor; protocolo 15). O terreno em volta não tremula (luz gravada nos vértices).
+
 ## Orvalis v0.293.0 — Ícones de 16 px para os itens restantes (09/12/2026)
 - **ADR 0198.** 32 ícones originais de 16 px (haste, argila, tijolo, trigo, cenoura, batata, tomate, botes, cercas, portões, portas, alçapões, fogueira, camas e baús) na mesma direção de arte das ferramentas, por `scripts/make-orvalis-itens16.py`; `arte32/itens.json` fica vazio. Sem mudança de regra, protocolo ou save.
 

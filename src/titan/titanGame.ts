@@ -1,5 +1,6 @@
+import { crackleGain, crackleGap, CRACKLE_RANGE } from './fireFx';
 import './titan.css';
-import { titanAtlasUrl, titanCracksUrl, titanHotbarUrl, titanLanternAtlasUrl, titanReedUrl, titanCultivoUrl, titanWorkbenchAtlasUrl, titanBasaltUrl, titanLakeUrl, titanLake8Url, orvalisWaterUrl, orvalisWater8Url, titanAtlas8Url, titanMargemAtlasUrl, titanEscadaAtlasUrl, titanBauAtlasUrl, titanBraseiroAtlasUrl, titanJuncoTileUrl, titanDegrauPedraUrl, titanDegrauMadeiraUrl, titanCercaMadeiraUrl, titanPortaMadeiraUrl, titanMuretaPedraUrl, orvalisHortaUrl, titanPortaUrl, titanCamaAtlasUrl, titanHudUrl, titanNozAtlasUrl, titanFarejadorAtlasUrl, orvalisFazendaUrls, orvalisGrunhoUrl, orvalisBentoUrl, orvalisAmeliaUrl, orvalisCamasUrl, orvalisBauUrl } from '../render/art/titan';
+import { titanAtlasUrl, titanCracksUrl, titanHotbarUrl, titanLanternAtlasUrl, titanReedUrl, titanCultivoUrl, titanWorkbenchAtlasUrl, titanBasaltUrl, titanLakeUrl, titanLake8Url, orvalisWaterUrl, orvalisWater8Url, titanAtlas8Url, titanMargemAtlasUrl, titanEscadaAtlasUrl, titanBauAtlasUrl, titanBraseiroAtlasUrl, titanJuncoTileUrl, titanDegrauPedraUrl, titanDegrauMadeiraUrl, titanCercaMadeiraUrl, titanPortaMadeiraUrl, titanMuretaPedraUrl, orvalisHortaUrl, titanPortaUrl, titanCamaAtlasUrl, titanHudUrl, titanNozAtlasUrl, titanFarejadorAtlasUrl, orvalisFazendaUrls, orvalisGrunhoUrl, orvalisBentoUrl, orvalisAmeliaUrl, orvalisCamasUrl, orvalisBauUrl, orvalisFogoUrl } from '../render/art/titan';
 import { TitanRenderer } from '../render/titanRenderer';
 import { seedFromString } from '../world/random';
 import { COOK_TIME_S, type FurnaceSlot, prepsLeft } from './furnace';
@@ -163,8 +164,9 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   const ameliaImg = orvalis ? await loadImage(orvalisAmeliaUrl) : undefined; // a NPC pomareira (ADR 0154)
   const camasImg = orvalis ? await loadImage(orvalisCamasUrl) : undefined; // as camas do Orvalis (ADR 0153)
   const bauOImg = orvalis ? await loadImage(orvalisBauUrl) : undefined; // o Baú de Carvalho do Orvalis (ADR 0158)
+  const fogoImg = orvalis ? await loadImage(orvalisFogoUrl) : undefined; // as tochas e a fogueira em 3D (ADR 0199)
   const models = orvalis ? undefined : (await import('../render/art/titanModelos')).titaModels; // ~2 MB de JSON só do Titã: import dinâmico (ADR 0163)
-  const view = new TitanRenderer(canvas, vol, atlas, hotbarAtlas, cracksAtlas, lanternAtlas, { models, workbenchAtlas, escadaAtlas: escadaImg, bauAtlas: bauImg, camaAtlas: camaImg, braseiroAtlas: braseiroImg, juncoTile: juncoImg, degrauPedra: degrauPedraImg, degrauMadeira: degrauMadeiraImg, cercaMadeira: cercaMadeiraImg, portaMadeira: portaMadeiraImg, muretaPedra: muretaPedraImg, horta: hortaImg, porta: portaImg, reed: reedImg, cultivo: cultivoImg, lake: lakeImg, margemAtlas: margemImg, nozAtlas: nozImg, farejadorAtlas: farejadorImg, fazenda, grunho: grunhoImg, bento: bentoImg, amelia: ameliaImg, camas: camasImg, bauO: bauOImg, iso: { atlas: atlas8Img, lake: lake8Img } }, perf);
+  const view = new TitanRenderer(canvas, vol, atlas, hotbarAtlas, cracksAtlas, lanternAtlas, { models, workbenchAtlas, escadaAtlas: escadaImg, bauAtlas: bauImg, camaAtlas: camaImg, braseiroAtlas: braseiroImg, juncoTile: juncoImg, degrauPedra: degrauPedraImg, degrauMadeira: degrauMadeiraImg, cercaMadeira: cercaMadeiraImg, portaMadeira: portaMadeiraImg, muretaPedra: muretaPedraImg, horta: hortaImg, porta: portaImg, reed: reedImg, cultivo: cultivoImg, lake: lakeImg, margemAtlas: margemImg, nozAtlas: nozImg, farejadorAtlas: farejadorImg, fazenda, grunho: grunhoImg, bento: bentoImg, amelia: ameliaImg, camas: camasImg, bauO: bauOImg, fogo: fogoImg, iso: { atlas: atlas8Img, lake: lake8Img } }, perf);
   view.setCharacter(loadPersonagem()); // personagem escolhido na landing (ADR 0184): corpo da vista isométrica
   if (import.meta.env.DEV) (window as unknown as { __titan: unknown }).__titan = { session, view }; // só no dev (como o window.__game do mundo 2.5D): testes de navegador
   if (orvalis) view.setPalette('orvalis');
@@ -681,6 +683,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   let iso = false;
   try { iso = window.localStorage.getItem('orvalis-titan-visao') === 'iso'; } catch { /* sem armazenamento */ }
   if (q.get('visao') === 'iso') iso = true; else if (q.get('visao') === 'pessoa') iso = false; // atalho de teste
+  let crackleLeft = 1; // tempo até o próximo crepitar (ADR 0199)
   let isoQuarter = isoQuarterOf(session.yaw), isoYaw = isoYawOf(isoQuarter), facing = session.yaw;
   const viewBtn = el('button', 'titan-btn', menu); viewBtn.type = 'button'; menu.prepend(viewBtn); // o primeiro botão do canto superior direito
   const rotL = el('button', 'titan-btn titan-rot', menu, '⟲'), rotR = el('button', 'titan-btn titan-rot', menu, '⟳');
@@ -1384,6 +1387,14 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       view.setGrunhos(drawn.map((g) => ({ x: g.body.x, y: g.body.y, z: g.body.z, yaw: g.yaw, pose: grunhoPose(g, gmoving.get(g.id) ?? Math.hypot(g.body.vx, g.body.vz) > 0.05) })));
     }
     if (!client && active && tickLeaves(session.volume, dt, Math.random)) onEdited(); // folha gerada sem tora ao alcance some por sorteio (ADR 0167)
+    if (active) { // crepitar da fogueira (ADR 0199): sorteado de tempos em tempos, mais alto quanto mais perto
+      crackleLeft -= dt;
+      if (crackleLeft <= 0) {
+        crackleLeft = crackleGap(Math.random);
+        let near = Infinity; for (const [x, y, z] of session.volume.modelCells('fogueira')) near = Math.min(near, Math.hypot(x + 0.5 - session.body.x, y - session.body.y, z + 0.5 - session.body.z));
+        if (near < CRACKLE_RANGE) gameAudio.playCrackle(crackleGain(near));
+      }
+    }
     if (active && session.coralWatch.size && stepCoral(session, dt)) onEdited(); // bloco de coral vivo sem água morre (ADR 0136)
     if (active && !client) { const fe = stepFishing(session, dt); if (fe === 'bite') { notice('Fisgou! Toque para recolher'); gameAudio.playWaterPour(); } else if (fe === 'lost') { notice('A linha se soltou'); view.setItems(visibleItems(session)); } } // pescaria (ADR 0133)
     if (session.fauna.length || fauna.shown) { // fauna de fazenda (ADR 0124): passeia perto do viajante e foge ao ser ferida; na sala o servidor simula (ADR 0138) e o aparelho só anima
