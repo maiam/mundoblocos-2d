@@ -52,7 +52,8 @@ export function windowOffsets(len: number): readonly number[] {
 }
 
 /** Id do bloco do edifício na célula, ou 0 se a célula não é dele (o gerador cai no terreno). */
-export function buildingBlockAt(b: Building, x: number, y: number, z: number): number {
+/** `doorFamily`: 0 = Porta de Junco (Titã; só nas versões 102–112 da Costa), 1 = carvalho (v113 em diante, ADR 0225: o junco é só do Titã). */
+export function buildingBlockAt(b: Building, x: number, y: number, z: number, doorFamily = 1): number {
   const [x0, z0, x1, z1] = b.caixa;
   const dy = y - FLOOR_Y; // 1 = primeira fiada acima do piso
   if (dy < 1 || x < x0 || x > x1 || z < z0 || z > z1) return 0;
@@ -71,7 +72,7 @@ export function buildingBlockAt(b: Building, x: number, y: number, z: number): n
         // porta rente à face de fora; na porta dupla as dobradiças ficam nas pontas (a folha do lado direito de quem olha de fora tem a dobradiça à direita)
         const turn = SIDE_TURN[side], [rx, rz] = doorRight(turn), towardRight = (side === 'N' || side === 'S' ? rx : rz) > 0; // o `along` crescente vai para a direita?
         const hingeRight = b.doors === 2 && (k === 1) === towardRight;
-        return doorId(turn, hingeRight, false, dy === 2);
+        return doorId(turn, hingeRight, false, dy === 2, doorFamily);
       }
     } else if (b.windows.includes(side) && dy === 2 && windowOffsets(len).includes(along)) {
       return trapdoorId(0, (SIDE_TURN[side] + 2) % 4, true, false); // janela fechada: folha em pé rente à face de fora

@@ -147,7 +147,7 @@ Os 94 PNGs estão em `assets-src/orvalis-voxel/catalogo/` (mapa em `catalogo/LEI
 
 **Auto-step (ADR 0103):** calibrar `STEP_HEIGHT` e a suavização da câmera em aparelho real.
 
-**Colisão de caixas finas (ADR 0224, v0.320.0):** feito; aceite no aparelho (portas, portões, cercas). **Arte das portas e alçapões:** decisão do dono pendente (refazer no estilo 16 px?).
+**Colisão de caixas finas (ADR 0224, v0.320.0):** feito; aceite no aparelho (portas, portões, cercas). **Portas e alçapões em 16 px e junco só no Titã (ADR 0225, v0.321.0):** feito; aceite no aparelho; **servidor: pacote novo** (Costa v113). Junco restante no Orvalis: nenhum conhecido; o Titã segue com tudo.
 
 **Porta de Junco (v0.162.0, ADR 0102):** calibrar a receita (provisória); usar a folha de 8 vistas da etapa 2 (frente/verso × 0°, 30°, 60°, 90°) se o dono enviar, em vez do giro em 3D; textura de verso própria; luz atravessando a porta aberta (hoje bloqueia); porta de ferro e acionamento; estado `open` por clique em qualquer metade da dupla já funciona, mas não há som espacial.
 

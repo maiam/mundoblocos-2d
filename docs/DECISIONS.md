@@ -34,6 +34,7 @@
 | 0065 | **A vila reage à obra; moradores usam bolsa e receitas (09/12/2026, ADR 0210).** |
 | 0078 | **Céu escuro na tempestade (09/12/2026, ADR 0223).** |
 | 0079 | **Colisão contra caixas finas (09/12/2026, ADR 0224):** encosto por bisseção, não pela grade. |
+| 0080 | **Portas em 16 px e junco só no Titã (09/12/2026, ADR 0225).** |
 | 0077 | **Trovão e raios: só visual e som, protocolo 18 (09/12/2026, ADR 0222).** |
 | 0076 | **Nuvens com espessura (09/12/2026, ADR 0221).** |
 | 0075 | **Céu do Orvalis: nuvens, astros com arte, estrelas e horas de transição (09/12/2026, ADR 0220).** |
@@ -108,6 +109,7 @@
 | 0070 | **Aceita** — Orvalis: arte das mudas de árvore (estoque) | [adr/0215](adr/0215-arte-das-mudas.md) |
 | 0078 | **Aceita** — Orvalis: céu escuro na tempestade | [adr/0223](adr/0223-ceu-em-tempestade.md) |
 | 0079 | **Aceita** — Colisão contra caixas finas | [adr/0224](adr/0224-colisao-caixas-finas.md) |
+| 0080 | **Aceita** — Portas em 16 px; junco só no Titã (Costa v113) | [adr/0225](adr/0225-portas-16px-junco-so-titan.md) |
 | 0077 | **Aceita** — Orvalis: trovão e raios (visual e som) | [adr/0222](adr/0222-trovao-e-raios.md) |
 | 0076 | **Aceita** — Orvalis: nuvens com espessura | [adr/0221](adr/0221-nuvens-com-espessura.md) |
 | 0075 | **Aceita** — Orvalis: céu (nuvens, sol e lua com arte, estrelas, amanhecer e entardecer) | [adr/0220](adr/0220-ceu-do-orvalis.md) |
