@@ -68,4 +68,11 @@ describe('troca de item (ADR 0087)', () => {
   it('toda categoria tem estilo de repouso e amplitudes de golpe', () => {
     for (const k of ['dagger', 'pick', 'hand', 'block', 'flat', 'tool'] as const) { expect(STYLES[k].rest).toBeDefined(); expect(STYLES[k].drx).toBeGreaterThan(0); }
   });
+  it('takeSwing avisa uma vez por golpe, inclusive a repetição segurando (ADR 0196)', () => {
+    const a = new HandAnim();
+    expect(a.takeSwing()).toBe(false);
+    a.trigger(); expect(a.takeSwing()).toBe(true); expect(a.takeSwing()).toBe(false);
+    a.update(0.2, 0, true, true); expect(a.takeSwing()).toBe(false);
+    a.update(0.15, 0, true, true); expect(a.takeSwing()).toBe(true); // o golpe terminou e outro começou na hora
+  });
 });

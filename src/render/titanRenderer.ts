@@ -2,7 +2,7 @@ import { liquidRowOffset, liquidRowsOf } from '../titan/liquidFrames';
 import { FLORA_CELLS, floraModel } from './floraModel';
 import * as THREE from 'three';
 import { FOV_DEG, SPRINT_FOV_DEG } from '../titan/aim';
-import { DIP_SINGLE, EquipAnim, HandAnim, type HandKind } from './heldPose';
+import { DIP_SINGLE, EquipAnim, HandAnim, SWING_S, type HandKind } from './heldPose';
 import { extrudeMask, itemMask } from '../titan/extrude';
 import { heldBlockTiles, heldCategory } from '../titan/heldKinds';
 import { orvalisBoatUrls, titanFarejadorRigUrl, EMPTY_TITA_MODELS, type TitaModels, titanMarcoModel, titanBauModel, titanDegrauPedraModel, titanDegrauMadeiraModels, titanPortaMadeiraModels, orvalisFazendaModelos, orvalisGrunhoModelos, orvalisBentoModelos, orvalisAmeliaModelos, orvalisPersonagensUrl, titanDegrauModel, titanCadeiraModel, titanWorkbenchModel, type LanternBatch, type ModelData } from './art/titan';
@@ -28,7 +28,8 @@ import { fenceModelData, gateModelData } from './cercaModel';
 import { bauOrvalisModels, bauOrvalisPivot } from './bauOrvalisModel';
 import { camaOrvalisModel } from './camaOrvalisModel';
 import { PARTS, partData, PX } from './personagemModel';
-import { burstBreak, burstMine, stepParticles, particleScale, MAX_PARTICLES, PARTICLE_SIZE, TEXTURE_SUB, type Particle } from '../titan/particles';
+import { burstBreak, burstMine, stepParticles, particleScale, MAX_PARTICLES, PARTICLE_SIZE, TEXTURE_SUB, type BurstFx, type Particle } from '../titan/particles';
+import { TOOL_FX, crescent, fxOf, trailAlpha, trailReach, TRAIL_SEGMENTS, type FxKind } from '../titan/toolFx';
 import { DOOR_THICK, ORVALIS_BED_KINDS, TRAPDOOR_KINDS, WOOD_DOOR_KINDS, FENCE_KINDS, GATE_KINDS, MURETA_KINDS, WOOD_STAIR_KINDS, type ModelKindName, T, isSolid, tileForFace } from '../titan/voxel';
 import { wallModelData } from './muretaModel';
 import { doorAngle, doorMoving, doorPivot, DOOR_CLOSED_CENTER, stepDoor } from '../titan/doorPose';
@@ -149,6 +150,11 @@ export class TitanRenderer {
   private shownKey = 0;
   private heldInit = false;
   private readonly heldKinds = new Map<number, HandKind>();
+  /** Assinatura (rastro, som) do item de cada chave da mão (ADR 0196); `null` = nenhuma. */
+  private readonly heldFx = new Map<number, FxKind | null>();
+  private trail: THREE.Mesh | null = null;
+  private trailFx: FxKind | null = null;
+  private trailCrit = false;
   private readonly equip = new EquipAnim();
   private heldFlatMat: THREE.MeshBasicMaterial | null = null;
   private readonly handAnim = new HandAnim();
@@ -936,7 +942,9 @@ export class TitanRenderer {
   }
   private ensureHeld(item: number | null): void {
     const key = item ?? 0, cat = heldCategory(item, false); // arma, ferramenta e item são sprite extrudado (ADR 0097); `model` fica reservado às exceções em 3D (tridente, besta)
-    this.heldKinds.set(key, cat === 'hand' ? 'hand' : cat === 'block' ? 'block' : cat === 'tool' ? 'tool' : 'flat');
+    const fx = fxOf(item);
+    this.heldFx.set(key, fx);
+    this.heldKinds.set(key, cat === 'hand' ? 'hand' : cat === 'block' ? 'block' : cat === 'tool' ? (fx === 'pick' ? 'pickaxe' : fx === 'axe' || fx === 'shovel' || fx === 'hoe' || fx === 'club' ? fx : fx === 'sword' || fx === 'dagger' ? 'sword' : 'tool') : 'flat');
     if (this.held.has(key)) return;
     const g = cat === 'hand' ? this.buildArm() : cat === 'block' ? this.buildBlock(item!) : this.buildFlat(item!, cat === 'tool');
     if (!g) { this.held.set(key, 'failed'); return; }
@@ -1007,7 +1015,11 @@ export class TitanRenderer {
     return g;
   }
   /** Começa um golpe da mão (animação de `SWING_S`, com o afundamento do golpe isolado). */
-  swingHand(): void { this.handAnim.trigger(DIP_SINGLE); }
+  swingHand(crit = false): void { this.trailCrit = crit; this.handAnim.trigger(DIP_SINGLE); }
+  /** Assinatura do item que a mão mostra agora (ADR 0196). */
+  handFx(): FxKind | null { return this.heldFx.get(this.shownKey) ?? null; }
+  /** Começou um golpe da mão desde a última chamada? (o jogo toca o sopro da ferramenta; zera ao ler) */
+  takeSwing(): boolean { return this.handAnim.takeSwing(); }
   /** Estado do jogador para a mão: velocidade horizontal e chão (balanço ao andar) e `acting` (segurando para quebrar: o golpe se repete). */
   setHandMotion(speed: number, grounded: boolean, acting: boolean): void { this.handMove = { speed, grounded, acting }; }
   /** A mão tem modelo carregado e visível? (diagnóstico e testes de navegador.) */
@@ -1272,6 +1284,7 @@ export class TitanRenderer {
       this.handAnim.kind = this.heldKinds.get(this.shownKey) ?? 'dagger';
       const hp = this.handAnim.update(dt, this.handMove.speed, this.handMove.grounded, this.handMove.acting);
       hand.position.set(hp.x, hp.y + eq.offset, hp.z); hand.rotation.set(hp.rx, hp.ry, hp.rz);
+      this.updateTrail();
       this.renderer.autoClear = false; this.renderer.clearDepth(); this.renderer.render(this.handScene, this.handCamera); this.renderer.autoClear = true;
     }
     if (this.perf) this.perf.record(this.built ? 'drawAfterBuild' : 'draw', performance.now() - tr); // JS do desenho; no quadro com malha nova inclui o envio à GPU
@@ -1374,14 +1387,39 @@ export class TitanRenderer {
     this.particles = this.particles.concat(list);
     if (this.particles.length > MAX_PARTICLES) this.particles = this.particles.slice(this.particles.length - MAX_PARTICLES);
   }
+  /** Rastro de ar do golpe (ADR 0196): crescente translúcido na cena da mão, riscado conforme o golpe avança e apagado em seguida; só com assinatura de ferramenta. */
+  private updateTrail(): void {
+    const fx = this.heldFx.get(this.shownKey) ?? null, p = this.handAnim.swingElapsed / SWING_S;
+    if (!fx || this.handAnim.swingElapsed < 0) { if (this.trail) this.trail.visible = false; this.trailCrit = false; return; }
+    const spec = TOOL_FX[fx].trail, alpha = trailAlpha(p) * spec.alpha;
+    if (alpha <= 0) { if (this.trail) this.trail.visible = false; return; }
+    if (!this.trail) {
+      this.trail = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+      this.trail.frustumCulled = false; this.trail.renderOrder = 10;
+      this.handScene.add(this.trail);
+    }
+    if (this.trailFx !== fx) { // forma própria de cada ferramenta (cria de novo só ao trocar)
+      const c = crescent(spec);
+      this.trail.geometry.dispose();
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(c.positions, 3));
+      g.setIndex(c.indices);
+      this.trail.geometry = g; this.trailFx = fx;
+    }
+    const m = this.trail.material as THREE.MeshBasicMaterial;
+    m.color.setHex(this.trailCrit ? spec.crit : spec.color); m.opacity = alpha;
+    this.trail.position.set(spec.x, spec.y, spec.z); this.trail.rotation.set(0, 0, spec.rot * Math.PI / 180);
+    this.trail.geometry.setDrawRange(0, Math.max(1, Math.round(trailReach(p) * TRAIL_SEGMENTS)) * 6);
+    this.trail.visible = true;
+  }
   /** Rajada de `BREAK_COUNT` pedaços da textura do bloco `block` que acabou de sair de `cell` (ADR 0177). */
-  emitBreak(cell: { x: number; y: number; z: number }, block: number): void {
-    this.addParticles(burstBreak(this.partRng, cell, tileForFace(block, 'side', [1, 0, 0]), this.litAt(cell.x, cell.y, cell.z)));
+  emitBreak(cell: { x: number; y: number; z: number }, block: number, fx: BurstFx | undefined = undefined): void {
+    this.addParticles(burstBreak(this.partRng, cell, tileForFace(block, 'side', [1, 0, 0]), this.litAt(cell.x, cell.y, cell.z), fx));
   }
   /** Poucos pedaços saindo da face apontada a cada golpe enquanto se minera (ADR 0177). */
-  emitMine(cell: { x: number; y: number; z: number }, n: readonly [number, number, number], block: number): void {
+  emitMine(cell: { x: number; y: number; z: number }, n: readonly [number, number, number], block: number, fx: BurstFx | undefined = undefined): void {
     const face = n[1] > 0 ? 'top' : n[1] < 0 ? 'bottom' : 'side';
-    this.addParticles(burstMine(this.partRng, cell, n, tileForFace(block, face, n), this.litAt(cell.x + n[0], cell.y + n[1], cell.z + n[2])));
+    this.addParticles(burstMine(this.partRng, cell, n, tileForFace(block, face, n), this.litAt(cell.x + n[0], cell.y + n[1], cell.z + n[2]), fx));
   }
   /** Número de partículas vivas (diagnóstico e testes de navegador). */
   particleCount(): number { return this.particles.length; }
@@ -1396,12 +1434,12 @@ export class TitanRenderer {
     const corners = [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]] as const;
     this.particles.forEach((p, i) => {
       const [u0, v0, u1, v1] = tileUV(p.tile), du = (u1 - u0) / TEXTURE_SUB, dv = (v1 - v0) / TEXTURE_SUB;
-      const h = PARTICLE_SIZE * 0.5 * particleScale(p), w = warm(p.glow);
+      const h = PARTICLE_SIZE * 0.5 * particleScale(p) * (p.size ?? 1), w = warm(p.glow), tr = p.tint?.[0] ?? 1, tg = p.tint?.[1] ?? 1, tb = p.tint?.[2] ?? 1;
       for (let c = 0; c < 4; c++) {
         const [sx, sy, tu, tv] = corners[c], k = i * 4 + c;
         pos.setXYZ(k, p.x + (right.x * sx + up.x * sy) * h, p.y + (right.y * sx + up.y * sy) * h, p.z + (right.z * sx + up.z * sy) * h);
         uv.setXY(k, u0 + (p.su + tu) * du, v0 + (p.sv + tv) * dv);
-        col.setXYZ(k, p.sky, p.sky, p.sky);
+        col.setXYZ(k, p.sky * tr, p.sky * tg, p.sky * tb);
         glow.setXYZ(k, w, w * 0.72, w * 0.38);
       }
     });
