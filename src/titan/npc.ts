@@ -1,6 +1,6 @@
 import { hash2 } from '../world/random';
 import { faunaYaw, rayAabb, type AabbBox } from './fauna';
-import { newBody, stepBody, type Body } from './physics';
+import { collides, newBody, stepBody, type Body } from './physics';
 import type { GrunhoPose } from './grunho';
 import type { TitanVolume } from './volume';
 import type { Mind } from './goap';
@@ -169,6 +169,8 @@ export interface Errand {
   kind: 'warn' | 'break' | 'craft';
   /** Alvo no chão (m, sempre dentro da vila) e a distância a que se considera que chegou. */
   x: number; z: number; reach: number;
+  /** Já planejou o caminho (reta ou trilhas)? Só de execução. */
+  planned?: boolean;
   /** Segundos desde que chegou; segundos desde que partiu; chegou? */
   t: number; waited: number; arrived: boolean;
   /** `warn`: quem avisar e a fala. `break`: o bloco. */
@@ -328,6 +330,15 @@ function stepErrand(n: Npc, vol: TitanVolume, dt: number, ctx: NpcCtx): { moving
   const e = n.errand!, b = n.body, v = ctx.village;
   if (v) { const c = clampToVillage(v, e.x, e.z); e.x = c.x; e.z = c.z; }
   e.waited += dt;
+  if (!e.planned) planErrand(n, vol, e);
+  if (n.path.length) { // trecho pelas trilhas (portas abertas por `stepNpc`); só depois vem a reta final até o alvo (ADR 0211)
+    const p = n.path[0], dx0 = p.x - b.x, dz0 = p.z - b.z, d0 = Math.hypot(dx0, dz0), sp = (n.def.walk / WALK_REF) * (e.kind === 'warn' ? VILLA.runMul : 1.4);
+    n.phase = 'walk'; e.arrived = false; e.t = 0;
+    if (d0 >= ARRIVE) { n.yaw = faunaYaw(dx0 / d0, dz0 / d0); stepBody(vol, b, { dirX: (dx0 / d0) * sp, dirZ: (dz0 / d0) * sp, jump: false }, dt); } else stepBody(vol, b, { dirX: 0, dirZ: 0, jump: false }, dt);
+    n.stuck = Math.hypot(b.vx, b.vz) < 0.05 ? n.stuck + dt : 0;
+    if (d0 < ARRIVE || n.stuck > STUCK_S) { n.path.shift(); n.stuck = 0; if (p.node) n.at = p.node; }
+    return { moving: Math.hypot(b.vx, b.vz) > 0.05 };
+  }
   const dx = e.x - b.x, dz = e.z - b.z, d = Math.hypot(dx, dz);
   if (d <= e.reach) { e.arrived = true; e.t += dt; n.phase = e.kind === 'break' ? 'work' : 'talk'; n.yaw = faunaYaw(e.kind === 'break' && e.cell ? e.cell.x + 0.5 - b.x : dx, e.kind === 'break' && e.cell ? e.cell.z + 0.5 - b.z : dz); stepBody(vol, b, { dirX: 0, dirZ: 0, jump: false }, dt); return { moving: false }; }
   n.phase = 'walk'; e.arrived = false; e.t = 0;
@@ -335,6 +346,22 @@ function stepErrand(n: Npc, vol: TitanVolume, dt: number, ctx: NpcCtx): { moving
   n.yaw = faunaYaw(dx / d, dz / d);
   stepBody(vol, b, { dirX: (dx / d) * speed, dirZ: (dz / d) * speed, jump: false }, dt);
   return { moving: Math.hypot(b.vx, b.vz) > 0.05 };
+}
+/** A reta de `b` até o alvo está livre (sem sólido na altura do corpo)? Parede e porta fechada contam como sólido. */
+function straightClear(vol: TitanVolume, b: { x: number; y: number; z: number }, x: number, z: number): boolean {
+  const steps = Math.ceil(Math.hypot(x - b.x, z - b.z) / 0.25);
+  for (let i = 1; i < steps; i++) if (collides(vol, b.x + ((x - b.x) * i) / steps, b.y + 0.05, b.z + ((z - b.z) * i) / steps)) return false; // a mesma caixa do corpo (planta não é sólido; cerca e parede são)
+  return true;
+}
+/** Planeja a tarefa (ADR 0211): se a reta até o alvo é livre, vai direto; senão, pelas trilhas — do último nó (`n.at`) ao nó mais perto do alvo —, e só então a reta final. Sem grafo ou sem ligação, segue a reta de sempre (com a desistência por tempo). */
+function planErrand(n: Npc, vol: TitanVolume, e: Errand): void {
+  e.planned = true; n.path = []; // o trecho do roteiro fica para trás (ao voltar, `endErrand`/`startMode` refazem)
+  const g = n.graph;
+  if (!g || straightClear(vol, n.body, e.x, e.z)) return;
+  let goal = '', bd = Infinity;
+  for (const [k, p] of Object.entries(g.nodes)) { const d = Math.hypot(p.x - e.x, p.z - e.z); if (d < bd) { bd = d; goal = k; } }
+  const ids = graphPath(g, n.at, goal);
+  if (ids.length) n.path = ids.map((id) => ({ x: g.nodes[id].x, z: g.nodes[id].z, node: id }));
 }
 /** Termina a tarefa e devolve o NPC ao roteiro: o nó mais perto das trilhas vira o ponto de partida (o caminho até lá é em linha reta, de dentro da vila). */
 export function endErrand(n: Npc): void {

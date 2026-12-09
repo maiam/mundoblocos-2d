@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.307.0 — Tarefas dos NPCs pelas trilhas (09/12/2026)
+- **ADR 0211.** Aviso, quebra e bancada planejam o caminho: reta se livre, senão `graphPath` pelas trilhas (portas abertas/fechadas pela lógica existente) e reta final. **Costa v111**: a Casa 3 entra no grafo (`T3s/T3out/T3in/T3a/T3t`, porta oeste). Protocolo segue 17; servidor com pacote novo.
+
 ## Orvalis v0.306.0 — Gaspar repõe a espada e beber leva 1,6 s (09/12/2026)
 - **ADR 0210 (complemento).** O Gaspar sem espada na bolsa vai à bancada da vila e a refaz pelas receitas do jogador (`craftItem`, `Errand.want`). **ADR 0208 (revisão).** Beber o leite leva `DRINK_S` = 1,6 s (Wiki); trocar de espaço cancela. Servidor com pacote novo; protocolo segue 17.
 
