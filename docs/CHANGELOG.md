@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.301.0 — Passarinho e Morcego (09/12/2026, protocolo 16)
+- **ADR 0206.** Fauna ambiente que voa: o **passarinho** voa de dia e dorme numa folha à noite; o **morcego** (Wiki: vida 6, caixa 0,5 × 0,9) se pendura de dia no teto escuro (luz do céu ≤ 3) e voa à noite, só **revida** se ferido (1 de dano por segundo, 10 s). Nascem perto de quem joga e somem ao se afastar (`titan/flyers.ts`, `titan/ambient.ts`), não vão ao save nem ao gerador; modelos e texturas novos (`make-orvalis-voadores.py`). **Protocolo 16** (servidor: pacote novo).
+
 ## Orvalis v0.300.0 — Balde de Madeira (09/12/2026)
 - **ADR 0205.** Itens 190/191 (vazio/com água), 3 Tábuas de Carvalho na Mesa, mesma mecânica do balde do Titã (só lago, sem fluxo) com **32 usos** (−1 por encher; quebra no 32º); ícones 16 px novos; `Inventory.replace` mantém o desgaste. Atlas de itens 4 × 48 cheio (próximo item: 192). Sem mudança de rede.
 

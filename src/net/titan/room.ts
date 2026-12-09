@@ -24,7 +24,9 @@ import { EYE_HEIGHT, newBody } from '../../titan/physics';
 import type { ChunkRecord, TitanHeader } from '../../titan/save';
 import { tickLeaves } from '../../titan/leaves';
 import { cropsToData, fresh, generatorFor, headerOf, isRaining, resume, tickCrops, tickFurnaces, tickRegrow, tickWeather, type TitanSession } from '../../titan/session';
-import { advanceDay, canSleep } from '../../titan/sky';
+import { advanceDay, canSleep, isNightTime } from '../../titan/sky';
+import { tickAmbient } from '../../titan/ambient';
+import { FLYER, isFlyer } from '../../titan/flyers';
 import { isDead, newVitals, vitalsFromData, vitalsToData, type PlayerVitals, type VitalsData } from '../../titan/vitals';
 import { isBed, isOpenable } from '../../titan/voxel';
 import { sanitizeTitanName, TITAN_MAX_PLAYERS, TITAN_PROTOCOL_VERSION, type Edit, type TitanClientMessage, type TitanPlayerInfo, type TitanServerMessage, type WireBoat, type WireCreature, type WireFauna, type WireGrunho, type WireNpc } from './protocol';
@@ -95,6 +97,9 @@ export class TitanRoom {
   private readonly npcMoving = new Map<string, boolean>();
   private sinceNpcs = 0;
   private readonly faunaCounter = { n: 0 };
+  /** Voadores ambiente (ADR 0206): contador de ids e relógio do sorteio; só de execução. */
+  private readonly ambientCounter = { n: 0 };
+  private readonly ambientState = { acc: 0 };
 
   /** `kind` = o mundo da sala (ADR 0138): o Titã ou o Orvalis em voxel, cada um com o gerador, os itens e as regras dele. A fauna de fazenda é da sala (entrega B); a pesca e os botes ainda não (entrega C). */
   constructor(readonly id: number, readonly name: string, readonly seed: number, private readonly rand: () => number = Math.random, readonly kind: VoxelWorld = 'titan', readonly terrain?: 'costa') {
@@ -423,12 +428,16 @@ export class TitanRoom {
       const ev = stepFishing(p.view, dt, this.rand);
       if (ev === 'bite') out.push(this.bobberMsg(p, 'bite')); else if (ev === 'lost') out.push(this.bobberMsg(p, 'lost'));
     }
+    const night = isNightTime(w.time);
+    if (list.length && this.kind === 'orvalis' && tickAmbient(w.fauna, list.map((p) => ({ x: p.view.body.x, y: p.view.body.y, z: p.view.body.z })), w.volume, night, this.rand, this.ambientCounter, dt, this.ambientState)) this.sinceFauna = TITAN_FAUNA_EVERY; // passarinhos e morcegos nascem perto de quem joga (ADR 0206)
     if (list.length && w.fauna.length) { // fauna de fazenda (ADR 0124, 0138): passeia perto de algum jogador e foge ao ser ferida; nascer e crescer valem aqui
       for (const f of w.fauna) {
-        let nd = Infinity;
-        for (const p of list) nd = Math.min(nd, Math.hypot(f.body.x - p.view.body.x, f.body.z - p.view.body.z));
+        let nd = Infinity, np: Player | null = null;
+        for (const p of list) { const d = Math.hypot(f.body.x - p.view.body.x, f.body.z - p.view.body.z); if (d < nd) { nd = d; np = p; } }
         if (f.phase === 'wander' && nd > TITAN_FAUNA_SIM_RADIUS) continue;
-        this.faunaMoving.set(f.id, stepFauna(f, w.volume, dt).moving);
+        const ev = stepFauna(f, w.volume, dt, isFlyer(f.kind) ? { night, player: np ? { x: np.view.body.x, y: np.view.body.y, z: np.view.body.z } : null } : undefined);
+        this.faunaMoving.set(f.id, ev.moving);
+        if (ev.bite && np) out.push({ to: np.id, msg: { t: 'hurt', damage: FLYER.morcego.damage, kind: 'morcego', fx: f.body.x, fz: f.body.z } }); // o morcego ferido revida (ADR 0206)
       }
       if (tickBreeding(w.fauna, this.faunaCounter).length) { this.dirty = true; w.metaRev++; }
       this.sinceFaunaSave += dt;

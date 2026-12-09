@@ -29,7 +29,7 @@ export interface TitanClientEvents {
   /** Um Farejador acertou este jogador (o aparelho tira a vida). */
   /** Acerto de flecha do próprio jogador (ADR 0190). */
   onHitmark?: (damage: number, headshot: boolean, dead: boolean) => void;
-  onHurt?: (damage: number, kind: 'pequeno' | 'grande' | 'grunho', fromX?: number, fromZ?: number, knock?: number) => void;
+  onHurt?: (damage: number, kind: 'pequeno' | 'grande' | 'grunho' | 'morcego', fromX?: number, fromZ?: number, knock?: number) => void;
   /** Renasceu depois de morrer (posição e vida já trocadas na sessão). */
   onRespawn?: () => void;
   /** Baús ou braseiros mudaram (outro jogador mexeu, ou o braseiro andou). */

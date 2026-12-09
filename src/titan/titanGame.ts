@@ -15,6 +15,8 @@ import { meetChatter, npcAim, npcPose, stepNpc } from './npc';
 import { npcChatLine, npcGreetLine, npcTalkLine } from './npcSpeech';
 import { BABY_SCALE, FAUNA_KINDS, faunaAim, faunaPose, isBreedFood, maxHp, stepFauna, tickBreeding, type FaunaKind } from './fauna';
 import { feedFaunaFromSlot } from './faunaFeed';
+import { tickAmbient } from './ambient';
+import { FLYER, isFlyer } from './flyers';
 import { dashActive, newDash, startDash } from './dash';
 import { arrowTargets, bowProgress } from './arrow';
 import { addExhaustion, canSprint, EXHAUSTION, fallDamage, HUNGER_ENABLED, hurt as hurtVitals, isDead, SHIELD_MAX, updatePlayerVitals } from './vitals';
@@ -40,7 +42,7 @@ import { EYE_HEIGHT, lookVector, raycast, stepBody, type Hit } from './physics';
 import { startPerfHud } from '../dev/perfHud';
 import { TitanPerf } from './perf';
 import { smoothRain } from './weather';
-import { advanceDay, canSleep, FIXED_HOURS, parseHora, phaseName, saturnVisibility } from './sky';
+import { advanceDay, canSleep, FIXED_HOURS, isNightTime, parseHora, phaseName, saturnVisibility } from './sky';
 import { SLEEP_APPLY_MS, SLEEP_CONTROL_MS, SLEEP_TOTAL_MS, sleepCue, sleepVeil } from './sleep';
 import { lidSound } from './lid';
 import { isDoor, isDoorOpen, isOpenable, isBed, isBrazier, isChest, isOrvalisChest, isCollectBlock, isCraftingTable, isFurnace, T } from './voxel';
@@ -1213,7 +1215,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       onBag: () => { if (inited) { gameAudio.playItemPickup(); refresh(); } },
       onPlayers: () => { view.setRemotePlayers([...client!.remotes.values()]); paintRoomBtn(); },
       onHitmark: (d, c, k) => showHit({ damage: d, crit: c, dead: k }),
-      onHurt: (d, kind, fx, fz, kn) => { if (!takeHit(d, fx, fz, kn)) return; notice(kind === 'grunho' ? 'O Grunho te acertou com a clava.' : kind === 'grande' ? 'O Farejador grande te acertou: 2 corações.' : 'O Farejador pequeno te acertou.'); },
+      onHurt: (d, kind, fx, fz, kn) => { if (!takeHit(d, fx, fz, kn)) return; notice(kind === 'morcego' ? 'O morcego te mordeu.' : kind === 'grunho' ? 'O Grunho te acertou com a clava.' : kind === 'grande' ? 'O Farejador grande te acertou: 2 corações.' : 'O Farejador pequeno te acertou.'); },
       onRespawn: () => { dying = false; airTop = session.body.y; wasAir = false; steps.reset(); view.setItems(visibleItems(session)); paintVitals(false); refresh(); },
       onBobber: (e) => { view.setItems(visibleItems(session)); if (e === 'bite') { notice('Fisgou! Toque para recolher'); gameAudio.playWaterPour(); } else if (e === 'lost') notice('A linha se soltou'); },
       onBoats: () => { view.setBoats(session.boats); },
@@ -1270,6 +1272,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   let lastAimText: string | null = null;
   let npcsShown = false; // há NPC desenhado (para esconder quando some da lista)
   let grunhosShown = false; // há Grunho desenhado (para esconder quando some da lista)
+  const ambient = { counter: { n: 0 }, state: { acc: 0 } }; // passarinhos e morcegos do jogo solo (ADR 0206), só de execução
   const fauna = { shown: false, counter: { n: 0 }, moving: new Map<string, boolean>() }; // fauna de fazenda: o que está desenhado e quem anda (estado de execução, ADR 0124)
   let nextScrape = 0; // instante do próximo raspar de pata de um Farejador em investida
   const frame = (now: number): void => {
@@ -1399,19 +1402,22 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     }
     if (active && session.coralWatch.size && stepCoral(session, dt)) onEdited(); // bloco de coral vivo sem água morre (ADR 0136)
     if (active && !client) { const fe = stepFishing(session, dt); if (fe === 'bite') { notice('Fisgou! Toque para recolher'); gameAudio.playWaterPour(); } else if (fe === 'lost') { notice('A linha se soltou'); view.setItems(visibleItems(session)); } } // pescaria (ADR 0133)
-    if (session.fauna.length || fauna.shown) { // fauna de fazenda (ADR 0124): passeia perto do viajante e foge ao ser ferida; na sala o servidor simula (ADR 0138) e o aparelho só anima
-      const moving = client ? client.faunaMoving : fauna.moving;
+    if (session.fauna.length || fauna.shown || (orvalis && !client)) { // fauna de fazenda (ADR 0124); no Orvalis solo também nascem voadores (ADR 0206): passeia perto do viajante e foge ao ser ferida; na sala o servidor simula (ADR 0138) e o aparelho só anima
+      const moving = client ? client.faunaMoving : fauna.moving, flyNight = isNightTime(forcedHour ?? session.time);
       if (client) { for (const fa of session.fauna) { fa.clock += dt; fa.hurt += dt; } }
       else {
         for (const fa of session.fauna) {
           if (!active) break;
           if (fa.phase === 'wander' && Math.hypot(fa.body.x - b.x, fa.body.z - b.z) > FAUNA_SIM_RADIUS) continue;
-          fauna.moving.set(fa.id, stepFauna(fa, vol, dt).moving);
+          const ev = stepFauna(fa, vol, dt, isFlyer(fa.kind) ? { night: flyNight, player: { x: b.x, y: b.y, z: b.z } } : undefined);
+          fauna.moving.set(fa.id, ev.moving);
+          if (ev.bite && takeHit(FLYER.morcego.damage, fa.body.x, fa.body.z)) notice('O morcego te mordeu.'); // o morcego ferido revida (ADR 0206)
         }
+        if (active && orvalis) tickAmbient(session.fauna, [{ x: b.x, y: b.y, z: b.z }], vol, flyNight, Math.random, ambient.counter, dt, ambient.state); // passarinhos e morcegos nascem perto do viajante (ADR 0206)
         if (active) { const born = tickBreeding(session.fauna, fauna.counter); if (born.length) { session.metaRev++; notice('Nasceu um filhote'); } }
       }
       const near = session.fauna.filter((fa) => Math.hypot(fa.body.x - b.x, fa.body.z - b.z) <= FAUNA_SHOW_RADIUS).sort((p, q) => Math.hypot(p.body.x - b.x, p.body.z - b.z) - Math.hypot(q.body.x - b.x, q.body.z - b.z)).slice(0, FAUNA_SHOW_MAX);
-      view.setFauna(near.map((fa) => ({ kind: fa.kind, x: fa.body.x, y: fa.body.y, z: fa.body.z, yaw: fa.yaw, scale: fa.baby ? BABY_SCALE : 1, pose: faunaPose(fa, moving.get(fa.id) ?? false) })));
+      view.setFauna(near.map((fa) => ({ kind: fa.kind, x: fa.body.x, y: fa.body.y + (fa.kind === 'morcego' && fa.phase === 'roost' ? FAUNA_KINDS.morcego.height : 0), z: fa.body.z, yaw: fa.yaw, scale: fa.baby ? BABY_SCALE : 1, pose: faunaPose(fa, moving.get(fa.id) ?? false) })));
       fauna.shown = near.length > 0;
     }
     if (!client && playing && session.furnaces.size && tickFurnaces(session, dt)) { onEdited(); if (bagOpen) refresh(); } // o braseiro corre com a tela aberta ou fechada (só não com o jogo parado)

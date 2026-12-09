@@ -42,7 +42,7 @@ export class FazendaView {
   private readonly flashMats = {} as Record<FaunaKind, THREE.MeshBasicMaterial>;
   private readonly geos: Record<string, THREE.BufferGeometry> = {};
   private readonly rests = {} as Record<FaunaKind, Map<string, [number, number, number]>>;
-  private readonly pool: Record<FaunaKind, Rig[]> = { porco: [], vaca: [], ovelha: [], galinha: [] };
+  private readonly pool: Record<FaunaKind, Rig[]> = { porco: [], vaca: [], ovelha: [], galinha: [], passaro: [], morcego: [] };
 
   constructor(private readonly scene: THREE.Scene, private readonly models: FazendaModels, images: Record<FaunaKind, HTMLImageElement>, patch: (m: THREE.MeshBasicMaterial) => void) {
     for (const kind of Object.keys(this.pool) as FaunaKind[]) {
@@ -76,13 +76,13 @@ export class FazendaView {
 
   /** Desenha a lista (pés, giro e pose de cada animal); o que sobra no pool some. */
   set(list: readonly FazendaItem[]): void {
-    const used: Record<FaunaKind, number> = { porco: 0, vaca: 0, ovelha: 0, galinha: 0 };
+    const used: Record<FaunaKind, number> = { porco: 0, vaca: 0, ovelha: 0, galinha: 0, passaro: 0, morcego: 0 };
     for (const it of list) {
       const pool = this.pool[it.kind], i = used[it.kind]++;
       const rig = pool[i] ?? (pool[i] = this.make(it.kind));
       rig.group.visible = true;
       rig.group.position.set(it.x, it.y + it.pose.bob, it.z);
-      rig.group.rotation.y = it.yaw;
+      rig.group.rotation.set(it.pose.hang ? Math.PI : 0, it.yaw, 0, 'YXZ'); // o morcego pendurado fica de cabeça para baixo, preso ao teto (ADR 0206)
       rig.group.scale.setScalar(it.scale ?? 1);
       this.pose(it.kind, rig, it.pose);
       const fl = (it.pose.flash ?? 0) > 0;
