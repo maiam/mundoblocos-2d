@@ -33,14 +33,14 @@ describe('bolsa dos NPCs (ADR 0160, Fase 2)', () => {
   it('o lido é validado: id desconhecido ignorado; item desconhecido, contagem fora do limite e lixo viram vazio', () => {
     const r = room(), n = r.world.npcs[0];
     npcBagsFromData(r.world.npcs, { 'npc:fantasma': { v: 3, slots: [[Item.TRIGO, 5]] }, 'npc:bento': { v: 3, slots: [[9999, 1], [Item.TRIGO, 0], [Item.TRIGO, 65], 'x', [Item.NOZ, 3]] } });
-    expect(n.bag.total(Item.TRIGO)).toBe(0); expect(n.bag.total(Item.NOZ)).toBe(3); expect(r.world.npcs.length).toBe(2);
+    expect(n.bag.total(Item.TRIGO)).toBe(0); expect(n.bag.total(Item.NOZ)).toBe(3); expect(r.world.npcs.length).toBe(4);
     const k = room(); const antes = k.world.npcs[0].bag.toData();
     for (const lixo of [null, undefined, 5, 'x', []]) { npcBagsFromData(k.world.npcs, lixo); expect(k.world.npcs[0].bag.toData()).toEqual(antes); }
   });
 
   it('a sala grava as bolsas no arquivo e as reabre; arquivo antigo (sem `npcBags`) devolve o kit', () => {
     const a = room(); a.world.npcs[0].bag.add(Item.BATATA, 3);
-    const snap = JSON.parse(JSON.stringify(a.snapshot())); expect(Object.keys(snap.npcBags)).toEqual(['npc:bento', 'npc:amelia']);
+    const snap = JSON.parse(JSON.stringify(a.snapshot())); expect(Object.keys(snap.npcBags)).toEqual(['npc:bento', 'npc:amelia', 'npc:tome', 'npc:gaspar']);
     const b = room(); expect(b.restore(snap)).toBe(true);
     expect(b.world.npcs[0].bag.toData()).toEqual(a.world.npcs[0].bag.toData()); expect(b.world.npcs[0].bag.total(Item.BATATA)).toBe(9);
     delete snap.npcBags; const c = room(); expect(c.restore(snap)).toBe(true);
