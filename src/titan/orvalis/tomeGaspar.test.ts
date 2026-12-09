@@ -68,13 +68,13 @@ describe('Tomé e Gaspar Barrodoce (ADR 0203)', () => {
   it('poses: o Tomé se abaixa e olha de lado a lado; o Gaspar olha em volta com a Espada de Pedra na mão', async () => {
     const s = await costa(), t = s.npcs.find((e) => e.def.id === 'tome')!, g = s.npcs.find((e) => e.def.id === 'gaspar')!;
     t.phase = 'work'; const pitch = [0.1, 0.8, 2, 3.8].map((x) => { t.t = x; return npcPose(t, false).headPitch; });
-    expect(Math.max(...pitch)).toBeGreaterThan(0.4); expect(pitch[3]).toBeLessThan(pitch[2]); expect(npcPose(t, false).held).toBeNull();
+    expect(Math.max(...pitch)).toBeGreaterThan(0.4); expect(pitch[3]).toBeLessThan(pitch[2]); expect(npcPose(t, false).held).toBe(Item.BALDE_MADEIRA);
     g.phase = 'work'; const yaws = [0, 1.5, 4.5].map((x) => { g.t = x; return npcPose(g, false).headYaw; });
     expect(new Set(yaws).size).toBeGreaterThan(1); expect(npcPose(g, false).held).toBe(Item.ESPADA_PEDRA);
     g.phase = 'sleep'; expect(npcPose(g, false).held).toBeNull();
   });
 
-  it('mira, falas da lista e modelos com as juntas da pose; só o Gaspar tem objeto de mão', async () => {
+  it('mira, falas da lista e modelos com as juntas da pose; o Gaspar leva a espada e o Tomé o balde', async () => {
     const s = await costa();
     for (const id of ['tome', 'gaspar']) {
       const n = s.npcs.find((e) => e.def.id === id)!, b = npcBox(n);
@@ -83,7 +83,7 @@ describe('Tomé e Gaspar Barrodoce (ADR 0203)', () => {
       const lines = new Set(Array.from({ length: 30 }, (_, i) => npcLine(n, s.seed, i))); expect(lines.size).toBeGreaterThan(2); for (const l of lines) expect(NPCS[id].lines).toContain(l);
       const M = (id === 'tome' ? tomeModelos : gasparModelos) as unknown as GrunhoModels, parts = M.mobs[id].parts, ids = new Set(parts.map((p) => p.id));
       expect(M.textureSize).toEqual([512, 512]); for (const j of ['corpo', 'cabeca', 'perna_e', 'perna_d', 'braco_e', 'braco_d']) expect(ids.has(j)).toBe(true);
-      expect(parts.filter((p) => p.sprite).map((p) => p.sprite!.item)).toEqual(id === 'gaspar' ? [Item.ESPADA_PEDRA] : []);
+      expect(parts.filter((p) => p.sprite).map((p) => p.sprite!.item)).toEqual(id === 'gaspar' ? [Item.ESPADA_PEDRA] : [Item.BALDE_MADEIRA, Item.BALDE_MADEIRA_CHEIO]);
       for (const p of parts) for (const v of p.uv) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(1); }
     }
   });

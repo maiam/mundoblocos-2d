@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.310.0 — O Tomé leva o Balde de Madeira (09/12/2026)
+- **ADR 0214.** Balde na bolsa e na mão do Tomé (atlas regenerado por `make-orvalis-tome-gaspar.py`) e fala ajustada. Encher na água fica para depois. Sem mudança de mapa ou protocolo.
+
 ## Orvalis v0.309.0 — Falas dos moradores (09/12/2026)
 - **ADR 0213.** Encontro do meio-dia de quatro (**Costa v112**), `chatter` do Tomé e do Gaspar, falas de ação (desfazer, fabricar, ronda da noite) e aviso firme a partir do 3º. Protocolo 17; servidor com pacote novo.
 

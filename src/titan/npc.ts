@@ -66,12 +66,12 @@ export const NPCS: Readonly<Record<string, NpcDef>> = {
     lines: [
       'Oi! Estou fazendo a ronda das colmeias. Não tenho nenhuma ainda, mas já cumprimento todas.',
       'Meu pai batiza abóboras, minha mãe alimenta galinhas e eu converso com abelhas. Somos uma família ocupada.',
-      'O balde é para o mel. Por enquanto só levo água, mas é treino.',
+      'O balde é para o mel. Por enquanto está vazio, mas é treino.',
       'Quando eu tiver uma colmeia, ela vai se chamar Dona Zunzum.',
       'Meu tio Gaspar diz que a ronda é coisa séria. Eu digo que as abelhas também.',
       'Sardas? Herdei da mamãe. O nariz é do papai e o topete é todo meu.',
     ],
-    chatter: ['Pai, a Dona Zunzum ainda não existe, mas já tem endereço: aquele canto ali.', 'Mãe, hoje conversei com sete abelhas. Seis não responderam.', 'Tio Gaspar, posso segurar a espada? Só um pouquinho. Pouquinho mesmo.'], kit: [[Item.PICARETA_MADEIRA, 1], [Item.MACHADO_MADEIRA, 1], [Item.PA_MADEIRA, 1], [Item.TABUA_CARVALHO, 8], [Item.HASTE, 8], [Item.STONE, 8]], // ADR 0210: as ferramentas para desfazer obra de jogador e o material para repor pelas receitas
+    chatter: ['Pai, a Dona Zunzum ainda não existe, mas já tem endereço: aquele canto ali.', 'Mãe, hoje conversei com sete abelhas. Seis não responderam.', 'Tio Gaspar, posso segurar a espada? Só um pouquinho. Pouquinho mesmo.'], kit: [[Item.PICARETA_MADEIRA, 1], [Item.MACHADO_MADEIRA, 1], [Item.PA_MADEIRA, 1], [Item.BALDE_MADEIRA, 1], [Item.TABUA_CARVALHO, 8], [Item.HASTE, 8], [Item.STONE, 8]], // ADR 0210: as ferramentas para desfazer obra de jogador e o material para repor pelas receitas
   },
   // ADR 0203: irmão do Bento, guardião da aldeia; 44 anos, atarracado (modelo de 1,66 m), Espada de Pedra na mão; só fala, não luta (invulnerável como os outros)
   gaspar: {
@@ -393,7 +393,7 @@ export const npcLine = (n: Npc, seed: number, count: number): string => n.def.li
 
 /** Pose (a mesma forma do Grunho, que o `GrunhoView` lê): andando, pernas e braços em contrafase (com a enxada ao ombro, no Bento); trabalhando, o braço da enxada sobe e desce olhando para o chão (`hoe`) ou o braço varre à frente jogando ração (`feed`). */
 export function npcPose(n: Npc, moving: boolean): GrunhoPose {
-  return { ...poseOf(n, moving), held: n.phase === 'sleep' ? null : n.held !== undefined ? n.held : n.def.work === 'hoe' ? Item.ENXADA_PEDRA : n.def.work === 'guard' ? Item.ESPADA_PEDRA : null };
+  return { ...poseOf(n, moving), held: n.phase === 'sleep' ? null : n.held !== undefined ? n.held : n.def.work === 'hoe' ? Item.ENXADA_PEDRA : n.def.work === 'guard' ? Item.ESPADA_PEDRA : n.def.work === 'inspect' ? Item.BALDE_MADEIRA : null };
 }
 function poseOf(n: Npc, moving: boolean): GrunhoPose {
   const c = n.clock, w = c * 6, s = Math.sin(w) * (moving ? 0.5 : 0);
