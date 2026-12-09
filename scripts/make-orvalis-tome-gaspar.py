@@ -4,7 +4,7 @@ Entradas : assets-src/orvalis-voxel/mobs/{tome,gaspar}/<Nome>_Voxel.glb (39 e 40
 Saídas   : src/assets/orvalis-{tome,gaspar}.webp (o atlas) e src/render/art/{tome,gaspar}-modelos.json (`orvalis-mesh-parts/1`, 1/16 de bloco)
 Escala   : a mesma do Bento, da Amélia e do Grunho: 1 unidade do modelo = 11,2 voxels (o Tomé, de 14 anos, sai com 1,49 m; o Gaspar, guardião, com 1,66 m). Gira 180° em Y (frente +Z → −Z do jogo); glTF tem a UV com origem no alto: v → 1 − v.
 Juntas (as que `npcPose` move; mesmos ids dos outros NPCs): `corpo` (raiz: tronco, quadril, pescoço, colete/casaco, cinto, bolsos, golas), `cabeca` (rosto, cabelo, barba, gorro, orelhas), `perna_e/d`, `braco_e/d` (manga, punho, mão, ombreira). Como na Amélia, o lado `_e` do jogo (−X) sai dos nós `.E` (x positivo no GLB antes do giro).
-Objeto na mão: o Gaspar leva a Espada de Pedra (item 175, ícone de 32 px do atlas de itens copiado na fileira de baixo do atlas dele), ligada por `pose.held`; o Tomé não tem objeto (o balde da ficha é item do Titã e não existe no Orvalis, ADR 0114).
+Objeto na mão: o Gaspar leva a Espada de Pedra (item 175, ícone de 32 px do atlas de itens copiado na fileira de baixo do atlas dele), ligada por `pose.held`; o Tomé leva o Balde de Madeira (item 190, vazio; o 191, cheio, já fica no atlas para quando ele o encher; ADR 0205 e 0214).
 Uso: python3 scripts/make-orvalis-tome-gaspar.py
 """
 import json
@@ -18,7 +18,7 @@ CFG = {
         'dir': 'assets-src/orvalis-voxel/mobs/tome/', 'glb': 'Tome_Voxel.glb', 'atlas': 'Tome_Atlas_UV.png',
         'head': ('Rosto', 'Nuca', 'Nariz', 'Gorro_', 'Topete_', 'Orelha'),
         'arm': ('Braco', 'Punho', 'Antebraco', 'Mao'), 'leg': ('Coxa', 'Canela', 'Cano_Bota', 'Pe', 'Sola'),
-        'neck': 'Rosto', 'items': [],
+        'neck': 'Rosto', 'items': [190, 191],
     },
     'gaspar': {
         'dir': 'assets-src/orvalis-voxel/mobs/gaspar/', 'glb': 'Gaspar_Voxel.glb', 'atlas': 'Gaspar_Atlas_UV.png',

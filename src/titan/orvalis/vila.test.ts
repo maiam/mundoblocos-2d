@@ -3,7 +3,7 @@ import { TITAN_PROTOCOL_VERSION, type TitanServerMessage } from '../../net/titan
 import { TitanRoom } from '../../net/titan/room';
 import { Inventory } from '../inventory';
 import { Item } from '../items';
-import { meetChatter, NPCS, newNpc } from '../npc';
+import { meetChatter, NPCS, newNpc, npcPose } from '../npc';
 import { bestToolSlot, craftToolFor, deedLine, inVillage, tableNear, VILLA, VillageWatch, warnLine } from '../villa';
 import { T } from '../voxel';
 import { CostaGenerator, orvalisGeneratorFor } from './generator';
@@ -41,6 +41,11 @@ describe('falas dos moradores (ADR 0213)', () => {
     expect(w.canWarn(1, 200)).toBe(true); expect(w.firm(1)).toBe(true); expect(w.firm(2)).toBe(false);
     for (const id of Object.keys(NPCS)) expect(warnLine(id, 1, true)).not.toBe(warnLine(id, 1, false));
     expect(deedLine('tome', 'undo', 1)).toBeTruthy(); expect(deedLine('gaspar', 'night', 2)).toBeTruthy(); expect(deedLine('bento', 'undo', 1)).toBeNull();
+  });
+  it('o Tomé leva o Balde de Madeira na bolsa e na mão (ADR 0214)', () => {
+    const tome = newNpc({ id: 'tome', def: 'tome', x: 0, y: 70, z: 0, route: [] }, 1);
+    expect([...Array(36).keys()].some((i) => tome.bag.get(i)?.item === Item.BALDE_MADEIRA)).toBe(true);
+    expect(npcPose(tome, false).held).toBe(Item.BALDE_MADEIRA);
   });
   it('no encontro de quatro, cada um fala na sua vez com a própria fala', () => {
     const list = Object.values(NPCS).map((d) => newNpc({ id: d.id, def: d.id, x: 0, y: 70, z: 0, route: [] }, 1));
