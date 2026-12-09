@@ -13,6 +13,8 @@ export const CLOUD_DRIFT = 1.6;
 /** Distância horizontal (m) em que começam a sumir e em que somem. */
 const FADE_NEAR = 170, FADE_FAR = 360;
 const SIZE = 900;
+/** Espessura (ADR 0221): 3 camadas de plano com 1,3 bloco de intervalo (a Wiki: 4 blocos), a de baixo mais escura (barriga cinza) e a de cima clara. */
+const LAYERS: ReadonlyArray<{ dy: number; tone: number }> = [{ dy: 0, tone: 0.78 }, { dy: 1.3, tone: 0.9 }, { dy: 2.6, tone: 1 }];
 
 const VERT = /* glsl */ `
 varying vec2 vXZ;
@@ -21,7 +23,7 @@ void main() { vec4 w = modelMatrix * vec4(position, 1.0); vXZ = w.xz; gl_Positio
 const FRAG = /* glsl */ `
 uniform sampler2D uMask;
 uniform vec3 uColor, uEye;
-uniform float uAlpha, uShift, uCell, uNear, uFar;
+uniform float uAlpha, uShift, uTone, uCell, uNear, uFar;
 varying vec2 vXZ;
 void main() {
   vec2 uv = vec2(vXZ.x + uShift, vXZ.y) / (uCell * 64.0);
@@ -29,13 +31,13 @@ void main() {
   float fade = 1.0 - smoothstep(uNear, uFar, distance(vXZ, uEye.xz));
   float a = t.a * uAlpha * fade;
   if (a < 0.01) discard;
-  gl_FragColor = vec4(uColor * t.r, a);
+  gl_FragColor = vec4(uColor * t.r * uTone, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 
 export class CloudLayer {
-  readonly mesh: THREE.Mesh;
+  readonly mesh: THREE.Group;
   private readonly u: Record<string, THREE.IUniform>;
   private readonly tmp = new THREE.Color();
 
@@ -47,8 +49,11 @@ export class CloudLayer {
       uAlpha: { value: 0.9 }, uShift: { value: 0 }, uCell: { value: CLOUD_CELL }, uNear: { value: FADE_NEAR }, uFar: { value: FADE_FAR },
     };
     const geo = new THREE.PlaneGeometry(SIZE, SIZE); geo.rotateX(-Math.PI / 2);
-    this.mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-    this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.renderOrder = -0.5;
+    this.mesh = new THREE.Group(); this.mesh.visible = false;
+    for (const L of LAYERS) {
+      const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { ...this.u, uTone: { value: L.tone } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+      m.position.y = L.dy; m.frustumCulled = false; m.renderOrder = -0.5; this.mesh.add(m);
+    }
   }
 
   /** Cor sRGB e opacidade da hora (de `skyAt(...).cloud`). */
