@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.304.0 — Grutas (09/12/2026, gerador solo v7 e Costa v110)
+- **ADR 0209.** Até 4 grutas por ilha (câmara oval + túnel de 3 × 3) na partida individual nova (v7) e uma gruta na montanha ao norte da Aldeia da Costa (v110, fora do muro); só ar escavado, escura (os morcegos se abrigam nela). Arquivos antigos da sala migram para a v110 mantendo as edições. Protocolo segue 16; servidor com pacote novo.
+
 ## Orvalis v0.303.0 — Leite da vaca (09/12/2026)
 - **ADR 0208.** Balde de Madeira vazio na vaca adulta → item 192 (Balde com Leite, 32 usos, ícone novo de 16 px, ordenha e beber com sons sintetizados); bezerro não dá leite; beber devolve o balde vazio. Protocolo segue 16; servidor com pacote novo.
 

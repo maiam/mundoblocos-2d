@@ -16,7 +16,7 @@ import { stepDrops } from '../../titan/drops';
 import { TitanGenerator } from '../../titan/generator';
 import { BOAT_MAX_SPEED, boatFits, boatSeat } from '../../titan/boat';
 import { stepFishing } from '../../titan/fishing';
-import { CostaGenerator, COSTA_GENERATOR_VERSION, OrvalisGenerator, orvalisGeneratorFor } from '../../titan/orvalis/generator';
+import { CostaGenerator, COSTA_GENERATOR_VERSION, isCostaVersion, OrvalisGenerator, orvalisGeneratorFor } from '../../titan/orvalis/generator';
 import { stepCoral } from '../../titan/coral';
 import type { VoxelWorld } from '../../titan/terrain';
 import { craft, CRAFT_MESSAGES, recipeById, type Station } from '../../titan/recipes';
@@ -522,7 +522,7 @@ export class TitanRoom {
   restore(snap: TitanRoomSnapshot): boolean {
     if (!snap || snap.v !== TITAN_SNAPSHOT_VERSION || !snap.header || snap.header.seed !== this.seed || this.players.size) return false;
     if ((snap.header.world ?? 'titan') !== this.kind) return false; // o arquivo da sala é de outro mundo
-    if (this.kind === 'orvalis' && (snap.header.generatorVersion === COSTA_GENERATOR_VERSION || snap.header.generatorVersion === 108 || snap.header.generatorVersion === 107 || snap.header.generatorVersion === 106 || snap.header.generatorVersion === 105 || snap.header.generatorVersion === 104 || snap.header.generatorVersion === 103 || snap.header.generatorVersion === 102) !== (this.terrain === 'costa')) return false; // arquivo de outro terreno (o da Aldeia da Costa só abre na sala dela, ADR 0142)
+    if (this.kind === 'orvalis' && ((snap.header.generatorVersion >= 102 && isCostaVersion(snap.header.generatorVersion)) !== (this.terrain === 'costa'))) return false; // arquivo de outro terreno (o da Aldeia da Costa só abre na sala dela, ADR 0142)
     const gen0 = this.kind === 'orvalis' ? orvalisGeneratorFor(snap.header.seed, snap.header.generatorVersion) : generatorFor(snap.header.seed, snap.header.generatorVersion);
     if (!gen0) return false;
     const migrate = this.kind === 'orvalis' && this.terrain === 'costa' && snap.header.generatorVersion < COSTA_GENERATOR_VERSION; // arquivo de Costa antigo sobe para a versão atual (ADR 0160): as edições ficam, os NPCs ganham o GOAP e a criação o mínimo de 2 por espécie
