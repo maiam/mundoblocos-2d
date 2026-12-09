@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""Ícones originais de 16 x 16 dos itens que ainda vinham em 32 px (ADR 0198): haste, argila, tijolo, plantas, botes,
+cercas, portões, portas, alçapões, fogueira, camas e baús. Mesma direção de arte de `make-orvalis-ferramentas16.py`
+(rampa de 4 tons por material, luz de cima à esquerda, contorno de 1 px, nada copiado de outro jogo); usa o `Canvas` dele.
+
+Uso: python3 scripts/make-orvalis-itens16.py [pasta-de-saida]   (padrão: assets-src/titan/arte16)
+     python3 scripts/make-orvalis-itens16.py --amostra pasta     (folha ampliada para conferir)
+Nunca edite os PNGs gerados à mão: mude este script e rode de novo.
+"""
+import importlib.util
+import math
+import os
+import sys
+
+from PIL import Image
+
+_spec = importlib.util.spec_from_file_location('ferr16', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'make-orvalis-ferramentas16.py'))
+F = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(F)
+N = F.N
+
+F.MAT.update({
+    'cere': [(150, 84, 84), (196, 118, 112), (224, 152, 144), (244, 190, 182)],
+    'cereE': [(100, 52, 56), (140, 76, 76), (172, 104, 100), (204, 140, 134)],
+    'betu': [(170, 160, 138), (214, 204, 178), (238, 230, 208), (252, 248, 236)],
+    'betuE': [(120, 108, 88), (158, 146, 122), (190, 178, 152), (220, 210, 186)],
+    'argila': [(62, 72, 92), (92, 106, 128), (124, 140, 162), (160, 176, 196)],
+    'tijolo': [(110, 48, 40), (160, 74, 58), (196, 104, 84), (226, 140, 116)],
+    'massa': [(120, 116, 110), (164, 160, 152), (196, 192, 184), (224, 220, 212)],
+    'trigo': [(150, 110, 40), (206, 160, 60), (240, 204, 96), (255, 232, 150)],
+    'folha': [(46, 90, 40), (72, 138, 56), (110, 176, 80), (160, 210, 120)],
+    'cenoura': [(170, 70, 24), (224, 112, 40), (250, 150, 64), (255, 190, 110)],
+    'batata': [(120, 84, 48), (170, 126, 76), (204, 160, 104), (228, 194, 140)],
+    'tomate': [(140, 30, 30), (204, 52, 44), (232, 90, 76), (250, 140, 126)],
+    'la': [(170, 176, 190), (214, 220, 232), (240, 244, 250), (255, 255, 255)],
+    'fogo': [(180, 50, 20), (236, 110, 30), (255, 170, 50), (255, 235, 130)],
+})
+
+# madeira (claro, escuro) de cada espécie: o carvalho usa a tábua e a madeira do cabo das ferramentas
+WOODS = {'carvalho': ('tabua', 'madeira'), 'cerejeira': ('cere', 'cereE'), 'betula': ('betu', 'betuE')}
+
+
+class C(F.Canvas):
+    def rect(self, x0, y0, x1, y1, mat, tone=None):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                self.put(x, y, mat, tone)
+
+    def ellipse(self, cx, cy, rx, ry, mat, tone=None):
+        for y in range(N):
+            for x in range(N):
+                if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1.0:
+                    self.put(x, y, mat, tone)
+
+    def rows(self, table, mat, tone=None):
+        """Linhas {y: (x0, x1)}."""
+        for y, (x0, x1) in table.items():
+            self.rect(x0, y, x1, y, mat, tone)
+
+    def taper(self, x0, y0, x1, y1, r0, r1, mat, tone=None):
+        """Linha grossa que muda de raio (r0 em (x0, y0), r1 em (x1, y1))."""
+        steps = int(max(abs(x1 - x0), abs(y1 - y0)) * 2)
+        for i in range(steps + 1):
+            t = i / steps
+            x, y, r = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, r0 + (r1 - r0) * t
+            for yy in range(N):
+                for xx in range(N):
+                    if math.hypot(xx - x, yy - y) <= r:
+                        self.put(xx, yy, mat, tone)
+
+
+def haste():
+    c = C()
+    c.line(2, 14, 13, 3, 'madeira', thick=2)
+    c.put(7, 9, 'madeira', 0)
+    c.put(10, 6, 'madeira', 3)
+    return c.render()
+
+
+def bola_argila():
+    c = C()
+    c.ellipse(8, 8.5, 5.5, 4.6, 'argila')
+    for p in ((5, 6), (6, 6), (5, 7), (6, 5)):
+        c.put(p[0], p[1], 'argila', 3)
+    return c.render()
+
+
+def tijolo():
+    c = C()
+    c.rows({4: (5, 14), 5: (4, 13)}, 'tijolo', 3)  # topo
+    c.rect(2, 6, 12, 11, 'tijolo')  # frente
+    c.rect(13, 5, 14, 10, 'tijolo', 0)  # lateral
+    c.put(14, 4, 'tijolo', 2)
+    c.rect(3, 8, 11, 8, 'massa', 1)  # junta
+    return c.render()
+
+
+def trigo():
+    c = C()
+    for x0, x1, top in ((4, 5, 5), (8, 8, 3), (12, 10, 5)):
+        c.line(x0, 14, x1, top + 3, 'folha', tone=1)
+        c.rect(x1 - 1, top - 1, x1, top + 3, 'trigo')  # espiga
+        c.put(x1 - 1, top - 2, 'trigo', 3); c.put(x1, top - 2, 'trigo', 2)
+    c.line(3, 12, 13, 12, 'madeira', tone=1)  # amarrilho
+    return c.render()
+
+
+def cenoura():
+    c = C()
+    c.taper(2.5, 13.5, 10, 6.5, 0.4, 2.6, 'cenoura')
+    c.taper(11, 5, 14, 1.5, 0.5, 0.6, 'folha', 1)
+    c.taper(11, 5, 12, 1, 0.5, 0.6, 'folha', 2)
+    c.taper(11, 5, 15, 3, 0.5, 0.6, 'folha', 1)
+    for p in ((6, 10), (8, 9)):
+        c.put(p[0], p[1], 'cenoura', 0)
+    return c.render()
+
+
+def batata():
+    c = C()
+    c.ellipse(8, 9, 5.8, 4.2, 'batata')
+    for p in ((6, 8), (10, 10), (8, 11)):
+        c.put(p[0], p[1], 'batata', 0)
+    for p in ((5, 7), (6, 7)):
+        c.put(p[0], p[1], 'batata', 3)
+    return c.render()
+
+
+def tomate():
+    c = C()
+    c.ellipse(8, 9.2, 5.4, 4.7, 'tomate')
+    for p in ((7, 4), (8, 4), (9, 4), (8, 3), (6, 5), (10, 5), (8, 5)):
+        c.put(p[0], p[1], 'folha')
+    for p in ((5, 8), (5, 9), (6, 8)):
+        c.put(p[0], p[1], 'tomate', 3)
+    return c.render()
+
+
+def bote(w):
+    lo, esc = WOODS[w]
+    c = C()
+    c.rows({8: (1, 14), 9: (2, 13), 10: (3, 12), 11: (5, 10)}, lo)
+    c.rect(1, 7, 14, 7, esc, 1)  # borda
+    c.rect(1, 5, 2, 6, esc, 1); c.rect(13, 5, 14, 6, esc, 1)  # proa e popa levantadas
+    c.rect(6, 5, 9, 6, esc, 1)  # banco
+    c.line(13, 3, 9, 8, 'madeira', tone=0)  # remo
+    return c.render()
+
+
+def cerca(w):
+    lo, esc = WOODS[w]
+    c = C()
+    c.rect(2, 2, 3, 13, esc); c.rect(12, 2, 13, 13, esc)
+    c.rect(2, 1, 3, 1, lo, 3); c.rect(12, 1, 13, 1, lo, 3)
+    c.rect(4, 4, 11, 5, lo); c.rect(4, 9, 11, 10, lo)
+    return c.render()
+
+
+def portao(w):
+    lo, esc = WOODS[w]
+    c = C()
+    c.rect(1, 2, 2, 13, esc); c.rect(13, 2, 14, 13, esc)
+    c.rect(1, 1, 2, 1, lo, 3); c.rect(13, 1, 14, 1, lo, 3)
+    c.rect(3, 4, 12, 5, lo); c.rect(3, 10, 12, 11, lo)
+    c.rect(3, 6, 4, 9, lo); c.rect(11, 6, 12, 9, lo)
+    c.line(5, 9, 10, 6, esc, tone=1)
+    return c.render()
+
+
+def porta(w):
+    lo, esc = WOODS[w]
+    c = C()
+    c.rect(3, 1, 12, 14, esc)
+    c.rect(4, 2, 11, 13, lo)
+    c.rect(5, 3, 10, 6, esc, 1); c.rect(5, 8, 10, 12, esc, 1)
+    c.rect(5, 3, 10, 3, esc, 0); c.rect(5, 8, 10, 8, esc, 0)
+    c.put(10, 7, 'cobre', 2)
+    return c.render()
+
+
+def alcapao(w):
+    lo, esc = WOODS[w]
+    c = C()
+    c.rect(2, 2, 13, 13, esc)
+    for i, x in enumerate((4, 6, 8, 10)):
+        c.rect(x, 4, x + 1, 11, lo, 2 if i % 2 == 0 else 1)
+    c.put(3, 4, 'cobre', 2); c.put(3, 11, 'cobre', 2)
+    c.put(12, 7, 'cobre', 2); c.put(12, 8, 'cobre', 2)
+    return c.render()
+
+
+def fogueira():
+    c = C()
+    c.line(1, 13, 14, 10, 'madeira', thick=2); c.line(1, 10, 14, 14, 'madeira', thick=2)
+    c.rows({1: (9, 9), 2: (8, 9), 3: (8, 10), 4: (7, 10), 5: (6, 10), 6: (6, 11), 7: (5, 11), 8: (5, 11), 9: (5, 10), 10: (6, 9)}, 'fogo', 1)
+    c.rows({5: (8, 9), 6: (7, 10), 7: (7, 10), 8: (7, 9), 9: (7, 9)}, 'fogo', 2)
+    c.rows({7: (8, 9), 8: (8, 8), 9: (8, 8)}, 'fogo', 3)
+    return c.render()
+
+
+def cama(w, cor):
+    lo, esc = WOODS[w]
+    c = C()
+    c.rect(1, 9, 14, 12, lo)  # base
+    c.rect(1, 4, 3, 12, esc)  # cabeceira
+    c.rect(4, 6, 14, 9, cor)  # colchão
+    c.rect(4, 5, 7, 7, 'la', 3)  # travesseiro
+    c.rect(14, 8, 14, 12, esc)  # peseira
+    return c.render()
+
+
+def bau(w):
+    lo, esc = WOODS[w]
+    c = C()
+    c.rect(2, 7, 13, 13, lo)  # corpo
+    c.rect(2, 3, 13, 7, esc if w == 'carvalho' else lo, 2 if w != 'carvalho' else None)  # tampa
+    c.rect(2, 7, 13, 7, esc, 0)
+    c.rect(3, 3, 3, 13, esc, 0); c.rect(12, 3, 12, 13, esc, 0)  # cintas
+    c.rect(7, 6, 8, 9, 'cobre')  # fecho
+    return c.render()
+
+
+def todos():
+    d = {'haste_madeira': haste(), 'bola_argila': bola_argila(), 'tijolo': tijolo(), 'trigo': trigo(), 'cenoura': cenoura(), 'batata': batata(), 'tomate': tomate(), 'fogueira': fogueira()}
+    for w in WOODS:
+        d[f'bote_{w}'] = bote(w); d[f'cerca_{w}'] = cerca(w); d[f'portao_{w}'] = portao(w); d[f'porta_{w}'] = porta(w); d[f'alcapao_{w}'] = alcapao(w)
+        d[f'cama_palha_{w}'] = cama(w, 'trigo'); d[f'cama_branca_{w}'] = cama(w, 'la'); d[f'bau_{w}'] = bau(w)
+    return d
+
+
+def main():
+    args = sys.argv[1:]
+    icons = todos()
+    if args and args[0] == '--amostra':
+        out = args[1]
+        os.makedirs(out, exist_ok=True)
+        z, cols = 8, 8
+        rows = (len(icons) + cols - 1) // cols
+        sheet = Image.new('RGBA', (cols * (N * z + 12), rows * (N * z + 12)), (80, 105, 80, 255))
+        for i, im in enumerate(icons.values()):
+            sheet.alpha_composite(im.resize((N * z, N * z), Image.NEAREST), ((i % cols) * (N * z + 12) + 6, (i // cols) * (N * z + 12) + 6))
+        sheet.save(os.path.join(out, 'amostra-itens.png'))
+        return
+    out = args[0] if args else 'assets-src/titan/arte16'
+    for name, im in icons.items():
+        im.save(os.path.join(out, f'orvalis_{name}_v2_16x16.png'))
+
+
+if __name__ == '__main__':
+    main()
