@@ -5,7 +5,8 @@ Tudo procedural e repetível (sementes fixas), sem copiar de outro jogo; as face
 artes de 16 px do projeto: rampa de tons por material, luz de cima à esquerda, sem contorno (contorno é de item, não de bloco). Não refaz a Pedra bruta v2 (arte do dono) nem a madeira,
 as folhas e o vidro (já originais: make-orvalis-toras/tabuas/folhas/mesa/vidro.py); a minério de carvão usa a pedra bruta do dono como fundo.
 
-Saídas: assets-src/orvalis-voxel/krita-pixelart-16px/orvalis_<tile>_v2_16x16.png (a laje de pedra, de lado: _16x8) e as entradas novas em krita-pixelart-16px/tiles.json
+Saídas: texturas32/degrau-pedra/{topo,frente,perfil}_v2.png e texturas32/mureta-pedra/{topo,face}_v2.png (fontes de 16 px lidas por make-orvalis-degrau.py/-mureta.py e pelos ícones);
+        assets-src/orvalis-voxel/krita-pixelart-16px/orvalis_<tile>_v2_16x16.png (a laje de pedra, de lado: _16x8) e as entradas novas em krita-pixelart-16px/tiles.json
 (o manifesto Krita tem precedência no atlas e nos ícones; os PNGs antigos ficam no disco, sem uso). Nunca edite os PNGs à mão: mude este script e rode de novo.
 Uso: python3 scripts/make-orvalis-blocos16.py [--amostra pasta]   Depois: make-orvalis-voxel-arte.py, make-titan-atlas32.py, make-titan-arte32.py, make-titan-item-masks.py, optimize-assets.py.
 """
@@ -489,6 +490,41 @@ def todos():
     return d
 
 
+DEGRAU = 'assets-src/orvalis-voxel/texturas32/degrau-pedra/'
+MURETA = 'assets-src/orvalis-voxel/texturas32/mureta-pedra/'
+
+
+def sobre(base, caixa, borda_cima=True):
+    """Uma imagem 16 × 16 transparente com a pedra de `base` só dentro de `caixa` (x0, y0, x1, y1 inclusivos): aresta de cima clara e a de baixo escura."""
+    im = Image.new('RGBA', (W, W), (0, 0, 0, 0))
+    x0, y0, x1, y1 = caixa
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            c = base.getpixel((x, y))
+            if borda_cima and y == y0:
+                c = PEDRA[4] + (255,)
+            elif y == y1:
+                c = PEDRA[0] + (255,)
+            im.putpixel((x, y), c)
+    return im
+
+
+def pedra_obra():
+    """Fontes de 16 px do Degrau e da Mureta de Pedra (ADR 0200): o degrau lê topo | frente (metade de baixo) | perfil em L; a mureta lê topo (linhas 4–11) e face (linhas 4–15)."""
+    lisa = pedra_lisa()
+    pedras = cobble(301, [PEDRA[1], PEDRA[2], PEDRA[3], PEDRA[3]], scale(PEDRA[0], 0.8))
+    degrau = {'topo': lisa, 'frente': sobre(lisa, (0, 8, 15, 15)), 'perfil': Image.new('RGBA', (W, W), (0, 0, 0, 0))}
+    perfil = degrau['perfil']
+    perfil.alpha_composite(sobre(lisa, (0, 8, 15, 15), False)); perfil.alpha_composite(sobre(lisa, (8, 0, 15, 7)))
+    mureta = {'topo': sobre(pedras, (0, 4, 15, 11)), 'face': sobre(pedras, (0, 4, 15, 15))}
+    out = {}
+    for n, im in degrau.items():
+        out[DEGRAU + n + '_v2.png'] = im
+    for n, im in mureta.items():
+        out[MURETA + n + '_v2.png'] = im
+    return out
+
+
 def filename(tile, im):
     return f"orvalis_{tile.replace('-', '_')}_v2_{im.width}x{im.height}.png"
 
@@ -503,8 +539,15 @@ def main():
         sheet = Image.new('RGBA', (cols * (W * z + 8) + 8, rows * (W * z + 8) + 8), (34, 34, 38, 255))
         for i, im in enumerate(tiles.values()):
             sheet.alpha_composite(im.resize((im.width * z, im.height * z), Image.NEAREST), (8 + (i % cols) * (W * z + 8), 8 + (i // cols) * (W * z + 8)))
+        po = pedra_obra()
+        sh2 = Image.new('RGBA', (len(po) * (W * z + 8) + 8, W * z + 16), (34, 34, 38, 255))
+        for i, im in enumerate(po.values()):
+            sh2.alpha_composite(im.resize((W * z, W * z), Image.NEAREST), (8 + i * (W * z + 8), 8))
+        sh2.save(os.path.join(args[1], 'pedra-obra-amostra.png'))
         sheet.save(os.path.join(args[1], 'blocos16-amostra.png'))
         return
+    for caminho, im in pedra_obra().items():
+        im.save(caminho)
     manifest = json.load(open(DEST + 'tiles.json'))
     for tile, im in tiles.items():
         name = filename(tile, im)

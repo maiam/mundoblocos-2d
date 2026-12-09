@@ -61,7 +61,7 @@ Os 94 PNGs estão em `assets-src/orvalis-voxel/catalogo/` (mapa em `catalogo/LEI
 
 **Seis personagens e tela Personagem na landing (ADR 0183, v0.278.0):** feito personagens e tela de escolha. **Pendências:** usar a skin escolhida no avatar da isométrica (hoje um boneco de caixas provisório) e nos jogadores da sala (campo novo na rede, `TITAN_PROTOCOL_VERSION`, jogo e servidor juntos); aceite no aparelho (toque, paisagem de ~360 px); decidir se há mais de 6 personagens, cores e animação de andar.
 
-**Texturas de bloco em 16 px (ADR 0200, v0.295.0):** feito para o Orvalis. **Decisões pendentes do dono:** refazer no mesmo estilo o degrau e a mureta de pedra (hoje destoam da pedra lisa), as texturas do Titã (49 tiles de 32 px), os modelos 3D de cama/baú/cerca/porta e as criaturas/NPCs; conferir no aparelho a leitura dos tiles novos (tom da grama, solo arado, corais).
+**Texturas de bloco em 16 px (ADR 0200, v0.295.0):** feito para o Orvalis. **Degrau e mureta de pedra:** feitos (ADR 0201, v0.296.0). **Decisões pendentes do dono:** refazer no mesmo estilo as texturas do Titã (49 tiles de 32 px), os modelos 3D de cama/baú/cerca/porta e as criaturas/NPCs; conferir no aparelho a leitura dos tiles novos (tom da grama, solo arado, corais).
 
 **Fogo em 3D (ADR 0199, v0.294.0):** feito (modelo, chama animada, fagulhas, fumaça, crepitar). **Para o dono testar no aparelho:** leitura da chama de dia/noite, quantidade de fumaça e volume do crepitar (números em `FIRE_FX`/`crackleGain`). **Pendências:** tremular da luz do entorno (exige luz de bloco fora dos vértices), fumaça da tocha de parede saindo da parede, cozinhar na fogueira (ADR 0146), fogueira das almas (arte de estoque).
 
