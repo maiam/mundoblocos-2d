@@ -61,6 +61,8 @@ Os 94 PNGs estão em `assets-src/orvalis-voxel/catalogo/` (mapa em `catalogo/LEI
 
 **Seis personagens e tela Personagem na landing (ADR 0183, v0.278.0):** feito personagens e tela de escolha. **Pendências:** usar a skin escolhida no avatar da isométrica (hoje um boneco de caixas provisório) e nos jogadores da sala (campo novo na rede, `TITAN_PROTOCOL_VERSION`, jogo e servidor juntos); aceite no aparelho (toque, paisagem de ~360 px); decidir se há mais de 6 personagens, cores e animação de andar.
 
+**Assinatura das ferramentas (ADR 0196, v0.291.0):** feito. **Pendências:** conferir no aparelho o rastro, as faíscas e o som de cada ferramenta (números adaptados); outros jogadores da sala verem/ouvirem o golpe (campo na rede + protocolo); ranger da corda do arco ao esticar.
+
 **Ícones de 16 px (ADR 0195, v0.290.0):** feito. **Próximo:** conferir no aparelho a leitura na hotbar e na mão; ferramentas de cobre e adaga do Orvalis só quando houver item (usar o mesmo script).
 
 **Recuo da investida (ADR 0194, v0.289.0):** feito. **Dependência:** `build:net` + `sync-net` no servidor. **Fora:** clarão no Farejador e dourado no crítico (baixo valor, só se o dono pedir).

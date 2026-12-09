@@ -1,4 +1,5 @@
 import type { SurfaceMaterial } from './sounds';
+import { TOOL_SOUND, type FxKind, type SoundLayer } from './toolFx';
 
 /**
  * Som do Titã (ADR 0054), **sintetizado na hora** com a Web Audio API: nenhum arquivo de áudio, latência zero e variação aleatória a cada evento.
@@ -270,11 +271,34 @@ export class GameSoundSynthesizer {
   }
 
   /** Golpe no animal (ADR 0069): pancada seca e grave com um estalo curto. */
-  playStrike(): void {
+  playStrike(fx?: FxKind | null): void {
+    const layers = fx ? TOOL_SOUND[fx].strike : [];
+    if (layers.length) { this.playLayers(layers); return; } // espada, adaga e clava têm o impacto próprio (ADR 0196)
     this.safe((now) => {
       const j = 0.92 + Math.random() * 0.16;
       this.tone(now, 180 * j, 70 * j, 0.1, 'triangle', 0.3);
       this.burst(now, 0.07, 1300 * j, 0.8, 0.22, 'bandpass', 0.003);
+    });
+  }
+
+  /** Sopro do ar no começo de cada golpe da ferramenta `fx` (ADR 0196); sem receita = silêncio. */
+  playSwish(fx: FxKind | null | undefined): void { if (fx) this.playLayers(TOOL_SOUND[fx].swish); }
+  /** Camada da ferramenta sobre o golpe seco do bloco (ADR 0196): "tink" da picareta na rocha, "thunk" do machado, raspão da pá… */
+  playToolHit(fx: FxKind | null | undefined, material: SurfaceMaterial): void {
+    if (!fx) return;
+    const h = TOOL_SOUND[fx].hit;
+    this.playLayers(h[material] ?? h.any ?? []);
+  }
+  /** Toca as camadas de uma receita, com a mesma variação aleatória de tom dos outros sons. */
+  private playLayers(layers: readonly SoundLayer[]): void {
+    if (!layers.length) return;
+    this.safe((now) => {
+      const j = 0.92 + Math.random() * 0.16;
+      for (const l of layers) {
+        const t = now + (l.at ?? 0);
+        if (l.k === 'tone') this.tone(t, l.f0 * j, l.f1 * j, l.dur, l.type, l.vol, l.lp);
+        else this.burst(t, l.dur, l.f * j, l.q, l.vol, l.type ?? 'bandpass', l.att ?? 0.003, l.to === undefined ? undefined : l.to * j);
+      }
     });
   }
 
@@ -347,12 +371,13 @@ export class GameSoundSynthesizer {
   }
 
   /** Rajada de ruído filtrado: sobe em `attack` s e decai exponencialmente, a partir de um ponto aleatório do ruído (nunca soa igual). */
-  private burst(start: number, duration: number, freq: number, q: number, volume: number, type: BiquadFilterType = 'bandpass', attack = 0.003): void {
+  private burst(start: number, duration: number, freq: number, q: number, volume: number, type: BiquadFilterType = 'bandpass', attack = 0.003, freqTo?: number): void {
     if (!this.ctx || !this.master || !this.noise) return;
     const src = this.ctx.createBufferSource(), filter = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
     src.buffer = this.noise;
     filter.type = type;
     filter.frequency.setValueAtTime(freq, start);
+    if (freqTo) filter.frequency.exponentialRampToValueAtTime(Math.max(40, freqTo), start + duration);
     filter.Q.setValueAtTime(q, start);
     g.gain.setValueAtTime(0.001, start);
     g.gain.linearRampToValueAtTime(volume, start + attack);

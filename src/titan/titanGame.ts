@@ -28,6 +28,7 @@ import { type GestureTarget, InteractionGesture } from './gesture';
 import { loadPersonagem } from '../landing/personagens';
 import { BENCH_OUT, BENCH_SLOTS, BENCH_START, HOTBAR, SLOTS } from './inventory';
 import { CHEST_SLOTS, ORVALIS_CHEST_SLOTS } from './chest';
+import { burstFxOf, fxOf, type FxKind } from './toolFx';
 import { aimsLiquid, isBoatItem, isBow, blockOfItem, foodOf, isBucket, Item, ITEM_NAMES } from './items';
 import { stepFishing } from './fishing';
 import { dismountBoat, mountBoat, shootBow } from './actions';
@@ -1057,6 +1058,8 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     const id = vol.get(h.x, h.y, h.z);
     return { x: h.x, y: h.y, z: h.z, nx: h.nx, ny: h.ny, nz: h.nz, hy: h.hy, kind: isCollectBlock(id) ? 'lantern' : 'block', block: id }; // lanterna, Marco e Painel: recolhimento curto, sem rachaduras
   };
+  /** Assinatura da ferramenta na mão (ADR 0196): gesto, rastro, som e partículas leem a tabela `TOOL_FX`/`TOOL_SOUND`. */
+  const heldFx = (): FxKind | null => fxOf(session.inventory.get(session.selected)?.item);
   /** Golpe no animal (toque curto): pausa de 0,6 s entre golpes; desgasta a arma; abatido solta carne e placa. */
   function strike(index: number): boolean {
     const so = strikeOpts();
@@ -1065,15 +1068,15 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     if (client) { // na sala o golpe vai ao servidor, que confere alcance, pausa e espólio (ADR 0104)
       const id = session.creatures[index]?.id;
       if (!id) return false;
-      gameAudio.playStrike(); view.swingHand();
+      gameAudio.playStrike(heldFx()); view.swingHand(so.crit);
       void client.strike(id, so.crit).then((r) => { if (r.hit) showHit(r.hit); if (r.msg) notice(r.msg); refresh(); });
       return true;
     }
     const r = attackCreature(session, index, so);
     if (!r.ok) return false;
     showHit({ damage: r.damage, crit: !!r.crit, dead: r.dead });
-    gameAudio.playStrike();
-    view.swingHand();
+    gameAudio.playStrike(heldFx());
+    view.swingHand(so.crit);
     if (r.broken) gameAudio.playToolBreak();
     if (r.msg) notice(r.msg);
     if (r.dead) { view.setItems(visibleItems(session)); }
@@ -1088,15 +1091,15 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     if (client) { // na sala o golpe vai ao servidor, que confere alcance, pausa e espólio (ADR 0138)
       const id = session.fauna[index]?.id;
       if (!id) return false;
-      gameAudio.playStrike(); view.swingHand();
+      gameAudio.playStrike(heldFx()); view.swingHand(so.crit);
       void client.strikeFauna(id, so.crit).then((r) => { if (r.hit) showHit(r.hit); if (r.msg) notice(r.msg); refresh(); });
       return true;
     }
     const r = attackFauna(session, index, so);
     if (!r.ok) return false;
     showHit({ damage: r.damage, crit: !!r.crit, dead: r.dead });
-    gameAudio.playStrike();
-    view.swingHand();
+    gameAudio.playStrike(heldFx());
+    view.swingHand(so.crit);
     if (r.broken) gameAudio.playToolBreak();
     if (r.msg) notice(r.msg);
     if (r.dead) view.setItems(visibleItems(session));
@@ -1111,14 +1114,14 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     if (client) {
       const id = session.grunhos[index]?.id;
       if (!id) return false;
-      gameAudio.playStrike(); view.swingHand();
+      gameAudio.playStrike(heldFx()); view.swingHand(so.crit);
       void client.strikeGrunho(id, so.crit).then((r) => { if (r.hit) showHit(r.hit); if (r.msg) notice(r.msg); refresh(); });
       return true;
     }
     const r = attackGrunho(session, index, 'eu', so);
     if (!r.ok) return false;
     showHit({ damage: r.damage, crit: !!r.crit, dead: r.dead });
-    gameAudio.playStrike(); view.swingHand();
+    gameAudio.playStrike(heldFx()); view.swingHand(so.crit);
     if (r.broken) gameAudio.playToolBreak();
     if (r.msg) notice(r.msg);
     if (r.dead) view.setItems(visibleItems(session));
@@ -1177,13 +1180,13 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     },
     complete: (t) => {
       if (client) { // quebrar na sala: o servidor confere alcance e regras; o item solto chega por `drops`
-        void client.breakAt(wireHit(t)).then((r) => { if (r.msg) notice(r.msg); if (r.ok && t.kind === 'block') { view.emitBreak(t, t.block ?? 0); const m = surfaceOf(t.block); if (m) gameAudio.playBreak(m); } });
+        void client.breakAt(wireHit(t)).then((r) => { if (r.msg) notice(r.msg); if (r.ok && t.kind === 'block') { const m = surfaceOf(t.block); view.emitBreak(t, t.block ?? 0, burstFxOf(heldFx(), m)); if (m) gameAudio.playBreak(m); } });
         return { ok: true };
       }
       const r = breakOrCollect(session, t);
       if (r.msg) notice(r.msg);
       if (r.broken) gameAudio.playToolBreak(); // a ferramenta quebrou (ADR 0067)
-      if (r.ok) { if (t.kind === 'block') { view.emitBreak(t, t.block ?? 0); addExhaustion(vitals, EXHAUSTION.breakBlock); const m = surfaceOf(t.block); if (m) gameAudio.playBreak(m); } else if (t.kind === 'lantern' && t.block === T.LANTERN) gameAudio.playLanternPickup(); else gameAudio.playItemPickup(); view.setItems(visibleItems(session)); onEdited(); refresh(); } // a lasca de um veio aparece no mesmo quadro
+      if (r.ok) { if (t.kind === 'block') { const m = surfaceOf(t.block); view.emitBreak(t, t.block ?? 0, burstFxOf(heldFx(), m)); addExhaustion(vitals, EXHAUSTION.breakBlock); if (m) gameAudio.playBreak(m); } else if (t.kind === 'lantern' && t.block === T.LANTERN) gameAudio.playLanternPickup(); else gameAudio.playItemPickup(); view.setItems(visibleItems(session)); onEdited(); refresh(); } // a lasca de um veio aparece no mesmo quadro
       return { ok: r.ok };
     },
     effect: (t, p, stage) => {
@@ -1192,7 +1195,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
         view.setCrack(t, stage); ring.hidden = true;
         const now = performance.now(); // golpe seco a cada 250 ms enquanto a rocha racha; o primeiro vem junto do primeiro estágio
         const m = surfaceOf(t.block);
-        if (m && now - hitAt >= HIT_INTERVAL_MS) { hitAt = now; gameAudio.playHit(m, p); view.emitMine(t, [t.nx, t.ny, t.nz], t.block ?? 0); }
+        if (m && now - hitAt >= HIT_INTERVAL_MS) { hitAt = now; gameAudio.playHit(m, p); gameAudio.playToolHit(heldFx(), m); view.emitMine(t, [t.nx, t.ny, t.nz], t.block ?? 0, burstFxOf(heldFx(), m)); }
       } // rachaduras progressivas só em blocos; sem refazer malha
       else { view.setCrack(null); ring.hidden = false; ring.style.setProperty('--p', String(p)); }
     },
@@ -1433,6 +1436,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     view.setHandMotion(Math.hypot(b.vx, b.vz), b.onGround, active && gesture.state === 'BREAKING'); // golpe no animal: cada golpe (`strike`) dispara o seu balanço, no ritmo da pausa entre golpes
     if (iso) view.setAvatar(b.x, b.y, b.z, facing);
     view.render(eye, session.yaw, session.pitch, aimCreature ? null : target, now / 1000);
+    if (view.takeSwing()) gameAudio.playSwish(view.handFx()); // sopro do golpe da ferramenta (ADR 0196)
     veil.style.opacity = String(view.submersion); // 0 fora d'água; entra e sai em ~150 ms
     cross.hidden = !active;
     posLine.textContent = `x ${b.x.toFixed(1)} · y ${b.y.toFixed(1)} · z ${b.z.toFixed(1)}`;
