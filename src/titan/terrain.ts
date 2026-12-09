@@ -34,6 +34,8 @@ export interface TerrainGen {
   readonly lights?: ReadonlyArray<{ x: number; y: number; z: number; id: number }>;
   /** NPCs da aldeia (ADR 0152): quem mora no mapa e a rota de trabalho; ausente = nenhum. Só a Aldeia da Costa tem (o Bento). */
   readonly npcs?: ReadonlyArray<NpcSpec>;
+  /** A vila (ADR 0210): a caixa do muro `{ x0, z0, x1, z1 }` (células do muro nas bordas); ausente = sem vila. Só a Aldeia da Costa tem. */
+  readonly village?: { x0: number; z0: number; x1: number; z1: number };
   reedsFor(ex: number, ez: number): Array<{ x: number; y: number; z: number }>;
   planEmber(strict?: boolean): Array<{ x: number; z: number }>;
 }

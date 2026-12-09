@@ -6,6 +6,7 @@ import type { TitanVolume } from './volume';
 import type { Mind } from './goap';
 import { Inventory, type InventoryData } from './inventory';
 import { Item } from './items';
+import { clampToVillage, inVillage, VILLA, type Village } from './villa';
 
 /**
  * NPCs do Orvalis (ADR 0152): gente da aldeia que **não luta nem sofre dano** e fala quando se toca nela. O primeiro é o **Bento Barrodoce**, anão fazendeiro da Aldeia da Costa (sala 102).
@@ -70,7 +71,7 @@ export const NPCS: Readonly<Record<string, NpcDef>> = {
       'Meu tio Gaspar diz que a ronda é coisa séria. Eu digo que as abelhas também.',
       'Sardas? Herdei da mamãe. O nariz é do papai e o topete é todo meu.',
     ],
-    chatter: [], kit: [],
+    chatter: [], kit: [[Item.PICARETA_MADEIRA, 1], [Item.MACHADO_MADEIRA, 1], [Item.PA_MADEIRA, 1], [Item.TABUA_CARVALHO, 8], [Item.HASTE, 8], [Item.STONE, 8]], // ADR 0210: as ferramentas para desfazer obra de jogador e o material para repor pelas receitas
   },
   // ADR 0203: irmão do Bento, guardião da aldeia; 44 anos, atarracado (modelo de 1,66 m), Espada de Pedra na mão; só fala, não luta (invulnerável como os outros)
   gaspar: {
@@ -83,7 +84,7 @@ export const NPCS: Readonly<Record<string, NpcDef>> = {
       'Calma e atenção: é o que a espada pede. O resto é paciência.',
       'Meu sobrinho Tomé acha que toda ronda é uma visita. Talvez ele tenha razão.',
     ],
-    chatter: [], kit: [],
+    chatter: [], kit: [[Item.ESPADA_PEDRA, 1], [Item.TABUA_CARVALHO, 2], [Item.HASTE, 4], [Item.STONE, 6]], // ADR 0210: a espada da ronda e o material para repô-la
   },
 };
 
@@ -161,6 +162,17 @@ export interface Npc {
   held?: number | null;
   /** Na sala, o aparelho só espelha: a ação do GOAP vem de `WireNpc.g` (ADR 0160, falas). No servidor vale `fm.act`. */
   goal?: { kind: string; sp: string };
+  /** Tarefa que interrompe o roteiro (ADR 0210): correr até um jogador para avisar (`warn`), ir quebrar um bloco posto por jogador (`break`) ou ir à bancada fabricar (`craft`). Só do servidor, de execução, fora do arquivo. */
+  errand?: Errand;
+}
+export interface Errand {
+  kind: 'warn' | 'break' | 'craft';
+  /** Alvo no chão (m, sempre dentro da vila) e a distância a que se considera que chegou. */
+  x: number; z: number; reach: number;
+  /** Segundos desde que chegou; segundos desde que partiu; chegou? */
+  t: number; waited: number; arrived: boolean;
+  /** `warn`: quem avisar e a fala. `break`: o bloco. */
+  to?: number; line?: string; cell?: { x: number; y: number; z: number };
 }
 
 /** Quem está por perto e o que o mundo oferece a um passo do NPC: a hora do dia, os jogadores e como abrir ou fechar uma porta. */
@@ -172,6 +184,8 @@ export interface NpcCtx {
   npcs?: readonly Npc[];
   /** O GOAP da lavoura (ADR 0160, Fase 3), dado pela sala: anda, trabalha e devolve se está andando; `null` = nada a fazer (volta à rota de trabalho). */
   farm?: (n: Npc, dt: number) => { moving: boolean } | null;
+  /** A vila (ADR 0210): confina as tarefas (`errand`) ao interior do muro. */
+  village?: Village;
 }
 
 export const WALK_REF = 4.3; // a caminhada do jogador (physics.ts): o `stepBody` lê a entrada como fração dela
@@ -271,6 +285,7 @@ export function stepNpc(n: Npc, vol: TitanVolume, dt: number, ctx: NpcCtx = {}):
     if (involved && dist < 1.9) { ctx.door(d.x, d.y, d.z, true); n.doorOpen = true; n.doorKey = key; } // idempotente: reabre se outro a fechou
     else if (n.doorOpen && n.doorKey === key && dist > 2.6 && !held) { ctx.door(d.x, d.y, d.z, false); n.doorOpen = false; }
   }
+  if (n.errand) return stepErrand(n, vol, dt, ctx); // tarefa (aviso, quebra, bancada): corre até o alvo e espera lá (ADR 0210)
   // o jogador por perto: para, vira para ele e espera
   let near: { x: number; z: number } | null = null, nearD = Infinity;
   for (const p of ctx.players ?? []) { const d = Math.hypot(p.x - b.x, p.z - b.z); if (d < nearD && Math.abs(p.y - b.y) < 3) { near = p; nearD = d; } }
@@ -304,6 +319,30 @@ export function stepNpc(n: Npc, vol: TitanVolume, dt: number, ctx: NpcCtx = {}):
   stepBody(vol, b, { dirX: dirX * speed, dirZ: dirZ * speed, jump: false }, dt);
   return { moving: speed > 0 && Math.hypot(b.vx, b.vz) > 0.05 };
 }
+
+/**
+ * Tarefa (ADR 0210): vai em linha reta ao alvo — sempre dentro da vila, que é convexa: o caminho também fica — com `runMul` vezes a caminhada se é aviso. Ao chegar para, olha para o alvo e conta `t`;
+ * desiste (`waited` ≥ `giveUpS`) se algo o prende. A sala lê `arrived`/`t`/`waited` e conclui a tarefa; aqui só se anda.
+ */
+function stepErrand(n: Npc, vol: TitanVolume, dt: number, ctx: NpcCtx): { moving: boolean } {
+  const e = n.errand!, b = n.body, v = ctx.village;
+  if (v) { const c = clampToVillage(v, e.x, e.z); e.x = c.x; e.z = c.z; }
+  e.waited += dt;
+  const dx = e.x - b.x, dz = e.z - b.z, d = Math.hypot(dx, dz);
+  if (d <= e.reach) { e.arrived = true; e.t += dt; n.phase = e.kind === 'break' ? 'work' : 'talk'; n.yaw = faunaYaw(e.kind === 'break' && e.cell ? e.cell.x + 0.5 - b.x : dx, e.kind === 'break' && e.cell ? e.cell.z + 0.5 - b.z : dz); stepBody(vol, b, { dirX: 0, dirZ: 0, jump: false }, dt); return { moving: false }; }
+  n.phase = 'walk'; e.arrived = false; e.t = 0;
+  const speed = (n.def.walk / WALK_REF) * (e.kind === 'warn' ? VILLA.runMul : 1.4);
+  n.yaw = faunaYaw(dx / d, dz / d);
+  stepBody(vol, b, { dirX: (dx / d) * speed, dirZ: (dz / d) * speed, jump: false }, dt);
+  return { moving: Math.hypot(b.vx, b.vz) > 0.05 };
+}
+/** Termina a tarefa e devolve o NPC ao roteiro: o nó mais perto das trilhas vira o ponto de partida (o caminho até lá é em linha reta, de dentro da vila). */
+export function endErrand(n: Npc): void {
+  n.errand = undefined; n.phase = 'walk'; n.t = 0; n.stuck = 0; n.path = [];
+  if (n.graph) { let best = n.at, bd = Infinity; for (const [k, p] of Object.entries(n.graph.nodes)) { const d = Math.hypot(p.x - n.body.x, p.z - n.body.z); if (d < bd) { bd = d; best = k; } } n.at = best; }
+}
+/** O NPC está dentro da vila? (Sem vila, sempre.) */
+export const npcInside = (n: Npc, v: Village | undefined): boolean => !v || inVillage(v, n.body.x, n.body.z);
 
 /** Caixa de toque: centrada nos pés (x, z), de y a y + altura. */
 export const npcBox = (n: Npc): AabbBox => {
