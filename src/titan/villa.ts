@@ -2,7 +2,7 @@ import { blockToolOf } from './breaking';
 import type { Inventory } from './inventory';
 import { isTool, toolOf } from './items';
 import { craft, RECIPES } from './recipes';
-import { isCampfire, isCraftingTable, isTorch, isWallTorch, T } from './voxel';
+import { isCampfire, isCraftingTable, isOpenable, isTorch, isWallTorch, T } from './voxel';
 import type { TitanVolume } from './volume';
 
 /**
@@ -51,6 +51,8 @@ export class VillageWatch {
     this.placed.set(this.key(x, y, z), { x, y, z });
     return true;
   }
+  /** Adota obras já feitas (arquivo antigo): só construção, dentro da vila, que não seja porta, portão ou alçapão (o NPC as abre e fecha). */
+  adopt(cells: ReadonlyArray<readonly [number, number, number, number]>): void { for (const [x, y, z, id] of cells) if (!isOpenable(id)) this.note(x, y, z, id); }
   clear(x: number, y: number, z: number): void { this.placed.delete(this.key(x, y, z)); }
   /** Pode avisar este jogador agora (e marca)? No máximo um aviso a cada `warnCooldownS`. */
   canWarn(playerId: number, clock: number): boolean {
