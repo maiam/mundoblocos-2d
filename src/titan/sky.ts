@@ -69,6 +69,8 @@ const AMANHECER_O = { zenith: hex(0x1c2352), mid: hex(0x6a5a98), horizon: hex(0x
 const NASCER_O = { zenith: hex(0x4e78c8), mid: hex(0xd9a6a4), horizon: hex(0xffbe7c), fog: hex(0xe8b49a), ambient: 0.85, tint: [1, 0.95, 0.88] as RGB };
 const DOURADA_O = { zenith: hex(0x4378d0), mid: hex(0x9cc0e8), horizon: hex(0xffd08a), fog: hex(0xe6c89c), ambient: 0.95, tint: [1, 0.97, 0.9] as RGB };
 const ENTARDECER_O = { zenith: hex(0x2a2f70), mid: hex(0xa4527c), horizon: hex(0xff7c48), fog: hex(0x8c5272), ambient: 0.6, tint: [1, 0.9, 0.86] as RGB };
+/** Tempestade (ADR 0223): quanto o céu escurece (fração) e quanto as nuvens vão ao cinza-chumbo (a Wiki Bedrock: céu rgb 51 a 75 %, nuvens rgb 30 a 95 %; adaptação). */
+export const STORM_DIM = 0.45, STORM_CLOUD = 0.8;
 export type SkyPalette = 'titan' | 'orvalis';
 const looksOf = (m: typeof MANHA, t: typeof TARDE, n: typeof NOITE): readonly Look[] => [
   { t: 0, ...m },
@@ -145,7 +147,7 @@ const COOL: RGB = [0.86, 0.93, 1.06];
 const SUNSET = PHASE_TICKS.sunsetStart, NIGHT = PHASE_TICKS.nightStart, SUNRISE = PHASE_TICKS.sunriseStart;
 
 /** Aparência do céu na fração `frac` (0–1) do dia: interpolação suave e contínua, inclusive na virada da meia-noite. */
-export function skyAt(frac: number, palette: SkyPalette = 'titan', rain = 0, days = 0): Sky {
+export function skyAt(frac: number, palette: SkyPalette = 'titan', rain = 0, days = 0, storm = 0): Sky {
   const LOOKS = LOOKS_BY[palette];
   const f = ((frac % 1) + 1) % 1;
   // acha o par de momentos que cerca f (o último liga ao primeiro do dia seguinte)
@@ -179,7 +181,8 @@ export function skyAt(frac: number, palette: SkyPalette = 'titan', rain = 0, day
   const lum = 0.35 + 0.65 * clamp01((amb - 0.22) / 0.78), nightK = 1 - clamp01((amb - 0.22) / 0.4);
   const base: RGB = mix(mix([lum, lum, lum], [1.0 * lum, 0.62 * lum, 0.46 * lum], warm * 0.8), [0.3, 0.34, 0.52], nightK * 0.75);
   const cloudColor = mix(base, [0.75 * lum, 0.75 * lum, 0.77 * lum], r);
-  const grey = (c: RGB, kk: number): RGB => { const l = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; return mix(c, [l * 0.85, l * 0.88, l * 0.92], kk * r); }; // chuva: o céu perde a cor (cinza frio)
+  const st = clamp01(storm) * r, dim = (c: RGB): RGB => [c[0] * (1 - STORM_DIM * st), c[1] * (1 - STORM_DIM * st), c[2] * (1 - STORM_DIM * st)]; // tempestade (ADR 0223): só a cor do céu e das nuvens escurece; a luz (`ambient`) segue 12/15
+  const grey = (c: RGB, kk: number): RGB => { const l = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; return dim(mix(c, [l * 0.85, l * 0.88, l * 0.92], kk * r)); }; // chuva: o céu perde a cor (cinza frio)
   return {
     tint: mix(a.tint, b.tint, k), glowDir, glow: grey(glow, 0.4), glowK: glowK * (1 - 0.4 * r), cool: COOL, coolK: 0.65 * dayK, haze: 0.45 + 0.55 * dayK, stars: stars * (1 - r),
     zenith: grey(mix(a.zenith, b.zenith, k), 0.8), mid: grey(mix(a.mid, b.mid, k), 0.8), horizon: grey(mix(a.horizon, b.horizon, k), 0.75), fog: grey(mix(a.fog, b.fog, k), 0.8),
@@ -188,7 +191,7 @@ export function skyAt(frac: number, palette: SkyPalette = 'titan', rain = 0, day
     moon: { dir: moon.dir, alpha: (moon.up ? moonA : 0) * (1 - r), phase: moonPhaseOf(days) },
     rain: r,
     starSky: { rot: 2 * Math.PI * f, rich: ov },
-    cloud: { color: cloudColor, alpha: (0.92 - 0.2 * nightK + 0.08 * r) },
+    cloud: { color: mix(cloudColor, [0.1 * lum, 0.1 * lum, 0.12 * lum], STORM_CLOUD * st), alpha: Math.min(1, 0.92 - 0.2 * nightK + 0.08 * r + 0.08 * st) },
     sunLook: { color: mix([1, 0.97, 0.86], [1, 0.62, 0.34], ov ? low * low : 0), scale: ov ? 1 + 0.45 * low : 1 },
   };
 }

@@ -1316,10 +1316,10 @@ export class TitanRenderer {
   private applyRelief(): void { this.reliefK.value = this.reliefOn ? this.reliefAlpha : 0; }
   setPalette(p: SkyPalette): void { this.palette = p; this.lastSky = -1; }
   /** `rain` 0–1 (intensidade já suavizada pelo jogo) e `days` (fase da lua) entram no mesmo recálculo do céu (ADR 0118). */
-  setSky(frac: number, rain = 0, days = 0): void {
-    if (Math.abs(frac - this.lastSky) < 0.0005 && Math.abs(rain - this.lastRain) < 0.01 && days === this.lastDays) return;
-    this.lastSky = frac; this.lastRain = rain; this.lastDays = days; this.rainLevel = rain;
-    const sky = skyAt(frac, this.palette, rain, days);
+  setSky(frac: number, rain = 0, days = 0, storm = 0): void {
+    if (Math.abs(frac - this.lastSky) < 0.0005 && Math.abs(rain - this.lastRain) < 0.01 && days === this.lastDays && Math.abs(storm - this.lastStorm) < 0.01) return;
+    this.lastSky = frac; this.lastRain = rain; this.lastDays = days; this.lastStorm = storm; this.rainLevel = rain;
+    const sky = skyAt(frac, this.palette, rain, days, storm);
     this.curSky = sky;
     this.ambientBase.set(sky.ambient * sky.tint[0], sky.ambient * sky.tint[1], sky.ambient * sky.tint[2]); // luz do dia (quente de dia, fria de noite)
     this.sky.update(sky);
@@ -1423,6 +1423,7 @@ export class TitanRenderer {
   private sunDir: [number, number, number] = [0, 1, 0];
   private moonDir: [number, number, number] = [0, -1, 0];
   private lastRain = -1;
+  private lastStorm = -1;
   private lastDays = -1;
   private itemDim = 1;
 
