@@ -28,6 +28,7 @@
 | 0021 | Bichos da sala: o servidor roda as mesmas `Entities` (jogadores como avatares); o aparelho na sala só espelha (`CreatureMirror`); golpe/comida/mordida decididos pela sala; moradores locais | [0021](adr/0021-bichos-da-sala.md) |
 | 0022 | Escala visual: geometria e contratos de arte preservados, sem unidade nova; **cena de escala** `?escala=1` (só dev) compara sprites no renderizador real; catálogo, validação e normalização de alturas ficam para depois | [0022](adr/0022-escala-visual-e-cena-de-escala.md) |
 | Mercado (v0.93.57): as 3 lojas da cidade são um só cômodo "Mercado" com 3 entradas/saídas; mercador fixo **Bento** (`role: 'merchant'`, toque abre a loja); só consumíveis (`FOOD`) em **Moedas de Cobre** (`world/shop.ts`, preços provisórios); janela com a arte do dono do produto | domains/town, domains/npc |
+| 0059 | **Casa e cama do Tomé e do Gaspar (09/12/2026, ADR 0204):** dormem na Casa 1 e seguem o roteiro do dia (Costa v109). |
 | 0058 | **Tomé e Gaspar Barrodoce (09/12/2026, ADR 0203):** dois NPCs só de rota e fala na Costa v108; o Tomé é menor que os adultos. |
 | 0057 | **Ícones e brilho da Tocha e da Fogueira (09/12/2026, ADR 0202):** ícones novos e, na mão, só brilho (sem luz nem animação). |
 | 0056 | **Degrau e mureta de pedra em 16 px (09/12/2026, ADR 0201):** fontes `_v2` originais no estilo da pedra lisa; a arte de 32 px do Drive deixa de ser lida. | ADR 0201 |
@@ -152,6 +153,7 @@
 | 0056 | **Aceita** — Orvalis: degrau e mureta de pedra em 16 px | [adr/0201](adr/0201-degrau-e-mureta-de-pedra-16px.md) |
 | 0057 | **Aceita** — Orvalis: ícones e brilho (sem luz nem animação) da Tocha e da Fogueira na mão | [adr/0202](adr/0202-icones-e-brilho-da-tocha-e-fogueira.md) |
 | 0058 | **Aceita** — Orvalis: Tomé e Gaspar Barrodoce, NPCs da Aldeia da Costa (Costa v108) | [adr/0203](adr/0203-tome-e-gaspar-barrodoce-npcs.md) |
+| 0059 | **Aceita** — Orvalis: casa e cama do Tomé e do Gaspar (Costa v109) | [adr/0204](adr/0204-casa-e-cama-do-tome-e-do-gaspar.md) |
 | 0055 | **Aceita** — Orvalis: texturas de bloco originais de 16 px | [adr/0200](adr/0200-texturas-de-bloco-16px-originais.md) |
 | 0054 | **Aceita** — Orvalis: Fogueira e Tochas em 3D com chama animada, partículas e crepitar | [adr/0199](adr/0199-fogueira-e-tochas-3d-chama-animada.md) |
 | 0053 | **Aceita** — Titã: arte de 32 × 32 nos fragmentos, na lanterna e no junco; atlas de itens 128 × 128 e interface em escala inteira | [adr/0053](adr/0053-titan-arte-32px-itens-e-junco.md) |

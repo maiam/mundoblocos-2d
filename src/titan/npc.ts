@@ -151,6 +151,8 @@ export interface Npc {
   prevPhase: NpcPhase;
   /** A porta que ele mesmo abriu (fecha atrás de si). */
   doorOpen: boolean;
+  /** Qual porta é essa (`x,y,z`): com mais de uma porta nas trilhas (ADR 0204), só a que ele abriu é a que ele fecha. */
+  doorKey?: string;
   /** A bolsa, a mesma `Inventory` do jogador (9 + 27 espaços; ADR 0160, Fase 2). Só o servidor a conhece; vai no arquivo da sala (`npcBagsToData`). */
   bag: Inventory;
   /** Lavoura por GOAP (ADR 0160, Fase 3) e o que está fazendo nela; só o servidor roda. */
@@ -265,8 +267,9 @@ export function stepNpc(n: Npc, vol: TitanVolume, dt: number, ctx: NpcCtx = {}):
   if (ctx.door && n.graph) for (const d of n.graph.doors) {
     const dist = Math.hypot(b.x - (d.x + 0.5), b.z - (d.z + 0.5)), involved = n.at === d.a || n.at === d.b || n.path.some((p) => p.node === d.a || p.node === d.b);
     const held = (ctx.npcs ?? []).some((o) => o !== n && o.phase !== 'sleep' && Math.hypot(o.body.x - (d.x + 0.5), o.body.z - (d.z + 0.5)) < 2.2); // a porta é de todos: outro NPC no vão a mantém aberta
-    if (involved && dist < 1.9) { ctx.door(d.x, d.y, d.z, true); n.doorOpen = true; } // idempotente: reabre se outro a fechou
-    else if (n.doorOpen && dist > 2.6 && !held) { ctx.door(d.x, d.y, d.z, false); n.doorOpen = false; }
+    const key = `${d.x},${d.y},${d.z}`;
+    if (involved && dist < 1.9) { ctx.door(d.x, d.y, d.z, true); n.doorOpen = true; n.doorKey = key; } // idempotente: reabre se outro a fechou
+    else if (n.doorOpen && n.doorKey === key && dist > 2.6 && !held) { ctx.door(d.x, d.y, d.z, false); n.doorOpen = false; }
   }
   // o jogador por perto: para, vira para ele e espera
   let near: { x: number; z: number } | null = null, nearD = Infinity;
