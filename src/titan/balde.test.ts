@@ -50,14 +50,16 @@ describe('balde de cobre', () => {
   });
   it('recusa: célula que não é a superfície, bloco que não é líquido, e despejo acima do nível do lago ou sobre célula ocupada', async () => {
     const { s } = await open(); const c = lakeCell(s); hold(s, Item.BALDE);
-    expect(placeFromSlot(s, { x: c.x, y: LAKE_LAST_Y - 1, z: c.z, nx: 0, ny: 1, nz: 0 }, 0)).toMatchObject({ ok: false }); // há água em cima
+    s.volume.flow.set(`${c.x},${LAKE_LAST_Y - 1},${c.z}`, 5); // água que corre: o balde não a recolhe (ADR 0218)
+    expect(placeFromSlot(s, { x: c.x, y: LAKE_LAST_Y - 1, z: c.z, nx: 0, ny: 1, nz: 0 }, 0)).toMatchObject({ ok: false });
     expect(s.volume.get(c.x, LAKE_LAST_Y - 1, c.z)).toBe(T.LAKE);
     s.volume.set(c.x, LAKE_LAST_Y + 3, c.z, T.DARK_ROCK);
     expect(placeFromSlot(s, { x: c.x, y: LAKE_LAST_Y + 3, z: c.z, nx: 0, ny: 1, nz: 0 }, 0)).toMatchObject({ ok: false, msg: 'Aponte o balde para o lago' });
     expect(s.inventory.get(0)?.item).toBe(Item.BALDE);
     s.inventory.replace(0, Item.BALDE_CHEIO);
     const alto = placeFromSlot(s, { x: c.x, y: LAKE_LAST_Y + 3, z: c.z, nx: 0, ny: 1, nz: 0 }, 0);
-    expect(alto.ok).toBe(false); expect(s.volume.get(c.x, LAKE_LAST_Y + 4, c.z)).toBe(T.AIR);
+    expect(alto.ok).toBe(true); expect(s.volume.get(c.x, LAKE_LAST_Y + 4, c.z)).toBe(T.LAKE); // sem o limite do lago (ADR 0218)
+    s.inventory.replace(0, Item.BALDE_CHEIO);
     expect(placeFromSlot(s, { x: c.x, y: LAKE_LAST_Y - 2, z: c.z, nx: 0, ny: 1, nz: 0 }, 0)).toMatchObject({ ok: false }); // a célula de cima já é líquido
     expect(s.inventory.get(0)?.item).toBe(Item.BALDE_CHEIO);
   });

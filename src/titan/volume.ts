@@ -95,6 +95,30 @@ export class TitanVolume {
   /** Gancho de edição (ADR 0104): a sala do servidor o usa para repassar cada célula mudada aos jogadores. Fora da sala fica nulo. */
   onSet: ((x: number, y: number, z: number, id: number) => void) | null = null;
 
+  // ---- Fluxo da água (ADR 0218; só de execução, fora do save; `titan/water.ts`) ----
+  /** Células de água em fluxo (chave "x,y,z" → nível 1–8); a água de `T.LAKE` fora daqui é fonte. */
+  readonly flow = new Map<string, number>();
+  /** Células a reavaliar pelo fluxo. */
+  readonly waterPending = new Map<string, [number, number, number]>();
+  waterScanned = false;
+  waterAcc = 0;
+  queueWater(x: number, y: number, z: number): void { if (this.waterPending.size < 6000) this.waterPending.set(`${x},${y},${z}`, [x, y, z]); }
+  /** Fontes postas por edição (balde, buraco ao lado do lago): ao reabrir, voltam a fluir. */
+  waterSeedsFromEdits(): Array<[number, number, number]> {
+    const out: Array<[number, number, number]> = [];
+    for (const [key, cells] of this.edits) {
+      const [cx, cz] = key.split(',').map(Number);
+      for (const [idx, id] of cells) if (id === T.LAKE) { const u = unpackIndex(idx); out.push([cx * 16 + u.lx, u.y, cz * 16 + u.lz]); }
+    }
+    return out;
+  }
+  /** Torna fonte uma célula de fluxo (balde despejado nela). */
+  makeSource(x: number, y: number, z: number): boolean {
+    if (!this.flow.delete(`${x},${y},${z}`)) return false;
+    this.queueWater(x, y, z);
+    return true;
+  }
+
   // ---- Mudas e árvores crescidas (ADR 0217) ----
   /** Mudas postas (chave "x,y,z"), mantidas por `set`; ao reabrir um arquivo vêm das edições (`saplingsFromEdits`). Só de execução. */
   readonly saplings = new Map<string, [number, number, number]>();
@@ -153,6 +177,11 @@ export class TitanVolume {
     }
     this.dirty.set(key, ++this.chunkRev);
     if (((isLog(current) && !isLog(id)) || (isLeaves(current) && !isLeaves(id) && !isLog(id))) && this.leafPending.length < 6000) this.leafPending.push(x, y, z); // tora ou folha saiu: as folhas ao redor podem perder o apoio (ADR 0167)
+    if (this.flow.size) this.flow.delete(`${x},${y},${z}`); // edição de fora zera o fluxo da célula (o `tickWater` o regrava depois do `set`)
+    if (current === T.LAKE || id === T.LAKE || [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].some(([a, b, c]) => this.get(x + a, y + b, z + c) === T.LAKE)) {
+      this.queueWater(x, y, z);
+      for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) this.queueWater(x + a, y + b, z + c);
+    }
     if (this.grownLeaves.size && !isLeaves(id)) this.grownLeaves.delete(`${x},${y},${z}`); // a folha crescida saiu (ADR 0217)
     if (isSapling(id)) this.saplings.set(`${x},${y},${z}`, [x, y, z]); else if (isSapling(current)) this.saplings.delete(`${x},${y},${z}`);
     this.markSections(x, y, z);
@@ -215,7 +244,7 @@ export class TitanVolume {
     const out: Array<[number, number, number, number]> = [];
     for (const [key, cells] of this.edits) {
       const [cx, cz] = key.split(',').map(Number);
-      for (const [idx, id] of cells) { const u = unpackIndex(idx), x = cx * 16 + u.lx, z = cz * 16 + u.lz; if (id !== T.AIR && this.gen.blockAt(x, u.y, z) === T.AIR) out.push([x, u.y, z, id]); }
+      for (const [idx, id] of cells) { const u = unpackIndex(idx), x = cx * 16 + u.lx, z = cz * 16 + u.lz; if (id !== T.AIR && id !== T.LAKE && this.gen.blockAt(x, u.y, z) === T.AIR) out.push([x, u.y, z, id]); }
     }
     return out;
   }
@@ -255,7 +284,9 @@ export class TitanVolume {
   dirtyChunks(): Array<{ cx: number; cz: number; rev: number; edits: Array<[number, number]> }> {
     return [...this.dirty].map(([key, rev]) => {
       const [cx, cz] = key.split(',').map(Number);
-      return { cx, cz, rev, edits: [...(this.edits.get(key) ?? [])] as Array<[number, number]> };
+      let edits = [...(this.edits.get(key) ?? [])] as Array<[number, number]>;
+      if (this.flow.size) edits = edits.filter(([idx]) => { const u = unpackIndex(idx); return !this.flow.has(`${cx * 16 + u.lx},${u.y},${cz * 16 + u.lz}`); }); // a água em fluxo não vai ao save (ADR 0218)
+      return { cx, cz, rev, edits };
     });
   }
 
