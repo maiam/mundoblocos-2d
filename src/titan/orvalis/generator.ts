@@ -22,7 +22,14 @@ import type { FaunaKind } from '../fauna';
  * v4 (ADR 0124): a fauna de fazenda passa à **probabilidade de grupo da Wiki** (0,1 por chunk; a v3 usava 0,4); terreno e blocos iguais.
  * v3 (ADR 0124): **fauna de fazenda** (`titan/fauna.ts`, `faunaSpecs`): o relevo, os blocos e os veios são os da v2; a versão só liga os grupos de porco, vaca, ovelha e galinha em grama.
  */
-export const ORVALIS_GENERATOR_VERSION = 6;
+export const ORVALIS_GENERATOR_VERSION = 7;
+/**
+ * v7 (ADR 0209): **grutas** — até 1 por quadrante da ilha, uma câmara oval (raio 5–8, altura 3–4 sobre um piso plano) dentro de colina ou penhasco (topo ≥ 75) ligada à superfície por um túnel de 3 × 3
+ * que sobe 1 bloco a cada 2; só ar escavado na pedra (sem água, lava nem minério novo). A Wiki ("Cave") tem cavernas com minérios, água e lava: aqui é uma adaptação de mundo pequeno, e a escuridão
+ * (luz do céu ≤ 3 sob teto sólido) é o que faz o morcego se abrigar (ADR 0206). Regra pura da seed (`grutas`); v1–v6 não a têm.
+ */
+export const GRUTA = { attempts: 80, rMin: 5, rMax: 8, hMin: 3, hMax: 4, roof: 4, minTop: 75, maxSteps: 70, run: 2, arrivalGap: 24 } as const;
+export interface Gruta { x: number; y: number; z: number; r: number; h: number; exit: { x: number; y: number; z: number } }
 /**
  * v6 (ADR 0136): **recifes de coral** em manchas rasas do fundo (profundidade 3 a 10 de água), por um ruído de baixa frequência (`REEF`): montes de 0 a 2 blocos de coral vivo de uma família por mancha, com coral ou gorgônia por cima;
  * no recife não há erva marinha nem alga. Terreno, blocos e flora são os da v5 fora dos recifes.
@@ -87,6 +94,8 @@ export class OrvalisGenerator implements TerrainGen {
   private readonly ores = new Map<number, { id: number; pri: number }>();
   private readonly oreDone = new Set<number>();
   private readonly oreReady = new Set<number>();
+  private grutaList: Gruta[] | null = null;
+  private grutaCells: Set<number> | null = null;
 
   constructor(readonly seed: number, readonly version: number = ORVALIS_GENERATOR_VERSION) {
     this.nLand = new Noise(derive(seed, PURPOSE.relevo));
@@ -101,6 +110,72 @@ export class OrvalisGenerator implements TerrainGen {
   }
 
   inRegion(x: number, z: number): boolean { return inRegion(x, z, this.region); }
+
+  // ---- Grutas (v7; Costa v110) ----
+
+  /** Este gerador escava grutas? Solo a partir da v7; a Costa a partir da v110. */
+  protected get hasGruta(): boolean { return (this.version >= 7 && this.version < 100) || this.version >= 110; }
+  /** Quadrantes que podem ter gruta (a Costa só usa o do norte). */
+  protected grutaQuadrants(): readonly number[] { return [0, 1, 2, 3]; }
+  /** Quantas grutas no máximo (uma por quadrante na ilha; a Costa, uma só). */
+  protected grutaMax(): number { return 4; }
+  /** A coluna pode abrigar câmara ou túnel? A Costa recusa o que encosta no muro, nos acampamentos ou nas casas. */
+  protected grutaAllowed(_x: number, _z: number): boolean { return true; }
+
+  get grutas(): readonly Gruta[] {
+    if (!this.hasGruta) return [];
+    if (!this.grutaList) this.buildGrutas();
+    return this.grutaList!;
+  }
+
+  private buildGrutas(): void {
+    const list: Gruta[] = [], cells = new Set<number>(), seed = this.seed ^ 0x6a7b;
+    const key = (x: number, y: number, z: number): number => ((x + 4096) * 8192 + (z + 4096)) * 512 + (y + 64);
+    const w = (this.region.max - this.region.min) / 2, cl = this.arrival.clearing, ax = cl.x0 + cl.size / 2, az = cl.z0 + cl.size / 2;
+    for (const q of this.grutaQuadrants()) {
+      if (list.length >= this.grutaMax()) break;
+      const qx = q & 1, qz = q >> 1;
+      for (let k = 0; k < GRUTA.attempts; k++) {
+        const x = this.region.min + qx * w + 8 + Math.floor(hash2(seed, q * 100 + k, 1) * (w - 16)), z = this.region.min + qz * w + 8 + Math.floor(hash2(seed, q * 100 + k, 2) * (w - 16));
+        const top = this.column(x, z).top;
+        if (top < GRUTA.minTop || Math.hypot(x - ax, z - az) < GRUTA.arrivalGap || !this.grutaAllowed(x, z)) continue;
+        const r = GRUTA.rMin + Math.floor(hash2(seed, q * 100 + k, 3) * (GRUTA.rMax - GRUTA.rMin + 1)), h = GRUTA.hMin + Math.floor(hash2(seed, q * 100 + k, 4) * (GRUTA.hMax - GRUTA.hMin + 1));
+        const gy = Math.max(65, Math.min(top - 9, 74));
+        let roofOk = true;
+        for (let i = 0; i < 8 && roofOk; i++) {
+          const a = (i / 8) * Math.PI * 2, rx = x + Math.round(Math.cos(a) * (r + 2)), rz = z + Math.round(Math.sin(a) * (r + 2));
+          roofOk = this.inRegion(rx, rz) && this.column(rx, rz).top >= gy + h + GRUTA.roof && this.grutaAllowed(rx, rz);
+        }
+        if (!roofOk) continue;
+        const a0 = Math.floor(hash2(seed, q * 100 + k, 5) * 8); let path: Array<[number, number, number]> | null = null;
+        for (let d = 0; d < 8 && !path; d++) {
+          const a = ((a0 + d) / 8) * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a), p: Array<[number, number, number]> = [];
+          for (let t = -2; t <= GRUTA.maxSteps; t++) {
+            const px = x + Math.round(dx * (r + t)), pz = z + Math.round(dz * (r + t)), py = gy + Math.max(0, Math.floor(t / GRUTA.run));
+            if (!this.inRegion(px, pz) || !this.grutaAllowed(px, pz)) break;
+            p.push([px, py, pz]);
+            if (t > 0 && py + 2 >= this.column(px, pz).top) { path = p; break; }
+          }
+        }
+        if (!path) continue;
+        for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) for (let y = gy - 1; y <= gy + h; y++) {
+          const dy = y < gy ? 0 : (y - gy) / h;
+          if ((dx * dx + dz * dz) / (r * r) + dy * dy <= 1) cells.add(key(x + dx, y, z + dz));
+        }
+        for (const [px, py, pz] of path) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (let y = py; y <= py + 2; y++) cells.add(key(px + dx, y, pz + dz));
+        const e = path[path.length - 1];
+        list.push({ x, y: gy, z, r, h, exit: { x: e[0], y: e[1], z: e[2] } });
+        break; // uma por quadrante
+      }
+    }
+    this.grutaList = list; this.grutaCells = cells;
+  }
+
+  /** A célula faz parte de uma gruta (câmara ou túnel)? */
+  private inGruta(x: number, y: number, z: number): boolean {
+    if (!this.grutaCells) this.buildGrutas();
+    return this.grutaCells!.has(((x + 4096) * 8192 + (z + 4096)) * 512 + (y + 64));
+  }
 
   /** Bioma da coluna: `true` = Bosque de Sakura (cerejeiras); `false` = Campos. */
   sakura(x: number, z: number): boolean { return this.nBiome.fbm2(x / 60 + 3.5, z / 60 + 8.5, 2) > 0.2; }
@@ -276,6 +351,7 @@ export class OrvalisGenerator implements TerrainGen {
       for (let i = 0; i < ts.length; i++) { const b = this.treeBlock(ts[i], x, y, z); if (b) return b; }
       return T.AIR;
     }
+    if (this.hasGruta && this.inGruta(x, y, z)) return T.AIR; // v7 / Costa v110: gruta escavada (ADR 0209)
     if (y === c.top) return c.surface;
     if (y >= c.top - 3) return c.sub;
     if (this.version >= 2) { const o = this.oreAt(x, y, z); if (o !== null) return o; } // v2: minério de carvão enterrado
@@ -319,7 +395,7 @@ export class OrvalisGenerator implements TerrainGen {
  * com o relevo por ruído (`ORVALIS_GENERATOR_VERSION`). Herda do `OrvalisGenerator` o que continua valendo — flora marinha, recifes e veios de carvão (regras v6) — e a fauna espalhada de `faunaSpecs`; soma os animais dos
  * cercados (`farmFauna`). Muda o mapa, o muro ou a regra → versão nova.
  */
-export const COSTA_GENERATOR_VERSION = 109; // 109 (ADR 0204): o Tomé e o Gaspar dormem na Casa 1 (camas de x −11 e −9; trilha nova da rua até a porta norte, nós `V1`/`D1out`/`D1in`/`N1`/`N2`) e seguem o roteiro do dia; a sala ainda abre arquivo da v108; 108 (ADR 0203): o Tomé e o Gaspar Barrodoce na rua principal (só rota e fala; não mexe nos blocos); a sala ainda abre arquivo da v107; 107 (ADR 0160, Fase 4): a Amélia alimenta os cercados por GOAP (`NpcSpec.feed`; nós `Cm`/`Cn`/`Co` do corredor entre os cercados nas trilhas); a sala ainda abre arquivo da v106;  // 106 (ADR 0160): o Bento mantém a lavoura por GOAP (`NpcSpec.farm`, nó `Bau` das trilhas) e o rebanho inicial tem pelo menos 2 de cada espécie; a sala ainda abre arquivo da v105; 105 (ADR 0158): um Baú de Carvalho em cada casa e 2 tochas de parede em cada casa e no Celeiro; a sala ainda abre arquivo da v104, v103 e v102; 104 (ADR 0156): mobília das casas (camas, mesas com cadeiras, Mesa de Carpintaria e Fornalha); a sala ainda abre arquivo da v102 e da v103; 103 (ADR 0155): duas camas na Casa 2 (dos NPCs); a sala ainda abre arquivo da v102 (sem camas, os NPCs só trabalham); 102 (ADR 0149): Casa 1, 2, 3 e Celeiro (paredes de carvalho, telhado de degraus, alçapões nas janelas, portas na entrada); um arquivo salvo da v101 é recusado (a sala recomeça; o antigo fica na cópia `.bak` do servidor); 101 (ADR 0147): 4 acampamentos de goblins fora do muro; 100 era a aldeia sem eles (um arquivo salvo da sala 100 é recusado: a sala começa de novo, o antigo fica numa cópia `.bak` do servidor)
+export const COSTA_GENERATOR_VERSION = 110; // 110 (ADR 0209): uma gruta na montanha ao norte, fora do muro (câmara + túnel de 3 × 3); 109 (ADR 0204): 109 (ADR 0204): o Tomé e o Gaspar dormem na Casa 1 (camas de x −11 e −9; trilha nova da rua até a porta norte, nós `V1`/`D1out`/`D1in`/`N1`/`N2`) e seguem o roteiro do dia; a sala ainda abre arquivo da v108; 108 (ADR 0203): o Tomé e o Gaspar Barrodoce na rua principal (só rota e fala; não mexe nos blocos); a sala ainda abre arquivo da v107; 107 (ADR 0160, Fase 4): a Amélia alimenta os cercados por GOAP (`NpcSpec.feed`; nós `Cm`/`Cn`/`Co` do corredor entre os cercados nas trilhas); a sala ainda abre arquivo da v106;  // 106 (ADR 0160): o Bento mantém a lavoura por GOAP (`NpcSpec.farm`, nó `Bau` das trilhas) e o rebanho inicial tem pelo menos 2 de cada espécie; a sala ainda abre arquivo da v105; 105 (ADR 0158): um Baú de Carvalho em cada casa e 2 tochas de parede em cada casa e no Celeiro; a sala ainda abre arquivo da v104, v103 e v102; 104 (ADR 0156): mobília das casas (camas, mesas com cadeiras, Mesa de Carpintaria e Fornalha); a sala ainda abre arquivo da v102 e da v103; 103 (ADR 0155): duas camas na Casa 2 (dos NPCs); a sala ainda abre arquivo da v102 (sem camas, os NPCs só trabalham); 102 (ADR 0149): Casa 1, 2, 3 e Celeiro (paredes de carvalho, telhado de degraus, alçapões nas janelas, portas na entrada); um arquivo salvo da v101 é recusado (a sala recomeça; o antigo fica na cópia `.bak` do servidor); 101 (ADR 0147): 4 acampamentos de goblins fora do muro; 100 era a aldeia sem eles (um arquivo salvo da sala 100 é recusado: a sala começa de novo, o antigo fica numa cópia `.bak` do servidor)
 export const COSTA_LEGACY_VERSION = 100;
 /** As construções da aldeia (ADR 0149), na ordem das bases do pacote; só a partir da v102. */
 const COSTA_BUILDS: readonly Building[] = COSTA_PLAN.bases.map((b, i) => ({ ...COSTA_BUILDINGS[i], caixa: b.caixa }));
@@ -337,6 +413,8 @@ const COSTA_H = b64(COSTA_HEIGHT_B64), COSTA_M = b64(COSTA_MASK_B64);
 const costaIdx = (x: number, z: number): number => (z - COSTA_MIN) * COSTA_N + (x - COSTA_MIN);
 const costaIn = (x: number, z: number): boolean => x >= COSTA_MIN && x < COSTA_MIN + COSTA_N && z >= COSTA_MIN && z < COSTA_MIN + COSTA_N;
 const cellKey = (x: number, z: number): number => (x + 256) * 1024 + (z + 256);
+/** Caixa [x0, z0, x1, z1] do muro: a vila (ADR 0209). */
+const COSTA_WALL_BOX: readonly [number, number, number, number] = COSTA_PLAN.muro.celulas.reduce((b, [x, z]) => [Math.min(b[0], x), Math.min(b[1], z), Math.max(b[2], x), Math.max(b[3], z)] as [number, number, number, number], [Infinity, Infinity, -Infinity, -Infinity] as [number, number, number, number]);
 const COSTA_WALL = new Set(COSTA_PLAN.muro.celulas.map(([x, z]) => cellKey(x, z)));
 const COSTA_FENCE = new Set(COSTA_PLAN.cercas.celulas.map(([x, z]) => cellKey(x, z)));
 const COSTA_GATES = new Map(COSTA_PLAN.cercados.map((c) => [cellKey(c.porteira[0], c.porteira[1]), c.porteira] as const)); // as porteiras ficam no vão da cerca
@@ -407,6 +485,15 @@ export class CostaGenerator extends OrvalisGenerator {
   private campList: GrunhoCamp[] | null = null;
 
   constructor(seed: number, version: number = COSTA_GENERATOR_VERSION) { super(seed, version); }
+
+  /** A gruta da Costa (v110): uma só, nos quadrantes do norte (a montanha), longe do muro, das casas e dos acampamentos. */
+  protected override grutaQuadrants(): readonly number[] { return [0, 1]; }
+  protected override grutaMax(): number { return 1; }
+  protected override grutaAllowed(x: number, z: number): boolean {
+    const [x0, z0, x1, z1] = COSTA_WALL_BOX;
+    if (x >= x0 - 8 && x <= x1 + 8 && z >= z0 - 8 && z <= z1 + 8) return false; // a vila: muro, casas e cercados
+    return !COSTA_CAMP_SITES.some((c) => Math.hypot(x - c.x, z - c.z) < 16);
+  }
 
   /** Há acampamentos só a partir da versão 101. */
   private get hasCamps(): boolean { return this.version >= 101; }
@@ -544,4 +631,7 @@ export class CostaGenerator extends OrvalisGenerator {
 }
 
 export const orvalisGeneratorFor = (seed: number, version: number): OrvalisGenerator | null =>
-  version === COSTA_GENERATOR_VERSION || version === COSTA_LEGACY_VERSION || version === 101 || version === 102 || version === 103 || version === 104 || version === 105 || version === 106 || version === 107 || version === 108 ? new CostaGenerator(seed, version) : Number.isInteger(version) && version >= 1 && version <= ORVALIS_GENERATOR_VERSION ? new OrvalisGenerator(seed, version) : null;
+  isCostaVersion(version) ? new CostaGenerator(seed, version) : Number.isInteger(version) && version >= 1 && version <= ORVALIS_GENERATOR_VERSION ? new OrvalisGenerator(seed, version) : null;
+
+/** O número é uma versão do gerador da Aldeia da Costa (100 e 101–atual)? */
+export const isCostaVersion = (v: number): boolean => v === COSTA_LEGACY_VERSION || (Number.isInteger(v) && v >= 101 && v <= COSTA_GENERATOR_VERSION);
