@@ -121,4 +121,13 @@ describe('voadores na sala (ADR 0206)', () => {
     const to = new Set<number>(); for (let t = 0; t < 5; t += 0.1) for (const o of r.tick(0.1)) if (o.msg.t === 'hurt' && o.msg.kind === 'morcego') to.add(o.to as number);
     expect([...to]).toEqual([other]);
   });
+  it('ordenha na sala (ADR 0208): balde vazio na vaca adulta vira balde de leite; no bezerro, nada', () => {
+    const r = orv(), { id, f } = stage(r), b = r.viewOf(id)!.body;
+    const vaca = newFauna({ id: 'a-cow', kind: 'vaca', x: Math.floor(b.x + 1), y: b.y, z: Math.floor(b.z) }, 4); vaca.body.x = b.x + 1; vaca.body.y = b.y; vaca.body.z = b.z; r.world.fauna.push(vaca);
+    give(r, id, Item.BALDE_MADEIRA, 1);
+    vaca.baby = true; expect(applied(r.handle(id, { t: 'act', seq: 1, a: { k: 'feedFauna', id: vaca.id } })).ok).toBe(false);
+    vaca.baby = false; expect(applied(r.handle(id, { t: 'act', seq: 2, a: { k: 'feedFauna', id: vaca.id } })).ok).toBe(true);
+    expect(r.viewOf(id)!.inventory.get(0)?.item).toBe(Item.BALDE_MADEIRA_LEITE);
+    expect(f).toBeTruthy();
+  });
 });

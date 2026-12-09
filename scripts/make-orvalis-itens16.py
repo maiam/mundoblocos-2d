@@ -34,6 +34,7 @@ F.MAT.update({
     'tomate': [(140, 30, 30), (204, 52, 44), (232, 90, 76), (250, 140, 126)],
     'la': [(170, 176, 190), (214, 220, 232), (240, 244, 250), (255, 255, 255)],
     'agua': [(30, 80, 150), (50, 120, 200), (86, 160, 230), (150, 200, 245)],
+    'leite': [(200, 204, 214), (230, 232, 238), (248, 248, 250), (255, 255, 255)],
     'fogo': [(180, 50, 20), (236, 110, 30), (255, 170, 50), (255, 235, 130)],
 })
 
@@ -137,7 +138,7 @@ def tomate():
     return c.render()
 
 
-def balde_madeira(agua):
+def balde_madeira(agua, leite=False):
     """Balde de Madeira (ADR 0205): aduelas de tábua com dois aros escuros e alça; cheio, mostra a água na boca."""
     c = C()
     c.line(4, 5, 4, 3, 'madeira', tone=0); c.line(11, 5, 11, 3, 'madeira', tone=0); c.rect(5, 2, 10, 2, 'madeira', 0); c.put(4, 2, 'madeira', 0); c.put(11, 2, 'madeira', 0)  # alça
@@ -150,6 +151,8 @@ def balde_madeira(agua):
     c.rect(4, 8, 11, 8, 'madeira', 1); c.rect(4, 12, 11, 12, 'madeira', 1)  # aros
     if agua:
         c.rect(4, 5, 11, 5, 'agua', 2); c.put(5, 5, 'agua', 3); c.put(8, 5, 'agua', 3)
+    if leite:  # leite (ADR 0208): branco-cremoso na boca
+        c.rect(4, 5, 11, 5, 'leite', 1); c.put(5, 5, 'leite', 3); c.put(8, 5, 'leite', 2)
     return c.render()
 
 
@@ -253,7 +256,7 @@ def bau(w):
 
 
 def todos():
-    d = {'haste_madeira': haste(), 'bola_argila': bola_argila(), 'tijolo': tijolo(), 'trigo': trigo(), 'cenoura': cenoura(), 'batata': batata(), 'tomate': tomate(), 'fogueira': fogueira(), 'tocha': tocha(), 'balde_madeira': balde_madeira(False), 'balde_madeira_agua': balde_madeira(True)}
+    d = {'haste_madeira': haste(), 'bola_argila': bola_argila(), 'tijolo': tijolo(), 'trigo': trigo(), 'cenoura': cenoura(), 'batata': batata(), 'tomate': tomate(), 'fogueira': fogueira(), 'tocha': tocha(), 'balde_madeira': balde_madeira(False), 'balde_madeira_agua': balde_madeira(True), 'balde_madeira_leite': balde_madeira(False, True)}
     for w in WOODS:
         d[f'bote_{w}'] = bote(w); d[f'cerca_{w}'] = cerca(w); d[f'portao_{w}'] = portao(w); d[f'porta_{w}'] = porta(w); d[f'alcapao_{w}'] = alcapao(w)
         d[f'cama_palha_{w}'] = cama(w, 'trigo'); d[f'cama_branca_{w}'] = cama(w, 'la'); d[f'bau_{w}'] = bau(w)

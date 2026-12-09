@@ -180,6 +180,22 @@ export class GameSoundSynthesizer {
       this.burst(now + 0.14, 0.14, 1800 * j, 1.4, 0.08, 'bandpass', 0.02);
     });
   }
+  // ---- Leite (ADR 0208) ----
+  /** Ordenha: dois esguichos de ruído filtrado batendo no fundo do balde, cada vez mais cheio (tom sobe). */
+  playMilk(): void {
+    this.safe((now) => {
+      const j = 0.95 + Math.random() * 0.1;
+      for (let i = 0; i < 4; i++) { this.burst(now + i * 0.13, 0.07, (900 + i * 160) * j, 3, 0.12, 'bandpass', 0.01); this.tone(now + i * 0.13 + 0.01, (300 + i * 50) * j, (260 + i * 50) * j, 0.06, 'sine', 0.08); }
+    });
+  }
+  /** Beber: três goles graves e curtos. */
+  playDrink(): void {
+    this.safe((now) => {
+      const j = 0.95 + Math.random() * 0.1;
+      for (let i = 0; i < 3; i++) this.tone(now + i * 0.22, 210 * j, 120 * j, 0.14, 'sine', 0.16);
+      this.burst(now, 0.5, 600 * j, 1.6, 0.05, 'bandpass', 0.05);
+    });
+  }
   // ---- Voadores (ADR 0207) ----
   /** Pio do passarinho: 2–4 notas curtas que sobem e caem; o amarelo (canário) é mais agudo e trina. `gain` (0–1) vem da distância. */
   playBirdChirp(gain: number, yellow = false): void {

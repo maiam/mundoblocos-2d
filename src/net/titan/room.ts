@@ -7,7 +7,8 @@ import { feedHeld, stepFeed } from '../../titan/goapFeed';
 import { farmHeld, stepFarm } from '../../titan/goapFarm';
 import { npcBagsFromData, npcBagsToData, stepNpc, type Npc } from '../../titan/npc';
 import { isBrazier, isCraftingTable, isFurnace, isDoor, isDoorOpen } from '../../titan/voxel';
-import { feedFaunaFromSlot } from '../../titan/faunaFeed';
+import { feedFaunaFromSlot, milkFaunaFromSlot } from '../../titan/faunaFeed';
+import { Item } from '../../titan/items';
 import { chestToData } from '../../titan/chest';
 import { stepFarejador, type Farejador } from '../../titan/creature';
 import { furnaceToData } from '../../titan/furnace';
@@ -347,7 +348,7 @@ export class TitanRoom {
     if (!this.world.fauna.some((e) => e.id === id)) return { ok: false };
     const hit = this.faunaNear(p, id);
     if (!hit) return { ok: false, msg: 'Longe demais' };
-    const r = feedFaunaFromSlot(p.view, hit.idx);
+    const r = p.view.inventory.get(p.view.selected)?.item === Item.BALDE_MADEIRA ? milkFaunaFromSlot(p.view, hit.idx) : feedFaunaFromSlot(p.view, hit.idx); // balde vazio na vaca: ordenha (ADR 0208)
     this.sinceFauna = TITAN_FAUNA_EVERY;
     return { ok: r.ok, ...(r.msg ? { msg: r.msg } : {}) };
   }

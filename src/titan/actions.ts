@@ -1,5 +1,5 @@
 import { hoeResult, shovelResult } from './soil';
-import { bedItemOf, blockOfItem, dropCountOf, foodOf, bucketEmptied, bucketFilled, isBoatItem, isBow, isBucket, isBucketEmpty, isHoe, isPick, isShovel, Item, ITEM_NAMES, itemOfBlock, maxStack } from './items';
+import { isMilkBucket, bedItemOf, blockOfItem, dropCountOf, foodOf, bucketEmptied, bucketFilled, isBoatItem, isBow, isBucket, isBucketEmpty, isHoe, isPick, isShovel, Item, ITEM_NAMES, itemOfBlock, maxStack } from './items';
 import type { Drop } from './save';
 import { newBobber, rollFish } from './fishing';
 import { watchCoral } from './coral';
@@ -409,6 +409,7 @@ function collectNut(s: TitanSession, id: string): ActionResult {
 /** Come uma unidade do item do espaço (ADR 0060): precisa ser comida e a fome não pode estar cheia. Muda fome e inventário juntos. */
 export function eatFromSlot(s: TitanSession, slot: number): ActionResult {
   const stack = s.inventory.get(slot);
+  if (stack && isMilkBucket(stack.item)) { s.inventory.replace(slot, Item.BALDE_MADEIRA); return { ok: true, msg: 'Você bebeu o leite' }; } // ADR 0208: o Orvalis não tem efeitos; só devolve o balde vazio (mantém o desgaste)
   const food = stack ? foodOf(stack.item) : null;
   if (!stack || !food) return { ok: false };
   if (!eat(s.vitals, food)) return { ok: false, msg: 'Sem fome agora' };
@@ -792,7 +793,7 @@ function placeFromSlotCore(s: TitanSession, hit: Hit, slot: number): ActionResul
   const garden = gardenSpeciesOf(stack.item); // a horta (ADR 0113): semente de trigo, cenoura, batata e tomate se plantam no topo da terra arada; cenoura, batata e tomate, onde não dá para plantar, se comem
   if (garden && hit.ny === 1 && !hit.item && plantableSoil(garden, s.volume.get(hit.x, hit.y, hit.z)) && plantSpotFree(s, hit)) return plantCrop(s, hit, slot, garden);
   if (garden && !foodOf(stack.item)) return { ok: false, msg: 'A semente se planta no topo da terra arada' };
-  if (foodOf(stack.item)) return eatFromSlot(s, slot); // comida na mão: o toque come (não se coloca)
+  if (foodOf(stack.item) || isMilkBucket(stack.item)) return eatFromSlot(s, slot); // comida na mão: o toque come (não se coloca)
   if (stack.item === Item.GLASS_REED) return plantCrop(s, hit, slot, 'junco'); // a muda se planta (ADR 0083)
   let block = blockOfItem(stack.item);
   if (block === null) return { ok: false, msg: 'Este item não se coloca' };

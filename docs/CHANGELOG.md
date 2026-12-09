@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.303.0 — Leite da vaca (09/12/2026)
+- **ADR 0208.** Balde de Madeira vazio na vaca adulta → item 192 (Balde com Leite, 32 usos, ícone novo de 16 px, ordenha e beber com sons sintetizados); bezerro não dá leite; beber devolve o balde vazio. Protocolo segue 16; servidor com pacote novo.
+
 ## Orvalis v0.302.0 — Passarinho azul/amarelo, sons dos voadores e revide exato (09/12/2026)
 - **ADR 0207.** Passarinho em azul ou amarelo (`birdVariant`, atlas novo `orvalis-fazenda-passaro-amarelo.webp`); sons sintetizados de pio, guincho e asas (`FLYER_SOUND`, `flyerCue`, `flapEdge`); o morcego da sala revida só no jogador que o feriu (`Fauna.target`). Protocolo segue 16; servidor com pacote novo.
 
