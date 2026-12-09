@@ -1,5 +1,5 @@
 import { hoeResult, shovelResult } from './soil';
-import { bedItemOf, blockOfItem, dropCountOf, foodOf, isBoatItem, isBow, isBucket, isHoe, isPick, isShovel, Item, ITEM_NAMES, itemOfBlock, maxStack } from './items';
+import { bedItemOf, blockOfItem, dropCountOf, foodOf, bucketEmptied, bucketFilled, isBoatItem, isBow, isBucket, isBucketEmpty, isHoe, isPick, isShovel, Item, ITEM_NAMES, itemOfBlock, maxStack } from './items';
 import type { Drop } from './save';
 import { newBobber, rollFish } from './fishing';
 import { watchCoral } from './coral';
@@ -16,7 +16,7 @@ import { BODY_HALF, BODY_HEIGHT, canPlaceAt, EYE_HEIGHT, newBody, type Hit } fro
 import { BOW_MIN_PROGRESS, bowPower, bowProgress, newArrow } from './arrow';
 import type { TitanSession } from './session';
 import { eat, revive } from './vitals';
-import { wearCost, type WearAction } from './wear';
+import { maxDurability, wearCost, type WearAction } from './wear';
 import { type Inventory, SLOTS } from './inventory';
 import { applyDisplace, planDisplace, settleDrops, stepDrops } from './drops';
 import { type ChestState, chestPut, chestRoom, chestSlotsOf, newChest } from './chest';
@@ -715,11 +715,13 @@ function useBucket(s: TitanSession, hit: Hit, slot: number): ActionResult {
   const stack = s.inventory.get(slot);
   if (!stack) return { ok: false };
   const v = s.volume;
-  if (stack.item === Item.BALDE) {
+  if (isBucketEmpty(stack.item)) {
     if (v.get(hit.x, hit.y, hit.z) !== T.LAKE) return { ok: false, msg: 'Aponte o balde para o lago' };
     if (v.get(hit.x, hit.y + 1, hit.z) === T.LAKE) return { ok: false, msg: 'O balde só recolhe a superfície do lago' };
     if (!v.set(hit.x, hit.y, hit.z, T.AIR)) return { ok: false };
-    s.inventory.replace(slot, Item.BALDE_CHEIO);
+    const name = ITEM_NAMES[stack.item];
+    s.inventory.replace(slot, bucketFilled(stack.item));
+    if (s.inventory.damage(slot, maxDurability(stack.item) === null ? 0 : 1)?.broken) return { ok: true, broken: true, msg: `${name} quebrou` }; // balde de madeira: −1 por encher (ADR 0205)
     return { ok: true, msg: 'Balde cheio' };
   }
   const x = hit.x + hit.nx, y = hit.y + hit.ny, z = hit.z + hit.nz;
@@ -727,7 +729,7 @@ function useBucket(s: TitanSession, hit: Hit, slot: number): ActionResult {
   if (y > LAKE_LAST_Y) return { ok: false, msg: 'O líquido só se despeja em cavidade abaixo da superfície do lago' };
   const occupied = s.items.at(x, y, z) ?? [...s.drops.values()].find((d) => d.x === x && d.y === y && d.z === z)?.id ?? null;
   if (occupied || !v.set(x, y, z, T.LAKE)) return { ok: false, msg: 'Aqui não dá para despejar' };
-  s.inventory.replace(slot, Item.BALDE);
+  s.inventory.replace(slot, bucketEmptied(stack.item));
   return { ok: true, msg: 'Líquido despejado' };
 }
 

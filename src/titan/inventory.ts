@@ -98,7 +98,7 @@ export class Inventory {
   replace(slot: number, item: number): boolean {
     const c = this.s[slot];
     if (!c || c.count !== 1) return false;
-    this.s[slot] = { item, count: 1 };
+    this.s[slot] = c.wear && maxDurability(item) !== null ? { item, count: 1, wear: c.wear } : { item, count: 1 }; // o desgaste acompanha a troca (balde de madeira, ADR 0205)
     this.rev++;
     return true;
   }
