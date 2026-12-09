@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.311.0 — Arte das mudas de árvore (09/12/2026)
+- **ADR 0215.** Ícones de 16 px das mudas de carvalho, cerejeira e bétula (`make-orvalis-itens16.py`, estoque até o item e a regra de drop existirem). Sem mudança de regra, mapa ou protocolo.
+
 ## Orvalis v0.310.0 — O Tomé leva o Balde de Madeira (09/12/2026)
 - **ADR 0214.** Balde na bolsa e na mão do Tomé (atlas regenerado por `make-orvalis-tome-gaspar.py`) e fala ajustada. Encher na água fica para depois. Sem mudança de mapa ou protocolo.
 

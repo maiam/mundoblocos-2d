@@ -71,6 +71,7 @@ Este documento descreve **só o que existe hoje**. O histórico por entrega est�
 - **Mobília das casas (ADR 0157, v0.238.0):** Costa v104: Casa 1 (2 camas, Fornalha, mesa + 3 cadeiras), Casa 2 (mesa + 2 cadeiras entre as camas dos NPCs), Casa 3 (cama, mesa + 3 cadeiras, Mesa de Carpintaria); mesa = cerca + laje de carvalho, cadeira = degrau de carvalho.
 - **Relevo do terreno (ADR 0156, v0.237.0):** experimento por shader (`?relevo=1`, desligado): altura = brilho do texel, normal por derivadas, sol de `skyAt`; só terreno opaco.
 - **Roteiro dos NPCs (ADR 0155, v0.236.0):** relógio do dia (`NPC_SCHEDULE`), trilhas em grafo, encontro às 8000–10000 no cruzamento, sono nas camas da Casa 2 com porta aberta/fechada pelo NPC, pausa e olhar para quem chega a 3,5 m; Costa v103, protocolo 10 (a sala abre também o arquivo v102).
+- **Mudas (v0.311.0, ADR 0215):** só a arte (3 ícones em `arte16`, fora de `itens.json`); item, plantio e drop das folhas aguardam aprovação.
 - **Balde do Tomé (v0.310.0, ADR 0214):** bolsa e mão; encher na água pendente.
 - **Falas dos moradores (v0.309.0, ADR 0213, Costa v112):** encontro de quatro, `deedLine`, `FIRM_WARN_LINES`.
 - **Obras antigas (v0.308.0, ADR 0212):** `restore` sem `villa` adota o que foi posto sobre ar (`editedOverAir`).
