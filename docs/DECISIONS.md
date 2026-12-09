@@ -28,6 +28,7 @@
 | 0021 | Bichos da sala: o servidor roda as mesmas `Entities` (jogadores como avatares); o aparelho na sala só espelha (`CreatureMirror`); golpe/comida/mordida decididos pela sala; moradores locais | [0021](adr/0021-bichos-da-sala.md) |
 | 0022 | Escala visual: geometria e contratos de arte preservados, sem unidade nova; **cena de escala** `?escala=1` (só dev) compara sprites no renderizador real; catálogo, validação e normalização de alturas ficam para depois | [0022](adr/0022-escala-visual-e-cena-de-escala.md) |
 | Mercado (v0.93.57): as 3 lojas da cidade são um só cômodo "Mercado" com 3 entradas/saídas; mercador fixo **Bento** (`role: 'merchant'`, toque abre a loja); só consumíveis (`FOOD`) em **Moedas de Cobre** (`world/shop.ts`, preços provisórios); janela com a arte do dono do produto | domains/town, domains/npc |
+| 0052 | **Menu acessível na pausa (09/12/2026, ADR 0197):** o menu do canto superior direito fica acima da tela de pausa (que o cobria depois do Esc no computador). | ADR 0197 |
 | 0051 | **Assinatura de efeito das ferramentas (09/12/2026, ADR 0196):** gesto, rastro, som e partículas por ferramenta, tabela única em `titan/toolFx.ts`; só local, sem tremor de câmera, protocolo segue 15. | ADR 0196 |
 | 0050 | **Ícones de 16 px das ferramentas (08/12/2026, ADR 0195):** 13 ícones originais num estilo único por script; 70–77, 174–175 e 177 saem de `arte32` para `arte16`; arco e flecha trocados. | ADR 0195 |
 | 0049 | **Recuo da investida (08/12/2026, ADR 0194):** 1,8× o recuo comum, `kn` opcional em `hurt`; protocolo segue 15. |
