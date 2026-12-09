@@ -32,6 +32,7 @@
 | 0060 | **Balde de Madeira (09/12/2026, ADR 0205):** itens 190/191, 32 usos, mesma mecânica do balde do Titã. |
 | 0061 | **Passarinho e Morcego (09/12/2026, ADR 0206):** fauna ambiente que voa, morcego só revida; protocolo 16. |
 | 0065 | **A vila reage à obra; moradores usam bolsa e receitas (09/12/2026, ADR 0210).** |
+| 0066 | **Tarefas dos NPCs pelas trilhas; Casa 3 no grafo, Costa v111 (09/12/2026, ADR 0211).** |
 | 0064 | **Grutas: solo v7 e Costa v110 (09/12/2026, ADR 0209).** |
 | 0063 | **Leite da vaca com o Balde de Madeira (09/12/2026, ADR 0208).** |
 | 0062 | **Passarinho azul/amarelo, sons dos voadores e revide exato (09/12/2026, ADR 0207).** |
@@ -166,6 +167,7 @@
 | 0063 | **Aceita** — Orvalis: leite da vaca com o Balde de Madeira | [adr/0208](adr/0208-leite-da-vaca.md) |
 | 0064 | **Aceita** — Orvalis: grutas (câmara + túnel) no solo v7 e na Costa v110 | [adr/0209](adr/0209-grutas.md) |
 | 0065 | **Aceita** — Orvalis: reação da vila, Tomé desfaz obra, bolsa e receitas dos NPCs | [adr/0210](adr/0210-vila-e-moradores.md) |
+| 0066 | **Aceita** — Orvalis: tarefas dos NPCs seguem as trilhas, Costa v111 | [adr/0211](adr/0211-tarefas-pelas-trilhas.md) |
 | 0055 | **Aceita** — Orvalis: texturas de bloco originais de 16 px | [adr/0200](adr/0200-texturas-de-bloco-16px-originais.md) |
 | 0054 | **Aceita** — Orvalis: Fogueira e Tochas em 3D com chama animada, partículas e crepitar | [adr/0199](adr/0199-fogueira-e-tochas-3d-chama-animada.md) |
 | 0053 | **Aceita** — Titã: arte de 32 × 32 nos fragmentos, na lanterna e no junco; atlas de itens 128 × 128 e interface em escala inteira | [adr/0053](adr/0053-titan-arte-32px-itens-e-junco.md) |

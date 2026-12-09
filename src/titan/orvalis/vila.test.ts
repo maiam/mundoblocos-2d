@@ -124,8 +124,9 @@ describe('moradores da Costa na vila', () => {
     const stone = () => [...Array(36).keys()].reduce((a, i) => a + (g.bag.get(i)?.item === Item.STONE ? g.bag.get(i)!.count : 0), 0), s0 = stone();
     const has = () => [...Array(36).keys()].some((i) => g.bag.get(i)?.item === Item.ESPADA_PEDRA);
     expect(has()).toBe(false);
-    for (let t = 0; t < 150 && !has(); t += 0.1) r.tick(0.1);
-    expect(has()).toBe(true); expect(stone()).toBe(s0 - 2);
+    let inside = false; // ADR 0211: vai pelas trilhas e entra pela porta (x 12), não pela parede
+    for (let t = 0; t < 150 && !has(); t += 0.1) { r.tick(0.1); if (g.body.x > 13 && g.body.x < 18 && g.body.z > 5 && g.body.z < 11) inside = true; }
+    expect(has()).toBe(true); expect(stone()).toBe(s0 - 2); expect(inside).toBe(true);
     expect(id).toBeGreaterThan(0);
   }, 60000);
 });
