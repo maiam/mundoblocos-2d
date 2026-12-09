@@ -37,6 +37,7 @@ F.MAT.update({
     'leite': [(200, 204, 214), (230, 232, 238), (248, 248, 250), (255, 255, 255)],
     'folhaC': [(166, 78, 112), (214, 120, 152), (240, 162, 190), (255, 206, 222)],
     'folhaB': [(88, 124, 44), (130, 170, 62), (172, 206, 96), (214, 232, 142)],
+    'maca': [(120, 24, 28), (186, 40, 40), (226, 72, 62), (248, 132, 116)],
     'fogo': [(180, 50, 20), (236, 110, 30), (255, 170, 50), (255, 235, 130)],
 })
 
@@ -106,6 +107,17 @@ def muda(especie):
         c.ellipse(4.4, 8, 2.2, 1.6, leaf); c.ellipse(11.6, 9, 2.2, 1.6, leaf)
         c.line(8, 10, 6, 8, stem, tone=1); c.line(8, 11, 10, 9, stem, tone=1)
         c.put(7, 3, leaf, 3); c.put(4, 7, leaf, 3); c.put(8, 5, leaf, 0)
+    return c.render()
+
+
+def maca():
+    c = C()
+    c.ellipse(5.4, 9, 3.4, 4.6, 'maca'); c.ellipse(10.6, 9, 3.4, 4.6, 'maca')  # duas metades arredondadas
+    c.rect(5, 6, 10, 12, 'maca')
+    c.line(8, 5, 9, 2, 'madeira', tone=1)  # cabo
+    c.ellipse(11, 3, 2.2, 1.2, 'folha'); c.put(10, 3, 'folha', 3)
+    for p_ in ((5, 8), (5, 9), (6, 7)):
+        c.put(p_[0], p_[1], 'maca', 3)  # brilho
     return c.render()
 
 
@@ -286,7 +298,7 @@ def bau(w):
 
 
 def todos():
-    d = {'haste_madeira': haste(), 'bola_argila': bola_argila(), 'tijolo': tijolo(), 'trigo': trigo(), 'cenoura': cenoura(), 'batata': batata(), 'tomate': tomate(), 'fogueira': fogueira(), 'tocha': tocha(), 'balde_madeira': balde_madeira(False), 'balde_madeira_agua': balde_madeira(True), 'balde_madeira_leite': balde_madeira(False, True)}
+    d = {'maca': maca(), 'haste_madeira': haste(), 'bola_argila': bola_argila(), 'tijolo': tijolo(), 'trigo': trigo(), 'cenoura': cenoura(), 'batata': batata(), 'tomate': tomate(), 'fogueira': fogueira(), 'tocha': tocha(), 'balde_madeira': balde_madeira(False), 'balde_madeira_agua': balde_madeira(True), 'balde_madeira_leite': balde_madeira(False, True)}
     for e in MUDAS:
         d[f'muda_{e}'] = muda(e)
     for w in WOODS:
