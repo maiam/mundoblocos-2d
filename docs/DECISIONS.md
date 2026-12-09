@@ -28,6 +28,7 @@
 | 0021 | Bichos da sala: o servidor roda as mesmas `Entities` (jogadores como avatares); o aparelho na sala só espelha (`CreatureMirror`); golpe/comida/mordida decididos pela sala; moradores locais | [0021](adr/0021-bichos-da-sala.md) |
 | 0022 | Escala visual: geometria e contratos de arte preservados, sem unidade nova; **cena de escala** `?escala=1` (só dev) compara sprites no renderizador real; catálogo, validação e normalização de alturas ficam para depois | [0022](adr/0022-escala-visual-e-cena-de-escala.md) |
 | Mercado (v0.93.57): as 3 lojas da cidade são um só cômodo "Mercado" com 3 entradas/saídas; mercador fixo **Bento** (`role: 'merchant'`, toque abre a loja); só consumíveis (`FOOD`) em **Moedas de Cobre** (`world/shop.ts`, preços provisórios); janela com a arte do dono do produto | domains/town, domains/npc |
+| 0055 | **Texturas de bloco de 16 px (09/12/2026, ADR 0200):** 38 tiles do Orvalis originais por script; limita a ADR 0143 (32 px) a modelos, criaturas e Titã; Titã e degrau/mureta de pedra ficam fora. | ADR 0200 |
 | 0054 | **Fogueira e Tochas em 3D (09/12/2026, ADR 0199):** caixas + chama de 4 quadros animada no shader, fagulhas, fumaça e crepitar; só visual/áudio, sem regra, save ou rede; luz do terreno não tremula. | ADR 0199 |
 | 0053 | **Ícones de 16 px dos itens restantes (09/12/2026, ADR 0198):** 32 ícones originais (haste a baús) no estilo das ferramentas; `arte32/itens.json` vazio; texturas de bloco, criaturas e Titã seguem fora. | ADR 0198 |
 | 0052 | **Menu acessível na pausa (09/12/2026, ADR 0197):** o menu do canto superior direito fica acima da tela de pausa (que o cobria depois do Esc no computador). | ADR 0197 |
@@ -145,6 +146,7 @@
 | 0056 | **Aceita** — Titã: Laje de Rocha inferior, superior e dupla (ids no bloco, colocação por face e altura, física pela faixa da célula) | [adr/0056](adr/0056-titan-lajes-superior-e-dupla.md) |
 | 0055 | **Aceita** — Titã: salto automático em degrau de 1 bloco e quebra contínua ao arrastar a mira segurando (altera em parte a ADR 0042) | [adr/0055](adr/0055-titan-salto-automatico-e-quebra-continua.md) |
 | 0054 | **Aceita** — Titã: som da rocha sintetizado na hora com a Web Audio API (sem arquivos), golpe seco e quebra em camadas | [adr/0054](adr/0054-titan-som-sintetizado-da-rocha.md) |
+| 0055 | **Aceita** — Orvalis: texturas de bloco originais de 16 px | [adr/0200](adr/0200-texturas-de-bloco-16px-originais.md) |
 | 0054 | **Aceita** — Orvalis: Fogueira e Tochas em 3D com chama animada, partículas e crepitar | [adr/0199](adr/0199-fogueira-e-tochas-3d-chama-animada.md) |
 | 0053 | **Aceita** — Titã: arte de 32 × 32 nos fragmentos, na lanterna e no junco; atlas de itens 128 × 128 e interface em escala inteira | [adr/0053](adr/0053-titan-arte-32px-itens-e-junco.md) |
 | 0052 | **Aceita** — Titã: Mesa de Trabalho com quatro orientações no id do bloco, frente voltada para o jogador | [adr/0052](adr/0052-titan-mesa-voltada-para-o-jogador.md) |

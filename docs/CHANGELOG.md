@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.295.0 — Texturas de bloco originais de 16 px (09/12/2026)
+- **ADR 0200.** 38 tiles do terreno do Orvalis refeitos em 16 px por `scripts/make-orvalis-blocos16.py` (grama, terra, areia, pedra lisa, tijolo e laje de pedra, solo arado/caminho/infértil, argila, tijolos, fornalha, carvão, abóbora, melancia, alga seca e 10 corais); a Pedra bruta v2 do dono e a madeira/folhas/vidro já originais ficam. Atlas e ícones regenerados; ids, layout e regras iguais. Titã, degrau/mureta de pedra e modelos 3D seguem como estavam.
+
 ## Orvalis v0.294.0 — Fogueira e Tochas em 3D com chama animada (09/12/2026)
 - **ADR 0199.** Pela Wiki (modelos 3D, chama animada, fagulhas/fumaça, `crackle`), a tocha, a tocha de parede e a fogueira deixam de ser sprites planos: caixas de arte própria (`scripts/make-orvalis-fogo.py` → `orvalis-fogo.webp`, 128 × 32) com **chama de 4 quadros animada no shader**, tremular de ±8 % no brilho da chama, **fagulhas e fumaça** (`titan/fireFx.ts`) e **crepitar sintetizado** da fogueira (≤ 16 m). A fogueira não gira mais para a câmera. Ícone da Tocha refeito em 16 px. Luz 14/15 e regras iguais; só do aparelho (sem save, rede ou servidor; protocolo 15). O terreno em volta não tremula (luz gravada nos vértices).
 
