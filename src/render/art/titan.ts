@@ -73,6 +73,8 @@ import gasparAtlas from '../../assets/orvalis-gaspar.webp';
 import camasAtlas from '../../assets/orvalis-camas.webp';
 import bauOrvalisAtlas from '../../assets/orvalis-bau.webp';
 import fogoOrvalisAtlas from '../../assets/orvalis-fogo.webp';
+import astrosOrvalis from '../../assets/orvalis-astros.webp';
+import nuvensOrvalis from '../../assets/orvalis-nuvens.webp';
 import cadeiraModel from '../../assets/titan-cadeira.json';
 import juncoTile from '../../assets/titan-junco-tile.webp';
 import portaTex from '../../assets/titan-porta.webp';
@@ -143,6 +145,8 @@ export const titanMuretaPedraUrl: string = muretaPedraTex; // Mureta de Pedra (A
 export const orvalisFazendaUrls = { porco: fazendaPorco, vaca: fazendaVaca, ovelha: fazendaOvelha, galinha: fazendaGalinha, passaro: fazendaPassaro, passaroAmarelo: fazendaPassaroAmarelo, morcego: fazendaMorcego } as const; // fauna de fazenda do Orvalis (ADR 0124): um atlas UV por animal (128 × 128; UVs em fração de 64 × 144)
 export const orvalisPersonagensUrl: string = personagensAtlas; // personagens jogáveis (ADR 0183): 6 skins de 64 × 144 empilhadas (64 × 384), na ordem de `landing/personagens.ts`
 export const orvalisGrunhoUrl = grunhoAtlas; // Grunho Casca-Rachada (ADR 0147): atlas UV de 128 × 128
+export const orvalisAstrosUrl = astrosOrvalis; // sol + 8 luas, 144 × 16 (ADR 0220)
+export const orvalisNuvensUrl = nuvensOrvalis; // máscara de nuvens 64 × 64 que repete (ADR 0220)
 export const orvalisFogoUrl = fogoOrvalisAtlas; // Tochas e Fogueira do Orvalis em 3D (ADR 0199): atlas de 128 × 32 (estático + 4 quadros de chama)
 export const orvalisBauUrl = bauOrvalisAtlas; // Baú de Carvalho do Orvalis (ADR 0158 e 0173): atlas de 64 × 16 (4 tiles: frente, lado, topo, fundo)
 export const orvalisCamasUrl = camasAtlas; // camas do Orvalis (ADR 0153): atlas de 64 × 144 (cor × topo/frente)

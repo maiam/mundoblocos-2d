@@ -35,6 +35,7 @@ import { wallModelData } from './muretaModel';
 import { doorAngle, doorMoving, doorPivot, DOOR_CLOSED_CENTER, stepDoor } from '../titan/doorPose';
 import { lidIdle, stepLid } from '../titan/lid';
 import { moonTexture } from './titanMoon';
+import { CloudLayer } from './titanClouds';
 import { fogueiraModel, tochaModels, FIRE_U0, FIRE_FRAME_U, FIRE_FRAMES } from './fogoModel';
 import { RainLayer } from './titanRain';
 
@@ -62,6 +63,9 @@ const CAMPFIRE_GLOW = 0.9;
 const ITEM_HOP_S = 0.4, ITEM_FLY_S = 0.14;
 const MESH_BUDGET_MS = 6;
 
+/** Tamanho (m, a 270 m do olho) do sol e da lua com arte (Orvalis, ADR 0220). */
+const ASTRO_SUN = 40, ASTRO_MOON = 30;
+
 export class TitanRenderer {
   readonly renderer: THREE.WebGLRenderer;
   readonly camera: THREE.PerspectiveCamera;
@@ -81,7 +85,10 @@ export class TitanRenderer {
   private readonly sun: THREE.Sprite;
   /** Lua (ADR 0118): sprite com a textura da fase; 8 texturas criadas na primeira vez que cada fase aparece. */
   private readonly moon: THREE.Sprite;
-  private readonly moonTex: Array<THREE.DataTexture | null> = new Array(8).fill(null);
+  private readonly moonTex: Array<THREE.Texture | null> = new Array(8).fill(null);
+  /** Arte do sol e das luas e camada de nuvens do Orvalis (ADR 0220). */
+  private astroTex: THREE.Texture | null = null;
+  private clouds: CloudLayer | null = null;
   private readonly rainLayer = new RainLayer();
   private rainLevel = 0;
   /** Sobreposição de rachaduras sobre o bloco em quebra: uma caixa só, reaproveitada (nenhuma malha de chunk muda). */
@@ -206,7 +213,7 @@ export class TitanRenderer {
   private avatarAmp = 0; private avatarPhase = 0; // balanço de braços e pernas ao andar
   private readonly itemMats: Record<number, THREE.SpriteMaterial> = {};
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly volume: TitanVolume, atlas: HTMLImageElement, hotbarAtlas: HTMLImageElement, cracksAtlas: HTMLImageElement, lanternAtlas: HTMLImageElement, extra: { workbenchAtlas: HTMLImageElement; escadaAtlas: HTMLImageElement; bauAtlas: HTMLImageElement; camaAtlas: HTMLImageElement; braseiroAtlas: HTMLImageElement; juncoTile: HTMLImageElement; degrauPedra: HTMLImageElement; degrauMadeira: HTMLImageElement; cercaMadeira: HTMLImageElement; portaMadeira: HTMLImageElement; muretaPedra: HTMLImageElement; horta: HTMLImageElement; porta: HTMLImageElement; reed: HTMLImageElement; cultivo: HTMLImageElement; lake: HTMLImageElement; margemAtlas: HTMLImageElement; nozAtlas: HTMLImageElement; farejadorAtlas: HTMLImageElement; /** Fauna de fazenda do Orvalis (ADR 0124): um atlas UV de 64 × 64 por animal. */ fazenda?: Record<FazendaKey, HTMLImageElement>; grunho?: HTMLImageElement; bento?: HTMLImageElement; amelia?: HTMLImageElement; tome?: HTMLImageElement; gaspar?: HTMLImageElement; camas?: HTMLImageElement; bauO?: HTMLImageElement; fogo?: HTMLImageElement; /** Texturas de 8 px da vista isométrica (atlas de terreno e água; ADR 0106). */ iso?: { atlas: HTMLImageElement; lake: HTMLImageElement }; /** Modelos só do Titã (ADR 0163); ausentes no Orvalis. */ models?: TitaModels }, private readonly perf: TitanPerf | null = null) {
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly volume: TitanVolume, atlas: HTMLImageElement, hotbarAtlas: HTMLImageElement, cracksAtlas: HTMLImageElement, lanternAtlas: HTMLImageElement, extra: { workbenchAtlas: HTMLImageElement; escadaAtlas: HTMLImageElement; bauAtlas: HTMLImageElement; camaAtlas: HTMLImageElement; braseiroAtlas: HTMLImageElement; juncoTile: HTMLImageElement; degrauPedra: HTMLImageElement; degrauMadeira: HTMLImageElement; cercaMadeira: HTMLImageElement; portaMadeira: HTMLImageElement; muretaPedra: HTMLImageElement; horta: HTMLImageElement; porta: HTMLImageElement; reed: HTMLImageElement; cultivo: HTMLImageElement; lake: HTMLImageElement; margemAtlas: HTMLImageElement; nozAtlas: HTMLImageElement; farejadorAtlas: HTMLImageElement; /** Fauna de fazenda do Orvalis (ADR 0124): um atlas UV de 64 × 64 por animal. */ /** Sol + 8 luas (144 × 16) e máscara das nuvens (64 × 64) do Orvalis (ADR 0220); sem eles (Titã) o céu é o de antes. */ astros?: HTMLImageElement; nuvens?: HTMLImageElement; fazenda?: Record<FazendaKey, HTMLImageElement>; grunho?: HTMLImageElement; bento?: HTMLImageElement; amelia?: HTMLImageElement; tome?: HTMLImageElement; gaspar?: HTMLImageElement; camas?: HTMLImageElement; bauO?: HTMLImageElement; fogo?: HTMLImageElement; /** Texturas de 8 px da vista isométrica (atlas de terreno e água; ADR 0106). */ iso?: { atlas: HTMLImageElement; lake: HTMLImageElement }; /** Modelos só do Titã (ADR 0163); ausentes no Orvalis. */ models?: TitaModels }, private readonly perf: TitanPerf | null = null) {
     this.tm = extra.models ?? EMPTY_TITA_MODELS;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -253,10 +260,18 @@ export class TitanRenderer {
     // sol: um ponto quadrado (combina com os voxels), só aparece com o sol alto
     this.sun = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xfff0c8, fog: false, transparent: true, depthWrite: false }));
     this.sun.scale.set(16, 16, 1);
+    if (extra.astros) { // Orvalis (ADR 0220): sol e luas com arte de 16 px (pixelados), maiores que o ponto do Titã; as nuvens vêm do mesmo ponto
+      this.astroTex = new THREE.Texture(extra.astros);
+      this.astroTex.colorSpace = THREE.SRGBColorSpace; this.astroTex.magFilter = THREE.NearestFilter; this.astroTex.minFilter = THREE.NearestFilter; this.astroTex.generateMipmaps = false; this.astroTex.needsUpdate = true;
+      const sunTex = this.astroTex.clone(); sunTex.repeat.set(1 / 9, 1); sunTex.offset.set(0, 0); sunTex.needsUpdate = true;
+      (this.sun.material as THREE.SpriteMaterial).map = sunTex; this.sun.renderOrder = -0.8;
+    }
+    if (extra.nuvens) { this.clouds = new CloudLayer(extra.nuvens); this.scene.add(this.clouds.mesh); }
     this.sun.visible = false;
     this.scene.add(this.sun);
     this.moon = new THREE.Sprite(new THREE.SpriteMaterial({ fog: false, transparent: true, depthWrite: false }));
-    this.moon.scale.set(14, 14, 1);
+    this.moon.scale.set(this.astroTex ? ASTRO_MOON : 14, this.astroTex ? ASTRO_MOON : 14, 1);
+    if (this.astroTex) this.moon.renderOrder = -0.8;
     this.moon.visible = false;
     this.scene.add(this.moon);
     this.scene.add(this.rainLayer.mesh);
@@ -1218,6 +1233,7 @@ export class TitanRenderer {
     if (!iso) this.updateUnderwater(eye, time); // na isométrica a câmera não está na água: sem mergulho
     this.sun.position.set(eye.x + this.sunDir[0] * 270, eye.y + this.sunDir[1] * 270, eye.z + this.sunDir[2] * 270);
     this.moon.position.set(eye.x + this.moonDir[0] * 270, eye.y + this.moonDir[1] * 270, eye.z + this.moonDir[2] * 270);
+    this.clouds?.update(eye, time, !iso && this.under.mix < 0.6);
     this.rainLayer.update(eye, iso || this.under.mix > 0.6 ? 0 : this.rainLevel, time); // chuva só em primeira pessoa e fora d'água
     // edições aparecem no mesmo quadro (sem orçamento); só a geração inicial é repartida entre quadros
     this.built = 0;
@@ -1304,10 +1320,15 @@ export class TitanRenderer {
     this.sun.visible = sky.sun.alpha > 0.01 && this.mode === 'fp';
     (this.sun.material as THREE.SpriteMaterial).opacity = sky.sun.alpha;
     this.sunDir = sky.sun.dir;
+    if (this.astroTex) { // Orvalis: o disco esquenta (laranja) e cresce perto do horizonte; a lua usa o quadro da fase
+      (this.sun.material as THREE.SpriteMaterial).color.setRGB(sky.sunLook.color[0], sky.sunLook.color[1], sky.sunLook.color[2], THREE.SRGBColorSpace);
+      const ss = ASTRO_SUN * sky.sunLook.scale; this.sun.scale.set(ss, ss, 1);
+    }
+    this.clouds?.setLook(sky.cloud.color, sky.cloud.alpha);
     this.reliefSun.value.set(...(sky.sun.alpha > 0.01 ? sky.sun.dir : sky.moon.dir)); this.reliefAlpha = Math.max(sky.sun.alpha, 0.3); this.applyRelief();
     this.moonDir = sky.moon.dir;
     const mat = this.moon.material as THREE.SpriteMaterial;
-    const tex = this.moonTex[sky.moon.phase] ??= moonTexture(sky.moon.phase);
+    const tex = this.moonTex[sky.moon.phase] ??= this.astroTex ? this.moonFrame(sky.moon.phase) : moonTexture(sky.moon.phase);
     if (mat.map !== tex) { mat.map = tex; mat.needsUpdate = true; }
     mat.opacity = sky.moon.alpha;
     this.moon.visible = sky.moon.alpha > 0.01 && this.mode === 'fp';
@@ -1316,6 +1337,12 @@ export class TitanRenderer {
     for (const m of Object.values(this.itemMats)) m.color.setScalar(k);
     this.itemDim = k;
     this.applyUnderwater(); // por último: o mergulho compõe por cima do céu da hora (ambiente, cúpula, sol)
+  }
+
+  /** Quadro `phase` (0–7) das luas do atlas de astros: textura que compartilha a imagem e só muda `offset`/`repeat`. */
+  private moonFrame(phase: number): THREE.Texture {
+    const t = this.astroTex!.clone(); t.repeat.set(1 / 9, 1); t.offset.set((1 + phase) / 9, 0); t.needsUpdate = true;
+    return t;
   }
 
   /** Saturno: 0 (escondido) a 1 (no pico da janela rara). Só um número no shader do céu. */

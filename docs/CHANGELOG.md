@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.316.0 — Céu do Orvalis (09/12/2026)
+- **ADR 0220.** Nuvens (plano em Y 192 com deriva para oeste, cor pela hora e pela chuva), sol e 8 luas com arte de 16 px, arco do Sol da Wiki (nascer 22 300, pôr 13 702), estrelas em 3 brilhos que giram com o dia, paletas de amanhecer, nascer, dourada, entardecer e crepúsculo; só o Orvalis, sem mudar horários, save nem protocolo. `?hora=entardecer|amanhecer`. Arte: `make-orvalis-ceu.py`.
+
 ## Orvalis v0.315.0 — Fonte infinita (09/12/2026)
 - **ADR 0219.** Célula de fluxo com 2 fontes vizinhas e apoio vira fonte (Wiki); o lago raspado se refaz. `WATER_SOURCE_CONVERSION` liga/desliga. Servidor: pacote novo.
 

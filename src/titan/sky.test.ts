@@ -263,3 +263,35 @@ describe('lua e chuva no céu (ADR 0118)', () => {
     expect(skyAt(t, 'orvalis', 0, 3)).toEqual({ ...dry, moon: { ...dry.moon, phase: 3 } }); // chuva 0 = o céu de sempre
   });
 });
+
+describe('céu do Orvalis (ADR 0220): arco da Wiki, nuvens, estrelas e horas de transição', () => {
+  const at = (t: number, rain = 0) => skyAt(tickFrac(t), 'orvalis', rain);
+  it('o Sol fica à vista de 22 300 a 13 702 (nasce a leste, põe-se a oeste) e a lua do fim da tarde ao amanhecer; o Titã mantém o arco antigo', () => {
+    expect(at(22200).sun.alpha).toBe(0); expect(at(22300).sun.alpha).toBe(0); expect(at(22900).sun.alpha).toBeGreaterThan(0.9);
+    expect(at(13500).sun.alpha).toBeGreaterThan(0); expect(at(13750).sun.alpha).toBe(0); expect(at(18000).sun.alpha).toBe(0);
+    expect(at(23000).sun.dir[0]).toBeGreaterThan(0.5); expect(at(13000).sun.dir[0]).toBeLessThan(-0.5); // leste ao nascer, oeste ao pôr
+    expect(at(6000).sun.dir[1]).toBeGreaterThan(0.9);
+    expect(at(18000).moon.alpha).toBe(1); expect(at(6000).moon.alpha).toBe(0);
+    expect(skyAt(tickFrac(12500), 'titan').sun.alpha).toBe(0); // Titã: o Sol some às 12 000
+  });
+  it('as nuvens ficam claras de dia, alaranjadas ao pôr do sol, azul-escuras à noite e cinza na chuva', () => {
+    const noon = at(6000).cloud, dusk = at(12500).cloud, night = at(18000).cloud, rain = at(6000, 1).cloud;
+    expect(luma(noon.color)).toBeGreaterThan(0.9); expect(luma(night.color)).toBeLessThan(0.45); expect(night.alpha).toBeLessThan(noon.alpha);
+    expect(dusk.color[0]).toBeGreaterThan(dusk.color[2] + 0.15); expect(night.color[2]).toBeGreaterThan(night.color[0]);
+    expect(Math.abs(rain.color[0] - rain.color[1])).toBeLessThan(0.02); expect(luma(rain.color)).toBeLessThan(luma(noon.color));
+    for (const t of [0, 3000, 6000, 12000, 13000, 18000, 22300, 23500]) for (const c of at(t).cloud.color) { expect(c).toBeGreaterThanOrEqual(0); expect(c).toBeLessThanOrEqual(1); }
+  });
+  it('o céu é contínuo nas horas de transição e as estrelas giram com o dia (só o Orvalis tem as ricas)', () => {
+    for (let t = 0; t < DAY_TICKS; t += 200) {
+      const a = at(t), b = at(t + 200);
+      for (let i = 0; i < 3; i++) { expect(Math.abs(a.horizon[i] - b.horizon[i])).toBeLessThan(0.4); expect(Math.abs(a.zenith[i] - b.zenith[i])).toBeLessThan(0.4); }
+      expect(Math.abs(a.ambient - b.ambient)).toBeLessThan(0.14); // não mais íngreme que a curva de antes (≈ 0,13 por 200 ticks)
+    }
+    expect(at(18000).starSky.rich).toBe(true); expect(skyAt(tickFrac(18000), 'titan').starSky.rich).toBe(false);
+    expect(at(6000).starSky.rot).toBeCloseTo(Math.PI / 2, 9); expect(at(12000).starSky.rot).toBeCloseTo(Math.PI, 9);
+    expect(luma(at(12500).horizon)).toBeGreaterThan(luma(at(18000).horizon)); // o entardecer é bem mais claro que a noite
+  });
+  it('?hora= aceita entardecer e amanhecer (só para teste)', () => {
+    expect(parseHora('entardecer')).toBe(tickFrac(12500)); expect(parseHora('Amanhecer')).toBe(tickFrac(23200));
+  });
+});
