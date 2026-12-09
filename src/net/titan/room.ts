@@ -27,6 +27,7 @@ import { Inventory, type InventoryData } from '../../titan/inventory';
 import { EYE_HEIGHT, newBody, type Hit } from '../../titan/physics';
 import type { ChunkRecord, TitanHeader } from '../../titan/save';
 import { tickLeaves } from '../../titan/leaves';
+import { tickSaplings } from '../../titan/saplings';
 import { cropsToData, fresh, generatorFor, headerOf, isRaining, resume, tickCrops, tickFurnaces, tickRegrow, tickWeather, type TitanSession } from '../../titan/session';
 import { advanceDay, canSleep, isNightTime } from '../../titan/sky';
 import { tickAmbient } from '../../titan/ambient';
@@ -499,6 +500,7 @@ export class TitanRoom {
     for (const p of this.players.values()) {
       const b = p.view.body;
       if (tickCrops(w, dt / n, this.rand, { x: b.x, z: b.z })) this.dirty = true;
+      if (tickSaplings(w, dt / n, this.rand, { x: b.x, z: b.z })) this.dirty = true; // a muda vira árvore também na sala (ADR 0217)
       const c = collectNearby(p.view, b.x, b.y, b.z, dt);
       if (c.collected) this.dirty = true;
       if (c.collected) out.push({ to: p.id, msg: { t: 'bag', bag: p.view.inventory.toData() } });

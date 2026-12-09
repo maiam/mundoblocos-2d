@@ -1,7 +1,7 @@
 import type { TerrainGen } from './terrain';
 import { LightEngine, lightKey } from './light';
 import { SkyLight, type SkyKind } from './skylight';
-import { CORAL_KINDS, TRAPDOOR_KINDS, WOOD_DOOR_KINDS, FENCE_KINDS, GATE_KINDS, WOOD_STAIR_KINDS, fenceId, fenceMaskFor, isFence, isGateOpen, tallBoxes, woodOf, isLeaves, isLog, isCampfire, isTorch, isWaterPlant, isWall, MURETA_KINDS, wallId, wallMaskFor, blockBoxes, blockHeight, blockSpan, type CellBox, chunkKey, chunkOf, columnIndex, blocksLight, isLadder, isMarco, isOccupied, isSolid, isTarget, isWorkbench, localOf, lightLevelOf, modelOf, type ModelKindName, sectionOf, T, T_MAX, unpackIndex, Y_MAX, Y_MIN } from './voxel';
+import { CORAL_KINDS, TRAPDOOR_KINDS, WOOD_DOOR_KINDS, FENCE_KINDS, GATE_KINDS, WOOD_STAIR_KINDS, fenceId, fenceMaskFor, isFence, isGateOpen, tallBoxes, woodOf, isLeaves, isLog, isCampfire, isTorch, isSapling, isWaterPlant, isWall, MURETA_KINDS, wallId, wallMaskFor, blockBoxes, blockHeight, blockSpan, type CellBox, chunkKey, chunkOf, columnIndex, blocksLight, isLadder, isMarco, isOccupied, isSolid, isTarget, isWorkbench, localOf, lightLevelOf, modelOf, type ModelKindName, sectionOf, T, T_MAX, unpackIndex, Y_MAX, Y_MIN } from './voxel';
 
 /**
  * Volume do Titã: base gerada (pura) + edições do jogador por chunk (ADR 0039). Fonte de verdade da leitura, da colisão e da edição.
@@ -95,6 +95,21 @@ export class TitanVolume {
   /** Gancho de edição (ADR 0104): a sala do servidor o usa para repassar cada célula mudada aos jogadores. Fora da sala fica nulo. */
   onSet: ((x: number, y: number, z: number, id: number) => void) | null = null;
 
+  // ---- Mudas e árvores crescidas (ADR 0217) ----
+  /** Mudas postas (chave "x,y,z"), mantidas por `set`; ao reabrir um arquivo vêm das edições (`saplingsFromEdits`). Só de execução. */
+  readonly saplings = new Map<string, [number, number, number]>();
+  saplingScanned = false;
+  /** Folhas **crescidas de uma muda** (chave "x,y,z"): decaem como as geradas (ADR 0217); vão no save (`header.grown`). */
+  readonly grownLeaves = new Set<string>();
+  saplingsFromEdits(): Array<[number, number, number]> {
+    const out: Array<[number, number, number]> = [];
+    for (const [key, cells] of this.edits) {
+      const [cx, cz] = key.split(',').map(Number);
+      for (const [idx, id] of cells) if (isSapling(id)) { const u = unpackIndex(idx); out.push([cx * 16 + u.lx, u.y, cz * 16 + u.lz]); }
+    }
+    return out;
+  }
+
   // ---- Decaimento das folhas (ADR 0167; só de execução, fora do save; `titan/leaves.ts`) ----
   /** Folhas geradas a vigiar (chave "x,y,z"). */
   readonly leafWatch = new Map<string, [number, number, number]>();
@@ -138,6 +153,8 @@ export class TitanVolume {
     }
     this.dirty.set(key, ++this.chunkRev);
     if (((isLog(current) && !isLog(id)) || (isLeaves(current) && !isLeaves(id) && !isLog(id))) && this.leafPending.length < 6000) this.leafPending.push(x, y, z); // tora ou folha saiu: as folhas ao redor podem perder o apoio (ADR 0167)
+    if (this.grownLeaves.size && !isLeaves(id)) this.grownLeaves.delete(`${x},${y},${z}`); // a folha crescida saiu (ADR 0217)
+    if (isSapling(id)) this.saplings.set(`${x},${y},${z}`, [x, y, z]); else if (isSapling(current)) this.saplings.delete(`${x},${y},${z}`);
     this.markSections(x, y, z);
     this.updateLight(x, y, z, current, id);
     this.onSet?.(x, y, z, id);
@@ -166,7 +183,7 @@ export class TitanVolume {
 
   /** Coloca um sólido na célula (ar ou líquido; o líquido é deslocado, mas continua na base para voltar depois). */
   place(x: number, y: number, z: number, id: number): boolean {
-    if (!isSolid(id) && id !== T.LANTERN && !isMarco(id) && id !== T.MAT && !isLadder(id) && !isTorch(id) && !isCampfire(id)) return false;
+    if (!isSolid(id) && id !== T.LANTERN && !isMarco(id) && id !== T.MAT && !isLadder(id) && !isTorch(id) && !isCampfire(id) && !isSapling(id)) return false;
     if (isOccupied(this.get(x, y, z))) return false;
     return this.set(x, y, z, id);
   }
@@ -264,7 +281,7 @@ export class TitanVolume {
 
   // ---- Luz de lanterna ----
   /** Modelos 3D colocados (mesa, Marco de Margem, Painel de Junco): o renderer desenha uma instância por célula; `modelVersion` muda a cada peça posta, retirada ou carregada. */
-  private readonly models: Record<ModelKindName, Map<number, [number, number, number, number]>> = { workbench: new Map(), marco: new Map(), painel: new Map(), escada: new Map(), bau: new Map(), bauO: new Map(), bauC: new Map(), bauB: new Map(), cama: new Map(), camaPalha: new Map(), camaBranca: new Map(), camaPalhaCerejeira: new Map(), camaBrancaCerejeira: new Map(), camaPalhaBetula: new Map(), camaBrancaBetula: new Map(), braseiro: new Map(), braseiroAceso: new Map(), degrau: new Map(), degrauPedra: new Map(), cadeira: new Map(), porta: new Map(), tocha: new Map(), tochaParede: new Map(), fogueira: new Map(), ervaMarinha: new Map(), ervaAlta: new Map(), ervaAltaTopo: new Map(), alga: new Map(), algaTopo: new Map(), ...Object.fromEntries(CORAL_KINDS.map((k) => [k, new Map()])), ...Object.fromEntries(WOOD_STAIR_KINDS.map((k) => [k, new Map()])), ...Object.fromEntries(FENCE_KINDS.map((k) => [k, new Map()])), ...Object.fromEntries(WOOD_DOOR_KINDS.map((k) => [k, new Map()])), ...Object.fromEntries(TRAPDOOR_KINDS.map((k) => [k, new Map()])), ...Object.fromEntries(GATE_KINDS.map((k) => [k, new Map()])), ...Object.fromEntries(MURETA_KINDS.map((k) => [k, new Map()])) } as Record<ModelKindName, Map<number, [number, number, number, number]>>;
+  private readonly models: Record<ModelKindName, Map<number, [number, number, number, number]>> = { mudaCarvalho: new Map(), mudaCerejeira: new Map(), mudaBetula: new Map(), workbench: new Map(), marco: new Map(), painel: new Map(), escada: new Map(), bau: new Map(), bauO: new Map(), bauC: new Map(), bauB: new Map(), cama: new Map(), camaPalha: new Map(), camaBranca: new Map(), camaPalhaCerejeira: new Map(), camaBrancaCerejeira: new Map(), camaPalhaBetula: new Map(), camaBrancaBetula: new Map(), braseiro: new Map(), braseiroAceso: new Map(), degrau: new Map(), degrauPedra: new Map(), cadeira: new Map(), porta: new Map(), tocha: new Map(), tochaParede: new Map(), fogueira: new Map(), ervaMarinha: new Map(), ervaAlta: new Map(), ervaAltaTopo: new Map(), alga: new Map(), algaTopo: new Map(), ...Object.fromEntries(CORAL_KINDS.map((k) => [k, new Map()])), ...Object.fromEntries(WOOD_STAIR_KINDS.map((k) => [k, new Map()])), ...Object.fromEntries(FENCE_KINDS.map((k) => [k, new Map()])), ...Object.fromEntries(WOOD_DOOR_KINDS.map((k) => [k, new Map()])), ...Object.fromEntries(TRAPDOOR_KINDS.map((k) => [k, new Map()])), ...Object.fromEntries(GATE_KINDS.map((k) => [k, new Map()])), ...Object.fromEntries(MURETA_KINDS.map((k) => [k, new Map()])) } as Record<ModelKindName, Map<number, [number, number, number, number]>>;
   modelVersion = 0;
   /** Cada peça: `[x, y, z, giro]` (giro 0–3 em quartos de volta ao redor de Y; o painel usa 0 = ao longo de X e 1 = ao longo de Z). */
   /** Registra um modelo que vem do **gerador** (a flora marinha, ADR 0135), descoberto quando a seção é malhada: os modelos editados entram por `set` e pelo carregamento; os da base, só aqui. Idempotente. */

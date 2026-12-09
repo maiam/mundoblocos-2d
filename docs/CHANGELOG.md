@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.313.0 — Muda de árvore (09/12/2026)
+- **ADR 0217.** Mudas de carvalho, cerejeira e bétula (itens 194–196, blocos 486–488): caem das folhas (1/20), plantam-se em grama ou terra e viram árvore por random tick (luz ≥ 9, `SAPLING.grow` 1/14 ≈ 16 min, espaço no tronco); forma extraída do gerador sem mudar o mapa (`orvalis/trees.ts`); folhas crescidas decaem como as geradas (`header.grown`, `TITAN_SAVE_VERSION` 9). Atlas de itens cheio (4 × 49). Protocolo e Costa iguais; servidor com pacote novo.
+
 ## Orvalis v0.312.0 — Folhas soltam maçã e graveto (09/12/2026)
 - **ADR 0216.** Quebrar ou decair folha sorteia Maçã (1/200, só carvalho) e Haste (1/50, 1–2) pela Wiki; o bloco da folha deixa de cair. **Maçã** (item 193, 4 de fome), atlas de itens 4 × 49. Muda adiada. Protocolo 17; servidor com pacote novo.
 

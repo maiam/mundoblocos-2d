@@ -28,6 +28,7 @@ import { gameAudio, HIT_INTERVAL_MS } from './gameAudio';
 import { FootstepClock, surfaceOf } from './sounds';
 import { BLOCK_REACH, rayThrough, stickyDir } from './aim';
 import { tickLeaves } from './leaves';
+import { tickSaplings } from './saplings';
 import { isoCamera, isoQuarterOf, isoRay, isoYawOf, ISO_RAY_MAX, ISO_REACH, ISO_ZOOMS, stepIsoYaw } from './iso';
 import { type GestureTarget, InteractionGesture } from './gesture';
 import { loadPersonagem } from '../landing/personagens';
@@ -1453,6 +1454,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     if (bagOpen) { paintFurnace(); paintChest(); }
     if (!client && active && session.respawn.size) tickRespawn(session, dt); // o animal abatido volta à toca depois de um tempo
     if (!client && active && session.crops.size && tickCrops(session, dt, Math.random, b)) { view.setCrops(standingCrops(session)); playerDirty = true; } // o junco cultivado cresce por sorteio (ADR 0083)
+    if (!client && active && tickSaplings(session, dt, Math.random, b)) onEdited(); // a muda vira árvore por sorteio (ADR 0217)
     if (!client && active && session.regrow.size && tickRegrow(session, dt)) { view.setNuts(standingNuts(session)); playerDirty = true; } // a planta colhida volta a dar frutos
     if (!client && playing && session.drops.size) {
       // lascas soltas por veios: coleta por proximidade (mochila cheia deixa a lasca no lugar, com um aviso por aproximação)
