@@ -1,4 +1,4 @@
-import { blockOfItem, isTool } from './items';
+import { blockOfItem, isTool, Item } from './items';
 import { isFull, isGlass, modelOf, T, tileFor } from './voxel';
 
 /**
@@ -26,4 +26,9 @@ export function heldCategory(item: number | null, hasModel: boolean): HeldCatego
 export function heldBlockTiles(item: number): readonly [number, number, number] | null {
   const b = heldBlockOf(item);
   return b === null ? null : [tileFor(b, 'top'), tileFor(b, 'side'), tileFor(b, 'bottom')];
+}
+
+/** Itens que **brilham** na mão (ADR 0202): a tocha e a fogueira aparecem sempre com a cor cheia, sem escurecer com a noite ou a caverna. Só visual: a Wiki não dá luz a item segurado, então nada ilumina o mundo nem anima. */
+export function glowsInHand(item: number): boolean {
+  return item === Item.TOCHA || item === Item.FOGUEIRA;
 }

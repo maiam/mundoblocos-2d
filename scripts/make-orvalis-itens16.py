@@ -190,23 +190,26 @@ def alcapao(w):
 
 
 def fogueira():
+    """Fogueira (item 176; ADR 0202, par do modelo 3D): cama de cinzas, pilha de toras em "#" e a chama da mesma rampa."""
     c = C()
-    c.line(1, 13, 14, 10, 'madeira', thick=2); c.line(1, 10, 14, 14, 'madeira', thick=2)
-    c.rows({1: (9, 9), 2: (8, 9), 3: (8, 10), 4: (7, 10), 5: (6, 10), 6: (6, 11), 7: (5, 11), 8: (5, 11), 9: (5, 10), 10: (6, 9)}, 'fogo', 1)
-    c.rows({5: (8, 9), 6: (7, 10), 7: (7, 10), 8: (7, 9), 9: (7, 9)}, 'fogo', 2)
-    c.rows({7: (8, 9), 8: (8, 8), 9: (8, 8)}, 'fogo', 3)
+    c.rect(1, 13, 14, 14, 'massa', 1); c.rect(2, 13, 13, 13, 'massa', 2)  # cinzas
+    c.rect(1, 11, 14, 12, 'madeira'); c.rect(1, 11, 14, 11, 'madeira', 2)  # toras da frente
+    c.rect(3, 9, 4, 10, 'madeira', 1); c.rect(11, 9, 12, 10, 'madeira', 1)  # toras cruzadas por cima (pontas)
+    c.rect(1, 12, 2, 12, 'madeira', 0); c.rect(13, 12, 14, 12, 'madeira', 0)
+    c.rows({2: (8, 8), 3: (7, 8), 4: (7, 9), 5: (6, 9), 6: (5, 10), 7: (5, 10), 8: (5, 10), 9: (6, 9)}, 'fogo', 1)
+    c.rows({5: (7, 8), 6: (7, 9), 7: (6, 9), 8: (6, 9)}, 'fogo', 2)
+    c.rows({7: (7, 8), 8: (7, 8)}, 'fogo', 3)
     return c.render()
 
 
 def tocha():
-    """Tocha em pé (item 85; ADR 0199, par do modelo 3D): cabo de madeira com a ponta chamuscada e a chama da mesma rampa da fogueira."""
+    """Tocha em pé (item 85; ADR 0202, par do modelo 3D): graveto fino com a ponta em brasa e a chama da mesma rampa da fogueira."""
     c = C()
-    c.rect(7, 8, 8, 14, 'madeira')
-    c.rect(7, 7, 8, 8, 'madeira', 0)
-    c.rows({1: (7, 8), 2: (7, 8), 3: (6, 9), 4: (6, 9), 5: (6, 9), 6: (6, 9), 7: (7, 8)}, 'fogo', 1)
-    c.rows({3: (7, 8), 4: (7, 8), 5: (7, 8), 6: (7, 8)}, 'fogo', 2)
-    c.rows({5: (7, 8), 6: (7, 8)}, 'fogo', 3)
-    c.put(11, 3, 'fogo', 2); c.put(4, 5, 'fogo', 1)  # faíscas
+    c.rect(7, 8, 8, 14, 'madeira'); c.rect(7, 8, 7, 14, 'madeira', 2)  # graveto, luz à esquerda
+    c.rect(7, 7, 8, 8, 'fogo', 0)  # ponta em brasa
+    c.rows({1: (7, 8), 2: (7, 8), 3: (6, 9), 4: (6, 9), 5: (6, 9), 6: (6, 9)}, 'fogo', 1)
+    c.rows({2: (7, 8), 3: (7, 8), 4: (7, 8), 5: (7, 8)}, 'fogo', 2)
+    c.rows({4: (7, 8), 5: (7, 8)}, 'fogo', 3)
     return c.render()
 
 

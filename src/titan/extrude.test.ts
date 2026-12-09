@@ -1,7 +1,7 @@
+import { Item } from './items';
 import { describe, expect, it } from 'vitest';
 import { extrudeMask, itemMask, maskFromHex } from './extrude';
 import { heldBlockOf, heldBlockTiles, heldCategory } from './heldKinds';
-import { Item } from './items';
 import { T, tileFor } from './voxel';
 
 describe('extrusão de sprite (ADR 0087)', () => {
@@ -75,5 +75,14 @@ describe('categorias do item na mão (ADR 0087)', () => {
     expect(heldBlockOf(Item.SAND)).toBe(T.SAND); expect(heldBlockOf(Item.SLAB)).toBeNull(); expect(heldBlockOf(Item.WORKBENCH)).toBeNull();
     expect(heldBlockTiles(Item.DARK_ROCK)).toEqual([tileFor(T.DARK_ROCK, 'top'), tileFor(T.DARK_ROCK, 'side'), tileFor(T.DARK_ROCK, 'bottom')]);
     expect(heldBlockTiles(Item.NOZ)).toBeNull();
+  });
+});
+
+import { glowsInHand } from './heldKinds';
+describe('brilho na mão (ADR 0202)', () => {
+  it('só a tocha e a fogueira brilham', () => {
+    expect(glowsInHand(Item.TOCHA)).toBe(true);
+    expect(glowsInHand(Item.FOGUEIRA)).toBe(true);
+    expect(glowsInHand(Item.PEDRA_LISA)).toBe(false);
   });
 });
