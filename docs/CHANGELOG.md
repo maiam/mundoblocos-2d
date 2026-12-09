@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.305.1 — Teste da vila com prazo maior (09/12/2026)
+- Os testes de sala de `vila.test.ts` passam a ter prazo de 60 s: no CI levaram mais que os 5 s padrão (a v0.305.0 foi mesclada com a Verificação vermelha só por esse prazo; sem mudança de comportamento).
+
 ## Orvalis v0.305.0 — A vila reage à obra e os moradores usam bolsa e receitas (09/12/2026, protocolo 17)
 - **ADR 0210.** Construir dentro do muro da Aldeia da Costa faz o NPC mais perto correr até o jogador e avisar (`say`, 1 por 20 s); o Tomé desfaz as obras de jogador com a ferramenta certa (fabrica na bancada pelas receitas do jogador; o item cai no chão); Tomé e Gaspar ganham kit na bolsa; teste de que nenhum NPC sai do muro. Servidor com pacote novo.
 
