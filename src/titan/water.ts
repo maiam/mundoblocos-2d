@@ -1,5 +1,5 @@
 import type { TitanVolume } from './volume';
-import { isMat, isSapling, isTorch, T } from './voxel';
+import { isMat, isSapling, isSolid, isTorch, T } from './voxel';
 
 /**
  * Fluxo da água (ADR 0218, Minecraft Wiki "Water"): a fonte (`T.LAKE` sem entrada em `volume.flow`) espalha até `FLOW_RANGE` blocos na horizontal, a um bloco a cada `FLOW_STEP_S` (5 ticks),
@@ -14,6 +14,9 @@ export const FLOW_MAX_PER_STEP = 24;
 /** Passos por chamada (um `dt` enorme, como nos testes, não trava o quadro). */
 const MAX_STEPS = 40;
 const FALLING = FLOW_RANGE + 1;
+/** Fonte infinita (Wiki, ADR 0218): a célula de fluxo com 2 ou mais fontes vizinhas na horizontal e apoio (sólido ou fonte) embaixo vira fonte. Falso = desliga (`water_source_conversion` da Wiki). */
+export const WATER_SOURCE_CONVERSION = true;
+export const SOURCES_TO_CONVERT = 2;
 
 const DIRS: ReadonlyArray<readonly [number, number]> = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const k = (x: number, y: number, z: number): string => `${x},${y},${z}`;
@@ -62,6 +65,16 @@ function evaluate(v: TitanVolume, x: number, y: number, z: number, h: WaterHooks
   const crop = id === T.AIR && !!h.crop?.(x, y, z);
   if (!(id === T.LAKE || id === T.AIR || isWashable(id)) || !v.editable(x, y, z)) return false;
   const want = supply(v, x, y, z), cur = v.flow.get(key) ?? 0;
+  if (WATER_SOURCE_CONVERSION && want > 0 && DIRS.filter(([dx, dz]) => isSource(v, x + dx, y, z + dz)).length >= SOURCES_TO_CONVERT && (isSolid(v.get(x, y - 1, z)) || isSource(v, x, y - 1, z))) {
+    if (id !== T.LAKE) { // célula nova: entra como água e já nasce fonte
+      if (isWashable(id)) h.washed?.(x, y, z, id); else if (crop) h.washed?.(x, y, z, 0);
+      if (!v.set(x, y, z, T.LAKE)) return false;
+    }
+    v.flow.delete(key); // fonte
+    for (const [dx, dz] of DIRS) v.queueWater(x + dx, y, z + dz);
+    v.queueWater(x, y - 1, z);
+    return true;
+  }
   if (want === cur) return false;
   if (want === 0) { v.set(x, y, z, T.AIR); return true; } // seca (o `set` limpa o nível e acorda os vizinhos)
   if (id !== T.LAKE) { // entra na célula: leva o que houver
