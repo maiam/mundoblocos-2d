@@ -224,6 +224,20 @@ def pedra_lisa():
     return im
 
 
+def riscos(im, rng, ramp, box, n, lens=(2, 3, 3), tom=(-1, 1)):
+    """Pinceladas (ADR 0233): `n` riscos horizontais de 2–3 px dentro de `box` (x0, y0, x1, y1 exclusivos) trocam o tom de um pixel da rampa pelo vizinho (±1), sem sair da caixa nem tocar o que não é da rampa."""
+    x0, y0, x1, y1 = box
+    for _ in range(n):
+        x, y = rng.randrange(x0, x1), rng.randrange(y0, y1)
+        c = im.getpixel((x % W, y % W))[:3]
+        if c not in ramp:
+            continue
+        t = max(0, min(len(ramp) - 1, ramp.index(c) + rng.choice(tom)))
+        for i in range(rng.choice(lens)):
+            if x + i < x1 and im.getpixel(((x + i) % W, y % W))[:3] == c:
+                put(im, (x + i) % W, y % W, ramp[t])
+
+
 def brick_wall(face, mortar, bw, bh, seed, tone_shift=0):
     """Fiadas de `bh` px com junta de 1 px; tijolos de `bw` px, defasados meio tijolo a cada fiada."""
     im = Image.new('RGBA', (W, W))
@@ -242,6 +256,7 @@ def brick_wall(face, mortar, bw, bh, seed, tone_shift=0):
                     if x == 0 and y > 0:
                         c = face[min(len(face) - 1, t + 1 + tone_shift)] if (x + y) % 2 == 0 else c
                     put(im, (x0 + x) % W, y0 + y, c)
+            riscos(im, r, face, (x0, y0 + 1, x0 + bw - 1, y0 + bh - 1), 3)  # pincelada dentro do tijolo
             for x in range(bw):  # junta de baixo
                 put(im, (x0 + x) % W, y0 + bh - 1, mortar[0 if x % 3 else 1])
             for y in range(bh):  # junta da direita
@@ -353,6 +368,17 @@ def cobble(seed, ramp, mortar):
             else:
                 t = tone[ids[y][x]]
                 put(im, x, y, ramp[min(len(ramp) - 1, t + (1 if gap[y][x] > 2.4 else 0))])
+    rr = random.Random(seed + 1)
+    for _ in range(34):  # pincelada: riscos dentro de uma mesma pedra (mesmo id), nunca na junta
+        x, y = rr.randrange(W), rr.randrange(W)
+        if gap[y][x] < 0.9: continue
+        c = im.getpixel((x, y))[:3]
+        if c not in ramp: continue
+        t = max(0, min(len(ramp) - 1, ramp.index(c) + rr.choice((-1, 1))))
+        for i in range(rr.choice((2, 3))):
+            xx = (x + i) % W
+            if ids[y][xx] == ids[y][x] and gap[y][xx] >= 0.9 and im.getpixel((xx, y))[:3] == c:
+                put(im, xx, y, ramp[t])
     return im
 
 
@@ -450,6 +476,12 @@ def bloco_metal(m):
             if x in (0, W - 1) or y in (0, W - 1):
                 t = 2 if (x == 0 or y == 0) and not (x == W - 1 or y == W - 1) else 0
             put(im, x, y, c[t])
+    rr = random.Random(sum(c[0]))  # miolo pincelado (ADR 0233): riscos de 2–4 px entre o tom médio e o escuro/claro
+    for _ in range(14):
+        x, y, ln = rr.randrange(1, 14), rr.randrange(1, 15), rr.choice((2, 3, 4))
+        t = rr.choice((0, 2))
+        for i in range(ln):
+            if x + i < 15 and im.getpixel((x + i, y))[:3] == c[1]: put(im, x + i, y, c[t])
     for x, y in ((2, 2), (13, 2), (2, 13), (13, 13)):
         put(im, x, y, c[0]); put(im, x - 1 if x > 8 else x + 1, y - 1 if y > 8 else y + 1, c[2])
     for k in range(4, 12):
@@ -571,7 +603,7 @@ def coral(tipo, vivo):
                 put(im, x, y, ramp[0 if b < 0.2 else 1 if b < 0.34 else 3 if b < 0.62 else 4 if b < 0.74 else 2])
     elif tipo == 'bolha':  # bolhas de 4–5 px, luz no alto à esquerda e aro escuro
         r = random.Random(253)
-        im.paste(Image.new('RGBA', (W, W), ramp[1] + (255,)))
+        im.paste(brush(257, ramp[:3], [0.12, 0.70, 0.18], density=0.14))  # fundo pincelado (ADR 0233)
         for cx, cy, rad in ((3, 3, 3), (11, 2, 2.5), (8, 8, 3.2), (2, 11, 2.4), (13, 12, 3), (6, 14, 2)):
             for y in range(-5, 6):
                 for x in range(-5, 6):

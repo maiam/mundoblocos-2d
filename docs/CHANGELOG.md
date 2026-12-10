@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.336.0 — Regra da pincelada + tijolos, fornalha, metais e bolha (10/12/2026)
+- **ADR 0235.** Vira regra: bloco do Orvalis = 16 px pincelado com mapa de normais. Entrega 1 da auditoria: tijolo de pedra e de barro, pedras da fornalha, blocos de metal e fundo do coral-bolha pincelados. Só arte.
+
 ## Orvalis v0.335.0 — Lateral da tora de carvalho pincelada (10/12/2026)
 - **ADR 0233, entrega 5.** Lateral da tora de carvalho refeita em `make-orvalis-toras.py` (pincelada vertical, mesma paleta); normais acompanham. Só arte.
 
