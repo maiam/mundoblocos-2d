@@ -9,6 +9,7 @@ import { FENCE_KINDS, GATE_KINDS, fenceId, gateId, isFence, isGate, T, WALL_E, W
 import { meshSection } from '../mesher';
 import { CAMP_TREE_R, COSTA_CAMP_SITES, COSTA_GENERATOR_VERSION, COSTA_LEGACY_VERSION, CostaGenerator, ORVALIS_GENERATOR_VERSION, OrvalisGenerator, orvalisGeneratorFor } from './generator';
 import { COSTA_PLAN } from './costaData';
+import { buildMine, MINE } from './mina';
 
 /** Aldeia da Costa (ADR 0142): o mapa feito à mão da sala 102. */
 const gen = new CostaGenerator(128064);
@@ -19,7 +20,7 @@ describe('aldeia da costa (ADR 0142)', () => {
     expect(orvalisGeneratorFor(1, COSTA_GENERATOR_VERSION)).toBeInstanceOf(CostaGenerator); expect(orvalisGeneratorFor(1, COSTA_LEGACY_VERSION)).toBeInstanceOf(CostaGenerator);
     expect(orvalisGeneratorFor(1, ORVALIS_GENERATOR_VERSION)).not.toBeInstanceOf(CostaGenerator);
     expect(orvalisGeneratorFor(1, ORVALIS_GENERATOR_VERSION)).toBeInstanceOf(OrvalisGenerator);
-    expect(orvalisGeneratorFor(1, 12)).toBeNull(); expect(orvalisGeneratorFor(1, 99)).toBeNull(); expect(orvalisGeneratorFor(1, 118)).toBeNull();
+    expect(orvalisGeneratorFor(1, 12)).toBeNull(); expect(orvalisGeneratorFor(1, 99)).toBeNull(); expect(orvalisGeneratorFor(1, 119)).toBeNull();
     expect(new OrvalisGenerator(1).version).toBe(ORVALIS_GENERATOR_VERSION);
     expect(gen.version).toBe(COSTA_GENERATOR_VERSION); expect(gen.world).toBe('orvalis');
   });
@@ -59,8 +60,8 @@ describe('aldeia da costa (ADR 0142)', () => {
       if (b === T.LOG_OAK) logs++;
       else if (b === T.LOG_CHERRY || b === T.LOG_BIRCH || b === T.LEAVES_CHERRY || b === T.LEAVES_BIRCH) other++;
     }
-    const kept = COSTA_PLAN.arvores.filter(([x, z]) => !COSTA_CAMP_SITES.some((c) => Math.hypot(x - c.x, z - c.z) <= CAMP_TREE_R)); // sem árvore em volta dos acampamentos (ADR 0147)
-    expect(kept.length).toBeLessThan(COSTA_PLAN.arvores.length); expect(kept.length).toBeGreaterThan(COSTA_PLAN.arvores.length - 30);
+    const kept = COSTA_PLAN.arvores.filter(([x, z]) => !COSTA_CAMP_SITES.some((c) => Math.hypot(x - c.x, z - c.z) <= CAMP_TREE_R) && !buildMine(top(7, MINE.zMouth)).inArea(x, z)); // sem árvore em volta dos acampamentos (ADR 0147) nem da mina (ADR 0247)
+    expect(kept.length).toBeLessThan(COSTA_PLAN.arvores.length); expect(kept.length).toBeGreaterThan(COSTA_PLAN.arvores.length - 45); // os acampamentos e a mina tiram poucas
     expect(logs).toBeGreaterThanOrEqual(kept.length * 4); expect(other).toBe(0);
     for (const [x, z] of kept.slice(0, 10)) expect(gen.blockAt(x, top(x, z) + 1, z)).toBe(T.LOG_OAK);
   });

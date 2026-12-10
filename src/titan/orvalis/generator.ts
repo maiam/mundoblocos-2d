@@ -10,6 +10,7 @@ import { attemptsFor, mulberry32, type OreRule, sampleOreY, veinCells } from '..
 import { fenceId, gateId, inRegion, LAKE_LAST_Y, REGION_V6, type Region, T, WALL_E, WALL_N, WALL_S, WALL_W, Y_MIN } from '../voxel';
 import { buildingBlockAt, COSTA_BUILDINGS, furnishingBlockAt, furnishingExtraAt, furnishingV105At, HOUSE_LIGHTS, type Building } from './casas';
 import { COSTA_HEIGHT_B64, COSTA_MASK_B64, COSTA_PLAN } from './costaData';
+import { buildMine, MINE, type Mine } from './mina';
 import type { FaunaKind } from '../fauna';
 
 /**
@@ -444,7 +445,7 @@ export class OrvalisGenerator implements TerrainGen {
  * com o relevo por ruído (`ORVALIS_GENERATOR_VERSION`). Herda do `OrvalisGenerator` o que continua valendo — flora marinha, recifes e veios de carvão (regras v6) — e a fauna espalhada de `faunaSpecs`; soma os animais dos
  * cercados (`farmFauna`). Muda o mapa, o muro ou a regra → versão nova.
  */
-export const COSTA_GENERATOR_VERSION = 117; // 117 (ADR 0237): cogumelos sob as árvores e nas grutas; 116 (ADR 0228): veios de diamante;  115 (ADR 0227): veios de ouro;  114 (ADR 0226): veios de cobre e de ferro; 113 (ADR 0225): as portas das casas são de carvalho, não de junco (o junco é só do Titã); 112 (ADR 0213): Tomé e Gaspar entram no encontro do meio-dia (nas pontas da rua, x 4,5 e 10,5); 111 (ADR 0211): as tarefas dos NPCs seguem as trilhas e a Casa 3 entra nelas (nós T3s/T3out/T3in/T3a/T3t, porta oeste); 110 (ADR 0209): uma gruta na montanha ao norte, fora do muro (câmara + túnel de 3 × 3); 109 (ADR 0204): 109 (ADR 0204): o Tomé e o Gaspar dormem na Casa 1 (camas de x −11 e −9; trilha nova da rua até a porta norte, nós `V1`/`D1out`/`D1in`/`N1`/`N2`) e seguem o roteiro do dia; a sala ainda abre arquivo da v108; 108 (ADR 0203): o Tomé e o Gaspar Barrodoce na rua principal (só rota e fala; não mexe nos blocos); a sala ainda abre arquivo da v107; 107 (ADR 0160, Fase 4): a Amélia alimenta os cercados por GOAP (`NpcSpec.feed`; nós `Cm`/`Cn`/`Co` do corredor entre os cercados nas trilhas); a sala ainda abre arquivo da v106;  // 106 (ADR 0160): o Bento mantém a lavoura por GOAP (`NpcSpec.farm`, nó `Bau` das trilhas) e o rebanho inicial tem pelo menos 2 de cada espécie; a sala ainda abre arquivo da v105; 105 (ADR 0158): um Baú de Carvalho em cada casa e 2 tochas de parede em cada casa e no Celeiro; a sala ainda abre arquivo da v104, v103 e v102; 104 (ADR 0156): mobília das casas (camas, mesas com cadeiras, Mesa de Carpintaria e Fornalha); a sala ainda abre arquivo da v102 e da v103; 103 (ADR 0155): duas camas na Casa 2 (dos NPCs); a sala ainda abre arquivo da v102 (sem camas, os NPCs só trabalham); 102 (ADR 0149): Casa 1, 2, 3 e Celeiro (paredes de carvalho, telhado de degraus, alçapões nas janelas, portas na entrada); um arquivo salvo da v101 é recusado (a sala recomeça; o antigo fica na cópia `.bak` do servidor); 101 (ADR 0147): 4 acampamentos de goblins fora do muro; 100 era a aldeia sem eles (um arquivo salvo da sala 100 é recusado: a sala começa de novo, o antigo fica numa cópia `.bak` do servidor)
+export const COSTA_GENERATOR_VERSION = 118; // 118 (ADR 0247): entrada da mina na montanha (túnel, portal e antecâmara; `mina.ts`); 117 (ADR 0237): cogumelos sob as árvores e nas grutas; 116 (ADR 0228): veios de diamante;  115 (ADR 0227): veios de ouro;  114 (ADR 0226): veios de cobre e de ferro; 113 (ADR 0225): as portas das casas são de carvalho, não de junco (o junco é só do Titã); 112 (ADR 0213): Tomé e Gaspar entram no encontro do meio-dia (nas pontas da rua, x 4,5 e 10,5); 111 (ADR 0211): as tarefas dos NPCs seguem as trilhas e a Casa 3 entra nelas (nós T3s/T3out/T3in/T3a/T3t, porta oeste); 110 (ADR 0209): uma gruta na montanha ao norte, fora do muro (câmara + túnel de 3 × 3); 109 (ADR 0204): 109 (ADR 0204): o Tomé e o Gaspar dormem na Casa 1 (camas de x −11 e −9; trilha nova da rua até a porta norte, nós `V1`/`D1out`/`D1in`/`N1`/`N2`) e seguem o roteiro do dia; a sala ainda abre arquivo da v108; 108 (ADR 0203): o Tomé e o Gaspar Barrodoce na rua principal (só rota e fala; não mexe nos blocos); a sala ainda abre arquivo da v107; 107 (ADR 0160, Fase 4): a Amélia alimenta os cercados por GOAP (`NpcSpec.feed`; nós `Cm`/`Cn`/`Co` do corredor entre os cercados nas trilhas); a sala ainda abre arquivo da v106;  // 106 (ADR 0160): o Bento mantém a lavoura por GOAP (`NpcSpec.farm`, nó `Bau` das trilhas) e o rebanho inicial tem pelo menos 2 de cada espécie; a sala ainda abre arquivo da v105; 105 (ADR 0158): um Baú de Carvalho em cada casa e 2 tochas de parede em cada casa e no Celeiro; a sala ainda abre arquivo da v104, v103 e v102; 104 (ADR 0156): mobília das casas (camas, mesas com cadeiras, Mesa de Carpintaria e Fornalha); a sala ainda abre arquivo da v102 e da v103; 103 (ADR 0155): duas camas na Casa 2 (dos NPCs); a sala ainda abre arquivo da v102 (sem camas, os NPCs só trabalham); 102 (ADR 0149): Casa 1, 2, 3 e Celeiro (paredes de carvalho, telhado de degraus, alçapões nas janelas, portas na entrada); um arquivo salvo da v101 é recusado (a sala recomeça; o antigo fica na cópia `.bak` do servidor); 101 (ADR 0147): 4 acampamentos de goblins fora do muro; 100 era a aldeia sem eles (um arquivo salvo da sala 100 é recusado: a sala começa de novo, o antigo fica numa cópia `.bak` do servidor)
 export const COSTA_LEGACY_VERSION = 100;
 /** As construções da aldeia (ADR 0149), na ordem das bases do pacote; só a partir da v102. */
 const COSTA_BUILDS: readonly Building[] = COSTA_PLAN.bases.map((b, i) => ({ ...COSTA_BUILDINGS[i], caixa: b.caixa }));
@@ -550,7 +551,13 @@ export class CostaGenerator extends OrvalisGenerator {
   /** A gruta da Costa (v110): uma só, nos quadrantes do norte (a montanha), longe do muro, das casas e dos acampamentos. */
   protected override grutaQuadrants(): readonly number[] { return [0, 1]; }
   protected override grutaMax(): number { return 1; }
+  /** A entrada da mina (v118, ADR 0247): geometria pura de `mina.ts` sobre o chão natural da boca. */
+  private mineCache: Mine | null = null;
+  private get mine(): Mine { return this.mineCache ??= buildMine(COSTA_H[costaIdx(7, MINE.zMouth)]); }
+  private get hasMine(): boolean { return this.version >= 118; }
+
   protected override grutaAllowed(x: number, z: number): boolean {
+    if (this.hasMine && this.mine.inArea(x, z, 1)) return false; // a gruta não invade a mina (margem pequena: a gruta já existente da sala 102 não se move)
     const [x0, z0, x1, z1] = COSTA_WALL_BOX;
     if (x >= x0 - 8 && x <= x1 + 8 && z >= z0 - 8 && z <= z1 + 8) return false; // a vila: muro, casas e cercados
     return !COSTA_CAMP_SITES.some((c) => Math.hypot(x - c.x, z - c.z) < 16);
@@ -575,7 +582,7 @@ export class CostaGenerator extends OrvalisGenerator {
 
   /** Os acampamentos (ADR 0147): a Fogueira (`x, y, z` = a célula dela) e os `CAMP_SIZE` lugares dos goblins na roda, nos pés (sobre a clareira). */
   /** As tochas das casas (ADR 0158), a partir da v105. */
-  get lights(): ReadonlyArray<{ x: number; y: number; z: number; id: number }> | undefined { return this.version >= 105 ? HOUSE_LIGHTS : undefined; }
+  get lights(): ReadonlyArray<{ x: number; y: number; z: number; id: number }> | undefined { return this.version >= 118 ? [...HOUSE_LIGHTS, ...this.mine.torches] : this.version >= 105 ? HOUSE_LIGHTS : undefined; }
 
   get camps(): ReadonlyArray<GrunhoCamp> | undefined {
     if (!this.hasCamps) return undefined;
@@ -624,6 +631,7 @@ export class CostaGenerator extends OrvalisGenerator {
       if (d <= CAMP_FLAT_R) { top = camp.y; trodden = true; } else top = Math.round(camp.y + (top - camp.y) * ((d - CAMP_FLAT_R) / (CAMP_BLEND_R - CAMP_FLAT_R)));
     }
     if (top <= LAKE_LAST_Y || m === 0 || m === 1) return { top, surface: T.BEACH, sub: T.BEACH };
+    if (this.hasMine && this.mine.onTrail(x, z)) return { top, surface: T.PATH, sub: T.DIRT }; // a trilha do Portão norte até a mina (v118)
     if (trodden) return { top, surface: T.PATH, sub: T.DIRT };
     switch (m) {
       case 4: return { top, surface: T.STONE, sub: T.STONE };
@@ -640,6 +648,7 @@ export class CostaGenerator extends OrvalisGenerator {
       const m = new Map<number, Tree[]>();
       COSTA_PLAN.arvores.forEach(([tx, tz], n) => {
         if (this.campAround(tx, tz, CAMP_TREE_R)) return; // sem árvore em volta do acampamento (a clareira é aberta)
+        if (this.hasMine && this.mine.inArea(tx, tz)) return; // nem na entrada da mina (v118)
         const t: Tree = { x: tx, z: tz, top: this.column(tx, tz).top, h: 4 + Math.floor(hash2(this.seed, n, 31) * 3), sp: 'oak', seed: Math.floor(hash2(this.seed, n, 37) * 4294967296) };
         for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) { const k = cellKey(tx + dx, tz + dz); (m.get(k) ?? m.set(k, []).get(k)!).push(t); }
       });
@@ -654,6 +663,7 @@ export class CostaGenerator extends OrvalisGenerator {
     if (this.hasCamps && COSTA_CAMP_SITES.some((c) => c.x === x && c.z === z) && y === this.column(x, z).top + 1) return T.CAMPFIRE; // a Fogueira do acampamento (ADR 0147)
     if (this.version >= 102 && y > COSTA_PLAN.soloY) for (const b of COSTA_BUILDS) { const id = buildingBlockAt(b, x, y, z, this.version >= 113 ? 1 : 0) || (this.version >= 103 ? furnishingBlockAt(b, x, y, z) : 0) || (this.version >= 104 ? furnishingExtraAt(b, x, y, z) : 0) || (this.version >= 105 ? furnishingV105At(b, x, y, z) : 0); if (id) return id; } // casas e celeiro, e as camas da Casa 2 na v103 (ADR 0149)
     if (y >= COSTA_PLAN.muro.y[0] && y <= COSTA_PLAN.muro.y[1] && COSTA_WALL.has(k)) return T.STONE_SMOOTH;
+    if (this.hasMine && this.mine.inArea(x, z, 1)) { const id = this.mine.blockAt(x, y, z); if (id !== 0 || this.mine.carved(x, y, z)) return id; } // a mina: escavação (ar), portal, piso e tochas (v118)
     if (y === COSTA_PLAN.cercas.yBase) {
       if (COSTA_FENCE.has(k)) {
         const link = (cx: number, cz: number, axisX: boolean): boolean => { const kk = cellKey(cx, cz); return COSTA_FENCE.has(kk) || (COSTA_GATES.has(kk) && COSTA_GATE_X(cx, cz) === axisX); };

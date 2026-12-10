@@ -266,6 +266,8 @@ Regra original do Orvalis (sem equivalente na Wiki), nível 1–30 em `titan/pro
 
 **Profissões e títulos (ADR 0242, v0.346.0):** tabela `PROFESSIONS` em `progress.ts`, título derivado do contador (nunca guardado); evento `title`; só prestígio.
 
+**Mina da Costa (ADR 0247, v0.351.0, Costa v118):** `titan/orvalis/mina.ts` (`MINE`, `buildMine`) descreve trilha, portal, túnel e antecâmara; `CostaGenerator` aplica em `blockAt` (escavação, portal, piso, tochas), `computeColumn` (trilha), `treesNear` (sem árvore) e `grutaAllowed` (sem gruta); `lights` junta as tochas da mina às das casas.
+
 **Nível dos mobs (ADR 0246, v0.350.0):** `mobLevelOf`/`mobTier` em `progress.ts` alimentam o rótulo da mira (`titanGame.ts`, `data-tier` em `.titan-label`); só informativo.
 
 **Skin e água na sala (ADR 0244, v0.348.0, protocolo 21):** `hello.skin` (0–`TITAN_MAX_SKIN`) vira `Player.skin` e `sk` nas infos; o renderer desenha remotos por `buildSkinBody`. A água em fluxo é espelhada pela mensagem `flow` (`s`/`d`, `TITAN_FLOW_EVERY` 0,5 s, welcome completo) e aplicada por `TitanClient.applyFlow`; o `flow` segue as edições do tique porque `TitanVolume.set` zera o nível.

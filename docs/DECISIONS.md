@@ -47,6 +47,7 @@
 | 0095 | **Ficha do personagem e atributos: entrega 2 (10/12/2026, ADR 0240).** |
 | 0096 | **Herói na sala: XP, nível e atributos online, protocolo 20 (10/12/2026, ADR 0241).** |
 | 0097 | **Profissões e títulos (10/12/2026, ADR 0242).** |
+| 0102 | **Entrada da mina na montanha da Costa (10/12/2026, ADR 0247).** |
 | 0101 | **Nível dos mobs, só informativo (10/12/2026, ADR 0246).** |
 | 0100 | **Luz do céu nas entidades (10/12/2026, ADR 0245).** |
 | 0099 | **Skin e água na sala (10/12/2026, ADR 0244).** |
@@ -144,6 +145,7 @@
 | 0095 | **Aceita** — Ficha do personagem e atributos (entrega 2): tela Ficha (tecla P), 35 pontos (1 por nível + 1 por marco), Vigor/Força/Destreza com teto 10 e bônus por tabela, vida em 2 fileiras, XP da primeira fabricação; sala só leitura | [adr/0240](adr/0240-ficha-atributos-entrega-2.md) |
 | 0096 | **Aceita** — Herói na sala (entrega 3): servidor autoritativo de XP/nível/atributos, mensagem `hero`, ação `spend`, `lv` nos jogadores, `SavedPlayer.hero`, protocolo 20; corrige vida >20 ao reabrir (`MAX_HEALTH_CAP`). Ver ADR 0241. |
 | 0097 | **Aceita** — Profissões e títulos (entrega 4): Mineração/Colheita/Pesca/Combate derivadas dos contadores da ficha (`PROFESSIONS`), evento `title`, só prestígio, sem bônus; nível dos mobs adiado. Ver ADR 0242. |
+| 0102 | **Aceita** — Entrada da mina (Costa v118): trilha, portal, túnel 5 × 4 e antecâmara (`mina.ts`), tochas, sem árvore nem gruta na área; entrega 1 de 4 da grande caverna (mapa de altura com água, aranhas, labirinto com a Rainha). Ver ADR 0247. |
 | 0101 | **Aceita** — Nível do mob = `level` de `KILL_XP` no rótulo da mira, com cor pela diferença para o herói (`mobLevelOf`, `mobTier`); vida e dano não escalam. Ver ADR 0246. |
 | 0100 | **Aceita** — Luz do céu nas entidades (animais, NPCs, Grunho, remotos, itens soltos, mão): `entityLight.ts` (`skyFactor`, `tintMeshes`), só visual. Ver ADR 0245. |
 | 0099 | **Aceita** — Skin do personagem (`hello.skin` → `sk`) e altura da água (`flow`, 0,5 s, welcome completo) espelhadas na sala; protocolo 21. Ver ADR 0244. |
