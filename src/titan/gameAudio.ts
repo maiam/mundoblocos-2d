@@ -162,6 +162,15 @@ export class GameSoundSynthesizer {
       this.burst(now + 0.02, 0.14, 900, 1.5, 0.16, 'bandpass', 0.03);
     });
   }
+  /** Subir de nível (ADR 0239): três notas ascendentes e um brilho, curto e sem arquivo. */
+  playLevelUp(): void {
+    this.safe((now) => {
+      this.tone(now, 523, 523, 0.12, 'triangle', 0.26);
+      this.tone(now + 0.11, 659, 659, 0.12, 'triangle', 0.26);
+      this.tone(now + 0.22, 784, 784, 0.28, 'triangle', 0.3);
+      this.tone(now + 0.22, 1568, 1568, 0.3, 'sine', 0.1);
+    });
+  }
   playLanternPickup(): void {
     this.safe((now) => {
       this.tone(now, 520, 880, 0.08, 'sine', 0.24);

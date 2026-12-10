@@ -1,0 +1,113 @@
+import { T } from './voxel';
+
+/**
+ * Experiência, nível e ficha do personagem (ADR 0239). Regra original do Orvalis (não é da Wiki; aprovada pelo dono): puro, sem DOM e sem `Math.random()`.
+ * Ganhar XP é fazer coisas do jogo — abater, minerar, colher, pescar — e passa sempre por `awardXp`; quem concede é a mesma ação que o jogo solo e a sala já compartilham
+ * (`combat.ts`, `actions.ts`), nunca a interface. Número novo entra nas tabelas daqui, nunca solto no jogo.
+ */
+export const MAX_LEVEL = 30;
+/** A cada quantos níveis há um marco (bônus fixo, entra na ficha — entrega 2). */
+export const MILESTONE_EVERY = 5;
+/** Pontos de atributo por nível ganho. */
+export const POINTS_PER_LEVEL = 1;
+/** XP para sair do nível `level` (1 → 60 … 29 → 620); 0 no nível máximo. Total do 1 ao 30 = 9 860. */
+export const xpToNext = (level: number): number => (level >= MAX_LEVEL ? 0 : 40 + 20 * level);
+
+/** Os três atributos da ficha (ADR 0239): vigor = vida, força = dano e quebra, destreza = corrida e esquiva. */
+export const ATTRS = ['vigor', 'forca', 'destreza'] as const;
+export type Attr = (typeof ATTRS)[number];
+export type Attrs = Record<Attr, number>;
+/** Contadores da ficha (só leitura para o jogador). */
+export interface HeroStats { kills: number; ores: number; crops: number; fish: number }
+
+export interface Hero { level: number; xp: number; points: number; attrs: Attrs; stats: HeroStats }
+/** Aviso de interface: o jogo esvazia `heroFx` a cada quadro e mostra a barra, o número e o aviso de nível. Só de execução, fora do save e da rede. */
+export type HeroEvent = { t: 'xp'; amount: number; label: string } | { t: 'level'; level: number };
+/** O que `awardXp` precisa da sessão (estrutural: a sessão do jogo e a visão de cada jogador da sala servem). */
+export interface HeroHolder { hero: Hero; heroFx: HeroEvent[] }
+
+export const newHero = (): Hero => ({ level: 1, xp: 0, points: 0, attrs: { vigor: 0, forca: 0, destreza: 0 }, stats: { kills: 0, ores: 0, crops: 0, fish: 0 } });
+
+/** Uma recompensa: `xp` base e o `level` do alvo (o XP cai quando o jogador já passou muito dele, para não se farmar o que é fácil). */
+export interface Reward { xp: number; level: number }
+
+/** Abate: a chave é o tipo do bicho (`FaunaKind`, `'grunho'`, `'farejador'`). Filhote não rende (sem farmar a reprodução). */
+export const KILL_XP: Readonly<Record<string, Reward>> = {
+  grunho: { xp: 24, level: 5 },
+  farejador: { xp: 12, level: 3 },
+  cobra: { xp: 8, level: 3 },
+  morcego: { xp: 6, level: 2 },
+  passaro: { xp: 2, level: 1 },
+  porco: { xp: 3, level: 1 }, vaca: { xp: 3, level: 1 }, ovelha: { xp: 3, level: 1 }, galinha: { xp: 2, level: 1 },
+};
+/** Minério quebrado **com a ferramenta certa** (que solta de fato): mais raro, mais XP. */
+export const ORE_XP: Readonly<Record<number, Reward>> = {
+  [T.COAL_ORE]: { xp: 3, level: 1 },
+  [T.COPPER_ORE]: { xp: 6, level: 4 },
+  [T.IRON_ORE]: { xp: 9, level: 8 },
+  [T.GOLD_ORE]: { xp: 14, level: 12 },
+  [T.DIAMOND_ORE]: { xp: 24, level: 16 },
+};
+/** Planta madura colhida (horta, junco e noz) e peixe fisgado. */
+export const CROP_XP: Reward = { xp: 3, level: 1 };
+export const FISH_XP: Reward = { xp: 4, level: 1 };
+
+/** Níveis de folga antes do XP começar a cair, e a queda por nível a mais (até o piso). Como o cinza do WoW, mas suave. */
+export const GRACE_LEVELS = 2, FALLOFF_PER_LEVEL = 0.15, MIN_FACTOR = 0.1;
+/** XP efetivo de `r` para quem está no nível `level`: cheio até `r.level + GRACE_LEVELS`, depois cai `FALLOFF_PER_LEVEL` por nível, nunca abaixo de `MIN_FACTOR`; arredonda para cima (≥ 1). */
+export function scaledXp(r: Reward, level: number): number {
+  const over = level - (r.level + GRACE_LEVELS);
+  const f = over <= 0 ? 1 : Math.max(MIN_FACTOR, 1 - over * FALLOFF_PER_LEVEL);
+  return Math.max(1, Math.ceil(r.xp * f));
+}
+
+/** Soma `amount` de XP (já escalado): sobe quantos níveis couberem, dá os pontos e para no nível máximo. Devolve os níveis alcançados. */
+export function gainXp(h: Hero, amount: number): number[] {
+  const ups: number[] = [];
+  if (h.level >= MAX_LEVEL || !(amount > 0)) return ups;
+  h.xp += Math.floor(amount);
+  while (h.level < MAX_LEVEL && h.xp >= xpToNext(h.level)) {
+    h.xp -= xpToNext(h.level);
+    h.level++; h.points += POINTS_PER_LEVEL; ups.push(h.level);
+  }
+  if (h.level >= MAX_LEVEL) h.xp = 0;
+  return ups;
+}
+
+/** Concede a recompensa `r` por `label` (aviso) ao dono de `s`, conta na ficha por `stat` e avisa a interface. Devolve o XP dado (0 no nível máximo). */
+export function awardXp(s: HeroHolder, r: Reward, label: string, stat?: keyof HeroStats): number {
+  const h = s.hero;
+  if (stat) h.stats[stat]++;
+  if (h.level >= MAX_LEVEL) return 0;
+  const amount = scaledXp(r, h.level);
+  const ups = gainXp(h, amount);
+  s.heroFx.push({ t: 'xp', amount, label });
+  for (const level of ups) s.heroFx.push({ t: 'level', level });
+  return amount;
+}
+
+/** Atalhos por tipo de ação (cada ponto de gancho chama um deles). */
+export const awardKill = (s: HeroHolder, mob: string, label: string): number => { const r = KILL_XP[mob]; return r ? awardXp(s, r, label, 'kills') : 0; };
+export const awardOre = (s: HeroHolder, block: number, label: string): number => { const r = ORE_XP[block]; return r ? awardXp(s, r, label, 'ores') : 0; };
+export const awardCrop = (s: HeroHolder, label: string): number => awardXp(s, CROP_XP, label, 'crops');
+export const awardFish = (s: HeroHolder, label: string): number => awardXp(s, FISH_XP, label, 'fish');
+
+// ---- Save (header.hero, opcional): compacto e validado; valor inválido volta ao padrão ----
+export interface HeroData { lv: number; xp: number; pt: number; at: [number, number, number]; st: [number, number, number, number] }
+export const heroToData = (h: Hero): HeroData => ({ lv: h.level, xp: h.xp, pt: h.points, at: [h.attrs.vigor, h.attrs.forca, h.attrs.destreza], st: [h.stats.kills, h.stats.ores, h.stats.crops, h.stats.fish] });
+const nat = (x: unknown, max: number): number => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.min(max, Math.floor(x))) : 0);
+export function heroFromData(raw: unknown): Hero {
+  const h = newHero();
+  if (!raw || typeof raw !== 'object') return h;
+  const d = raw as Partial<HeroData>;
+  h.level = Math.max(1, nat(d.lv, MAX_LEVEL)); // 0 ou lixo → nível 1
+  h.xp = h.level >= MAX_LEVEL ? 0 : Math.min(nat(d.xp, 1e9), xpToNext(h.level) - 1);
+  const at = Array.isArray(d.at) ? d.at : [], st = Array.isArray(d.st) ? d.st : [];
+  h.attrs = { vigor: nat(at[0], MAX_LEVEL), forca: nat(at[1], MAX_LEVEL), destreza: nat(at[2], MAX_LEVEL) };
+  // pontos livres = os ganhos (nível − 1) menos os gastos: nunca mais que isso, mesmo com arquivo adulterado
+  const spent = h.attrs.vigor + h.attrs.forca + h.attrs.destreza, earned = (h.level - 1) * POINTS_PER_LEVEL;
+  if (spent > earned) h.attrs = { vigor: 0, forca: 0, destreza: 0 };
+  h.points = Math.min(nat(d.pt, 1e6), earned - (spent > earned ? 0 : spent));
+  h.stats = { kills: nat(st[0], 1e9), ores: nat(st[1], 1e9), crops: nat(st[2], 1e9), fish: nat(st[3], 1e9) };
+  return h;
+}

@@ -1,4 +1,5 @@
 import { tickWater } from './water';
+import { awardCrop, awardFish, awardOre } from './progress';
 import { hoeResult, shovelResult } from './soil';
 import { isMilkBucket, bedItemOf, blockOfItem, dropCountOf, foodOf, bucketEmptied, bucketFilled, isBoatItem, isBow, isBucket, isBucketEmpty, isHoe, isPick, isShovel, Item, ITEM_NAMES, itemOfBlock, maxStack } from './items';
 import type { Drop } from './save';
@@ -13,7 +14,7 @@ import { canSleep, tickFrac, WAKE_TICKS } from './sky';
 import { clearWeather, hasWeather } from './weather';
 import { grunhoNearBed } from './grunho';
 import { leafLoot } from './leaves';
-import { isSapling, isMushroom, isSmallPlant, mushroomSoil, saplingSoil, orvalisChestId, isOrvalisChest, chestWood, bedWood, isCoralBlock, isCoralFan, isCoralPlant, isWaterPlant, carpentryId, carpentryTurnFacing, furnaceId, isFurnace, isLeaves, isWallTorch, wallTorchId, wallTorchTurn, blockBoxes, doorId, doorRight, doorToggled, doorTurn, isDoor, isDoorHingeRight, isDoorOpen, isDoorUpper, BED_HEIGHT, bedFootId, bedHeadId, bedPartnerOffset, bedTurn, bedTurnFacing, bedColor, blockSpan, chestId, chestTurnFacing, isBed, isBedFoot, isBrazier, isChest, isFull, isLadder, isMat, isSlabBottom, isWoodStair, woodOf, woodStairId, gateId, gateTurn, isGate, isGateOpen, isSolid as isSolidBlock, doorFamily, isTrapdoor, isTrapdoorOpen, trapdoorId, trapdoorToggled, stairId, chairId, ladderFacing, ladderId, ladderTurn, ladderTurnOf, isCopperVein, isAmberVein, isSolid, isVein, LAKE_LAST_Y, marcoId, marcoTurnFacing, panelIdFacing, T, workbenchId, workbenchTurnFacing, Y_MIN } from './voxel';
+import { isSapling, isMushroom, isSmallPlant, mushroomSoil, saplingSoil, orvalisChestId, isOrvalisChest, chestWood, bedWood, isCoralBlock, isCoralFan, isCoralPlant, isWaterPlant, carpentryId, carpentryTurnFacing, furnaceId, isFurnace, isLeaves, isWallTorch, wallTorchId, wallTorchTurn, blockBoxes, doorId, doorRight, doorToggled, doorTurn, isDoor, isDoorHingeRight, isDoorOpen, isDoorUpper, BED_HEIGHT, bedFootId, bedHeadId, bedPartnerOffset, bedTurn, bedTurnFacing, bedColor, blockSpan, chestId, chestTurnFacing, isBed, isBedFoot, isBrazier, isChest, isFull, isLadder, isMat, isSlabBottom, isWoodStair, woodOf, woodStairId, gateId, gateTurn, isGate, isGateOpen, isSolid as isSolidBlock, doorFamily, isTrapdoor, isTrapdoorOpen, trapdoorId, trapdoorToggled, stairId, chairId, ladderFacing, ladderId, ladderTurn, ladderTurnOf, isCopperVein, isAmberVein, isSolid, isVein, LAKE_LAST_Y, marcoId, marcoTurnFacing, panelIdFacing, T, BLOCK_NAMES, workbenchId, workbenchTurnFacing, Y_MIN } from './voxel';
 import { BODY_HALF, BODY_HEIGHT, canPlaceAt, EYE_HEIGHT, newBody, type Hit } from './physics';
 import { BOW_MIN_PROGRESS, bowPower, bowProgress, newArrow } from './arrow';
 import type { TitanSession } from './session';
@@ -84,6 +85,7 @@ function collectCrop(s: TitanSession, id: string): ActionResult {
     restDrop(s, `colheita-semente:${key}`, h.extra.item, crop.x, crop.y, crop.z, extraN);
   }
   s.metaRev++;
+  awardCrop(s, h.label); // XP da colheita madura (ADR 0239)
   return { ok: true, msg: `${count} ${h.label}${extraN ? ` e ${extraN} ${extraN > 1 ? 'sementes' : 'semente'}` : ''} no chão` };
 }
 
@@ -607,7 +609,7 @@ function breakOrCollectBlock(s: TitanSession, hit: Hit): ActionResult {
   else if (isLeaves(block)) dropLeafLoot(s, x, y, z, block); // ADR 0216: a folha não solta o bloco; sorteia maçã e graveto (Wiki)
   else if (block === T.GLASS) { /* Wiki: o vidro não solta nada (só com Toque Suave, que o Orvalis não tem; ADR 0150) */ }
   else if (!metalBlockDrops(block, s.inventory.get(s.selected)?.item)) { /* Wiki: bloco de metal sem a picareta do nível certo não solta nada (ADR 0230) */ }
-  else if (isOre(block)) { const d = oreDropFor(block, s.inventory.get(s.selected)?.item, x, y, z); if (d) spillBlock(s, d.item, d.count, x, y, z); } // Wiki: minério só solta com a picareta certa (carvão qualquer uma; cobre e ferro, pedra ou melhor; ADR 0122 e 0226)
+  else if (isOre(block)) { const d = oreDropFor(block, s.inventory.get(s.selected)?.item, x, y, z); if (d) { spillBlock(s, d.item, d.count, x, y, z); awardOre(s, block, BLOCK_NAMES[block] ?? 'Minério'); } } // Wiki: minério só solta com a picareta certa (carvão qualquer uma; cobre e ferro, pedra ou melhor; ADR 0122 e 0226)
   else spillBlock(s, item, count, x, y, z); // ADR 0082: o bloco comum cai no chão e é recolhido por proximidade
   if (block === T.GRASS) { const seed = wildSeedAt(x, y, z); if (seed !== null) spillBlock(s, seed, 1, x, y, z); } // semente silvestre da grama (ADR 0113)
   if (isBrazier(block) || isFurnace(block)) spillFurnace(s, x, y, z); // o conteúdo do braseiro ou da fornalha cai no chão
@@ -778,6 +780,7 @@ export function reelIn(s: TitanSession, slot: number, rng: () => number = Math.r
   s.dropsRev++; // a boia some do desenho
   if (!f || f.phase !== 'bite') return { ok: true, msg: 'Linha recolhida' };
   const fish = rollFish(rng);
+  awardFish(s, ITEM_NAMES[fish] ?? 'Peixe'); // XP da pesca (ADR 0239)
   if (s.inventory.canAdd(fish, 1)) s.inventory.add(fish, 1);
   else { let n = 0; while (s.drops.has(`f:${f.x},${f.y},${f.z}:${n}`)) n++; restDrop(s, `f:${f.x},${f.y},${f.z}:${n}`, fish, f.x, f.y, f.z, 1); }
   const w = s.inventory.damage(slot, 1);

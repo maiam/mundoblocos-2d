@@ -258,3 +258,6 @@ Protocolo 4: fauna de fazenda na sala. `TitanRoom` simula (`TITAN_FAUNA_SIM_RADI
 
 ### Entrega C (ADR 0138, v0.209.0)
 Protocolo 5: pesca e botes na sala. `fishing`/`boatRide` por jogador (`playerView`); `bobber` só ao dono; `boats` a todos; o piloto manda `boat` e a sala confere (casco na água, velocidade). Ações `mountBoat`/`dismountBoat`; recolher por `break` com `bt:<id>`.
+
+## Experiência e nível (ADR 0239, v0.343.0)
+Regra original do Orvalis (sem equivalente na Wiki), nível 1–30 em `titan/progress.ts` (fonte única: `xpToNext`, `KILL_XP`, `ORE_XP`, `CROP_XP`, `FISH_XP`, `scaledXp`, `awardXp`). XP concedido dentro das ações compartilhadas por jogo solo e sala (`attackFauna`/`attackGrunho`/`attackCreature`, `breakOrCollectBlock`, `collectCrop`, `reelIn`); filhote não rende; minério só com a picareta que o solta. Sessão: `hero` + `heroFx` (avisos de interface, só de execução). Save: `header.hero` opcional, `TITAN_SAVE_VERSION` 10. Interface: barra de XP, "+N XP", aviso e som de nível (`paintHero`/`drainHero` em `titanGame.ts`). Na sala ainda não há XP (entrega 3). Atributos e ficha: entrega 2.
