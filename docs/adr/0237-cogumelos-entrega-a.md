@@ -12,5 +12,8 @@ Nasce com luz ≤ 12 (vermelho 1/8, marrom 1/4 de chance de mancha por chunk; so
 - **Geração (v11 solo, Costa v117):** `MUSHROOM_GEN` (`chunkChance` 1/8 para cada cor, mancha de raio 4 com 30 % das colunas), só sobre grama/terra **sob copa de árvore** (luz baixa) e no **chão das grutas**; função pura da seed (`mushroomPatch`); fora da clareira da chegada. v10 e Costa ≤ 116 não mudam.
 - **Visual:** modelo de planos cruzados pequeno (`floraModel`: `HALF`/`RISE`, 0,71 m de diagonal e 0,39 m de altura, texel quadrado), atlas de itens células 249/250; `iSky` pelo caminho comum dos modelos.
 
+## Entrega B — espalhamento (v0.341.0)
+`titan/mushrooms.ts`: a cada random tick (`CROP_TICK_MEAN_S`) o cogumelo tem `MUSHROOM.spread` 4 % de pôr uma cópia numa célula vizinha (±1 em cada eixo), se houver menos de `MUSHROOM.cap` 5 do mesmo tipo na caixa de 9 × 9 × 3; o alvo precisa de ar, apoio firme e **luz ≤ 12** (a maior entre `skyLight` e `light`; a Wiki isenta podzol/micélio, que o Orvalis não tem). Sem estado novo: usa `TitanVolume.modelCells` (as plantas geradas e as postas, nas seções malhadas); a cópia é uma edição comum, só perto do viajante (`CROP_SIM_RADIUS`). Jogo solo (`titanGame.ts`) e sala (`room.ts`) chamam; o aparelho em sala espelha pelo `onSet`. **Dívida:** a geração usa "há copa acima" como atalho da luz baixa (função pura da seed); o espalhamento usa a luz real, então um cogumelo sob copa rala pode nascer mas não espalhar.
+
 ## Fora desta entrega
-**B — espalhamento** (4 % por random tick, < 5 em 9 × 9 × 3) e **C — cobra** (`FaunaKind` ambiente, dano do morcego, só revida; protocolo 19 junto com o servidor). Servidor: o pacote da sala precisa ser sincronizado (Costa v117).
+**C — cobra** (`FaunaKind` ambiente, dano do morcego, só revida; protocolo 19 junto com o servidor). Servidor: o pacote da sala precisa ser sincronizado (Costa v117).

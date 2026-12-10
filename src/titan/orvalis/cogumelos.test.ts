@@ -6,6 +6,7 @@ import { openSession, type TitanSession } from '../session';
 import { isCollectBlock, isMushroom, isSmallPlant, isSolid, isTarget, modelOf, T, T_MAX } from '../voxel';
 import { COSTA_GENERATOR_VERSION, hasMushrooms, MUSHROOM_GEN, ORVALIS_GENERATOR_VERSION, OrvalisGenerator, orvalisGeneratorFor } from './generator';
 import { sweep } from '../dropTestUtil';
+import { MUSHROOM, mushroomLightOk, mushroomsAround, tickMushrooms } from '../mushrooms';
 
 /** Cogumelos vermelho e azul (ADR 0237): bloco de planta pequena, item de comida, geração sob copa e em grutas. */
 const open = async () => openSession(new MemoryTitanStorage(), 42, () => 1, orvalisGeneratorFor, ORVALIS_GENERATOR_VERSION, (sd, v) => new OrvalisGenerator(sd, v));
@@ -77,5 +78,28 @@ describe('cogumelos', () => {
     const v11 = count(11);
     expect(v11.red + v11.blue).toBeGreaterThan(0);
     expect(count(11)).toEqual(v11); // determinístico
+  });
+
+  /** Sequência de sorteios: sorteia o tick (0), o espalhar (0) e o alvo em +1 no X, mesmo Y e Z; o resto 0,5. */
+  const seq = (...v: number[]) => { let i = 0; return () => (i < v.length ? v[i++] : 0.5); };
+
+  it('espalhamento (entrega B): copia para a célula vizinha com apoio e sombra; recusa a céu aberto e com 5 por perto', async () => {
+    const s = await open(), [x, y, z] = spot(s);
+    // piso largo de pedra e teto de folhas (3 camadas) → sombra; o ar em volta fica livre
+    for (let dx = -5; dx <= 5; dx++) for (let dz = -5; dz <= 5; dz++) { s.volume.set(x + dx, y - 1, z + dz, T.STONE); for (let dy = 0; dy <= 3; dy++) s.volume.set(x + dx, y + dy, z + dz, T.AIR); for (let dy = 4; dy <= 6; dy++) s.volume.set(x + dx, y + dy, z + dz, T.LEAVES_OAK); }
+    s.volume.set(x, y, z, T.MUSHROOM_RED);
+    expect(mushroomLightOk(s, x + 1, y, z)).toBe(true); expect(MUSHROOM.spread).toBe(0.04); expect(MUSHROOM.cap).toBe(5);
+    const near = { x: x + 0.5, z: z + 0.5 };
+    expect(tickMushrooms(s, 1e6, seq(0, 0, 0.9, 0.5, 0.5), near)).toBe(true); // alvo (x + 1, y, z)
+    expect(s.volume.get(x + 1, y, z)).toBe(T.MUSHROOM_RED); expect(mushroomsAround(s, x, y, z, T.MUSHROOM_RED)).toBe(2);
+    expect(tickMushrooms(s, 1e6, seq(0.99), near)).toBe(false); // o sorteio do tick não passa: nada acontece
+    expect(tickMushrooms(s, 1e6, seq(0, 0.99), near)).toBe(false); // passa o tick mas não os 4 %
+    for (const [dx, dz] of [[2, 0], [3, 0], [-1, 0], [-2, 0]]) s.volume.set(x + dx, y, z + dz, T.MUSHROOM_RED); // 6 no total: acima do teto
+    expect(tickMushrooms(s, 1e6, seq(0, 0, 0.5, 0.9, 0.5, 0, 0, 0.5, 0.9, 0.5), near)).toBe(false);
+    // céu aberto: tira o teto
+    for (let dx = -5; dx <= 5; dx++) for (let dz = -5; dz <= 5; dz++) for (let dy = 4; dy <= 6; dy++) s.volume.set(x + dx, y + dy, z + dz, T.AIR);
+    for (const [dx, dz] of [[1, 0], [2, 0], [3, 0], [-1, 0], [-2, 0]]) s.volume.set(x + dx, y, z + dz, T.AIR);
+    expect(mushroomLightOk(s, x + 1, y, z)).toBe(false);
+    expect(tickMushrooms(s, 1e6, seq(0, 0, 0.9, 0.5, 0.5), near)).toBe(false); // a céu aberto não espalha
   });
 });
