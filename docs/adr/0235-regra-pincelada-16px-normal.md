@@ -8,4 +8,5 @@ Fora da regra, por decisão: o Titã (arte própria, 32 px), itens, criaturas, N
 
 ## Auditoria e entregas (uma por PR)
 1. **v0.336.0 — tijolos, fornalha, metais, bolha:** tijolo de pedra e tijolo de barro com riscos dentro de cada tijolo (`riscos`), pedras da fornalha com riscos dentro de cada pedra (`cobble`), blocos de metal com o miolo pincelado (rebites e brilho por cima), fundo do coral-bolha pincelado.
-2. **Seguintes:** tábuas, lajes de madeira e mesa de carpintaria; vidro e coral de tubo/cérebro (se houver preenchimento); portas e alçapões (`make-orvalis-porta-madeira.py`); baú e cama (atlas próprios). Cada uma entra aqui quando feita.
+2. **v0.337.0 — tábuas, lajes de madeira e mesa:** os traços de veio viraram 4 riscos de pincelada de 2–5 px por tábua (`make-orvalis-tabuas.py`; laje, degrau e cerca derivam da mesma tábua); a mesa de carpintaria ganhou `riscar` no topo e no corpo (`make-orvalis-mesa.py`). O **vidro** não se aplica (miolo transparente, só moldura e reflexos): fica como está, com normal derivada do atlas.
+3. **Seguintes:** vidro (sem mudança) e coral de tubo/cérebro (se houver preenchimento); portas e alçapões (`make-orvalis-porta-madeira.py`); baú e cama (atlas próprios). Cada uma entra aqui quando feita.

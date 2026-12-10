@@ -26,7 +26,18 @@ def top_base(seed,seams=(5,12,3,10)):
         rect(g,0,y,16,1,W3); rect(g,0,y+1,16,2,body); rect(g,0,y+3,16,1,W0)
         P(g,seams[b],y+1,W0);P(g,seams[b],y+2,W0)
         x=r.randint(0,10); rect(g,x,y+1+r.randint(0,1),3,1,W3 if body==W1 else W1)
+    riscar(g,seed+7,(0,0,16,16),6)
     return g
+def riscar(g,seed,box,n=10):
+    # pincelada (ADR 0233): riscos de 2-5 px, um degrau acima/abaixo do tom do pixel, só sobre o corpo de madeira (W1/W2)
+    r=random.Random(seed); x0,y0,x1,y1=box
+    for _ in range(n):
+        x,y,ln=r.randint(x0,x1-1),r.randint(y0,y1-1),r.choice((2,3,3,4,5))
+        base=g[y][x]
+        if base not in (W1,W2): continue
+        t=W2 if base==W1 else W1
+        for i in range(ln):
+            if x+i<x1 and g[y][x+i]==base: g[y][x+i]=t
 def rim(g):
     for i in range(16):
         for (x,y) in((i,0),(i,15),(0,i),(15,i)): P(g,x,y,W0)
@@ -38,6 +49,7 @@ def body_side(g,mid):
     rect(g,0,0,16,1,W3); rect(g,0,1,16,2,W2); rect(g,0,3,16,1,W0)
     rect(g,0,4,16,12,W1)
     rect(g,0,4,16,1,W0)  # sombra do tampo
+    riscar(g,91,(0,5,16,16),10)
     for lx in(0,13):
         rect(g,lx,4,3,12,W2); rect(g,lx,4,1,12,W3) if lx==0 else None
         rect(g,lx+2 if lx==0 else lx,4,1,12,W0)
