@@ -7,7 +7,7 @@
 
 ## Entregas
 1. **v0.330.0 — terrenos, solo e pedra de obra:** areia, terra arada (seca/úmida, topo é sulco), caminho, terra infértil, pedra lisa, laje, argila, carvão (bloco), alga seca e o fundo dos tiles que usam `noisy` (terra de lateral, laje de face…).
-2. Madeira, folhas e vidro (scripts próprios: toras, tábuas, mesa, folhas, vidro).
+2. **v0.331.0 — madeira e folhas:** lateral das toras de cerejeira e bétula em riscos verticais de fibra (`make-orvalis-toras.py`); folhas de carvalho, cerejeira e bétula com o ruído por pixel trocado por riscos de 2–4 px (`make-orvalis-folhas.py`; continuam 30 % de furos e a contagem fixa de cada tom, ADR 0174). Tábuas e topo das toras já eram faixas/anéis chapados e ficam; a tora de carvalho e o vidro não vêm de script de pincelada e ficam.
 3. O que sobrou: abóbora, melancia, corais, fornalha, minérios e blocos de metal.
 
 ## Fora do escopo (decisão do dono pendente)

@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.331.0 — Pincelada: madeira e folhas (10/12/2026)
+- **ADR 0233, entrega 2.** Lateral das toras de cerejeira/bétula em riscos de fibra; folhas das três árvores em pinceladas (30 % de furos mantidos). Normais acompanham.
+
 ## Orvalis v0.330.0 — Pincelada: terrenos, solo e pedra de obra (10/12/2026)
 - **ADR 0233, entrega 1.** `noisy` do `make-orvalis-blocos16.py` passa a pincelar (areia, caminho, terra infértil, pedra lisa, laje, argila, carvão, alga seca e fundos de lateral); o mapa de normais acompanha. O Pedregulho (arte do dono) não muda.
 

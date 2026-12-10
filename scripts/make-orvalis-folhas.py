@@ -30,7 +30,13 @@ def value_noise(rng: random.Random, cell: int) -> list:
 def make(name: str) -> Image.Image:
     rng = random.Random(SEEDS[name])
     v2, v4 = value_noise(rng, 2), value_noise(rng, 4)
-    noise = {(x, y): 0.6 * rng.random() + 0.25 * v2[y][x] + 0.15 * v4[y][x] for y in range(16) for x in range(16)}
+    noise = {(x, y): 0.10 * rng.random() + 0.25 * v2[y][x] + 0.15 * v4[y][x] for y in range(16) for x in range(16)}
+    for _ in range(80):  # pinceladas (ADR 0233): riscos de 2–4 px com um valor só, então o mesmo tom forma manchas em traço (a contagem de cada tom segue fixa pelos quantis)
+        x, y = rng.randrange(16), rng.randrange(16)
+        dx, dy = rng.choice(((1, 0), (1, 0), (1, -1), (0, 1)))
+        v = rng.random() * 0.6
+        for i in range(rng.choice((2, 3, 4))):
+            noise[((x + dx * i) % 16, (y + dy * i) % 16)] += v
     # furos: ordem sorteada, no máximo 1 vizinho já furado; se não chegar a 77, completa sem a regra
     order = list(noise)
     rng.shuffle(order)
