@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.337.0 — Pincelada: tábuas, lajes de madeira e mesa (10/12/2026)
+- **ADR 0235, entrega 2.** Tábuas das três madeiras (e laje, degrau e cerca que derivam delas) e a Mesa de Carpintaria com riscos de pincelada; normais acompanham. Só arte.
+
 ## Orvalis v0.336.0 — Regra da pincelada + tijolos, fornalha, metais e bolha (10/12/2026)
 - **ADR 0235.** Vira regra: bloco do Orvalis = 16 px pincelado com mapa de normais. Entrega 1 da auditoria: tijolo de pedra e de barro, pedras da fornalha, blocos de metal e fundo do coral-bolha pincelados. Só arte.
 
