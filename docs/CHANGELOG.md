@@ -1,5 +1,7 @@
 # Changelog
 
+## Orvalis v0.354.0 — Labirinto das Aranhas (10/12/2026, Costa v121)
+- **ADR 0250 (entrega 4a de 4).** Labirinto de corredores 3 × 4 sob o salão (`labirinto.ts`), salão redondo no fim da escada em espiral (que agora desce até Y −40), becos, circuitos, câmaras e a câmara da Rainha (vazia, uma passagem); tochas esparsas; aranhas nascem nele. Sem teia/baú; protocolo 22; servidor com pacote novo.
 ## Orvalis v0.353.0 — Aranhas e poças na caverna (10/12/2026, Costa v120, protocolo 22)
 - **ADR 0249 (entrega 3 de 4).** Aranha (16/2) e Aranha-da-caverna (12/2) nascem no escuro do salão, hostis com luz ≤ 7 e neutras no claro (sem veneno nem escalada); espólio Fio e Olho de Aranha (itens 251–252, 1/3 de chance); poças em platôs no salão; modelos de 8 patas. Servidor com pacote novo (protocolo 22).
 ## Orvalis v0.352.0 — A grande caverna da Costa (10/12/2026, Costa v119)
