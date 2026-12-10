@@ -19,7 +19,7 @@ const open = () => openSession(new MemoryTitanStorage(), 42, () => 1, orvalisGen
 const slotOf = (s: Awaited<ReturnType<typeof open>>, item: number): number => [...Array(HOTBAR + BAG).keys()].find((i) => s.inventory.get(i)?.item === item) ?? -1;
 
 describe('pedra de obra (ADR 0108)', () => {
-  it('receitas: 1 Pedra → 1 Pedra Lisa, 4 Pedra → 4 Tijolos, 3 Pedra Lisa → 6 Lajes; a lisa pede a Fornalha e as outras, a mesa', async () => {
+  it('receitas: 1 Pedregulho → 1 Pedra Lisa, 4 Pedregulhos → 4 Tijolos, 3 Pedra Lisa → 6 Lajes; a lisa pede a Fornalha e as outras, a mesa', async () => {
     const s = await open();
     s.inventory.add(Item.STONE, 6);
     expect(craft(s.inventory, recipeById('pedra-lisa')!, null)).toEqual({ ok: false, reason: 'station' }); // na mão não

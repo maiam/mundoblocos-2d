@@ -2,8 +2,8 @@
 """Texturas de bloco originais de 16 x 16 do Orvalis (ADR 0200): terreno, pedra de obra, solo de cultivo, argila, fornalha, carvão, abóbora, melancia, alga seca e corais.
 
 Tudo procedural e repetível (sementes fixas), sem copiar de outro jogo; as faces que se repetem em volta do bloco fecham em ladrilho (ruído com volta). Mesma direção das demais
-artes de 16 px do projeto: rampa de tons por material, luz de cima à esquerda, sem contorno (contorno é de item, não de bloco). Não refaz a Pedra bruta v2 (arte do dono) nem a madeira,
-as folhas e o vidro (já originais: make-orvalis-toras/tabuas/folhas/mesa/vidro.py); a minério de carvão usa a pedra bruta do dono como fundo.
+artes de 16 px do projeto: rampa de tons por material, luz de cima à esquerda, sem contorno (contorno é de item, não de bloco). Não refaz a pedregulho v2 (arte do dono) nem a madeira,
+as folhas e o vidro (já originais: make-orvalis-toras/tabuas/folhas/mesa/vidro.py); a minério de carvão usa a pedregulho do dono como fundo.
 
 Saídas: texturas32/degrau-pedra/{topo,frente,perfil}_v2.png e texturas32/mureta-pedra/{topo,face}_v2.png (fontes de 16 px lidas por make-orvalis-degrau.py/-mureta.py e pelos ícones);
         assets-src/orvalis-voxel/krita-pixelart-16px/orvalis_<tile>_v2_16x16.png (a laje de pedra, de lado: _16x8) e as entradas novas em krita-pixelart-16px/tiles.json
@@ -427,7 +427,7 @@ def bloco_metal(m):
 
 
 def bloco_bruto(m):
-    """Pedra bruta com grandes pepitas do metal (mais cheia que o minério)."""
+    """pedregulho com grandes pepitas do metal (mais cheia que o minério)."""
     c = RAMPA_BLOCO[m]
     im = Image.open(PEDRA_BRUTA).convert('RGBA').resize((W, W), Image.NEAREST)
     for cx, cy in ((3, 3), (9, 2), (13, 7), (5, 9), (11, 12), (2, 13)):
