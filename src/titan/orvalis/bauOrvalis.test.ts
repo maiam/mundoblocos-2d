@@ -121,7 +121,7 @@ describe('casas da aldeia: baús e tochas (ADR 0158, Costa v105)', () => {
   });
 
   it('8 tochas de parede (2 por casa e 2 no Celeiro), voltadas para dentro, presas a uma parede de tábuas; acendem o mapa; a v104 não as tem', () => {
-    expect(COSTA_BUILDINGS).toHaveLength(4); expect(HOUSE_LIGHTS).toHaveLength(8); expect(gen.lights!.slice(0, 8)).toEqual(HOUSE_LIGHTS); /* depois das 8 das casas vêm as da mina (v118) */ expect(v104.lights).toBeUndefined();
+    expect(COSTA_BUILDINGS).toHaveLength(4); expect(HOUSE_LIGHTS).toHaveLength(8); expect(gen.lights!.slice(0, 8)).toEqual(HOUSE_LIGHTS); /* depois das 8 das casas vêm as da mina (v118) e as da caverna (v119) */ expect(v104.lights).toBeUndefined();
     const dirs: Record<number, [number, number]> = { 0: [0, 1], 1: [1, 0], 2: [0, -1], 3: [-1, 0] };
     for (const l of HOUSE_LIGHTS) {
       expect(isWallTorch(l.id)).toBe(true); expect(gen.blockAt(l.x, l.y, l.z)).toBe(l.id); expect(v104.blockAt(l.x, l.y, l.z)).toBe(T.AIR);

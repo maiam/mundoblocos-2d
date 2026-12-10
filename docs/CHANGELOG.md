@@ -1,5 +1,7 @@
 # Changelog
 
+## Orvalis v0.352.0 — A grande caverna da Costa (10/12/2026, Costa v119)
+- **ADR 0248 (entrega 2 de 4).** Salão subterrâneo por mapa de altura sob a montanha (piso e teto por ruído, pilares, lagos), ligado à antecâmara da mina por uma escada em espiral com tochas (`titan/orvalis/caverna.ts`); só a Costa, sem lava. Servidor com pacote novo; protocolo 21 intacto.
 ## Orvalis v0.351.0 — Entrada da mina na montanha (10/12/2026, Costa v118)
 - **ADR 0247 (entrega 1 de 4 da grande caverna da sala 102).** Trilha do Portão norte, portal de pedra, túnel de 5 × 4 com tochas e antecâmara na montanha ao norte da vila (`titan/orvalis/mina.ts`); sem árvore nem gruta na área (a gruta da sala 102 fica onde estava, só o túnel dela contorna a mina). Gerador da Costa v118: **o servidor precisa do pacote novo**; protocolo segue 21. Próximas: grande caverna (mapa de altura com água), aranhas e morcegos, labirinto com a Rainha.
 
