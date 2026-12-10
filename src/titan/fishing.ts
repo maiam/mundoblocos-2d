@@ -18,7 +18,7 @@ export const FISH_TABLE: ReadonlyArray<{ item: number; weight: number }> = [
 export interface Bobber { x: number; y: number; z: number; phase: 'wait' | 'bite'; t: number }
 
 const span = (min: number, max: number, rng: () => number): number => min + (max - min) * rng();
-export const newBobber = (x: number, y: number, z: number, rng: () => number = Math.random): Bobber => ({ x, y, z, phase: 'wait', t: span(FISH_WAIT_MIN_S, FISH_WAIT_MAX_S, rng) });
+export const newBobber = (x: number, y: number, z: number, rng: () => number = Math.random, waitMult = 1): Bobber => ({ x, y, z, phase: 'wait', t: span(FISH_WAIT_MIN_S, FISH_WAIT_MAX_S, rng) * waitMult });
 
 /** Sorteia o peixe da pescaria. */
 export function rollFish(rng: () => number = Math.random): number {

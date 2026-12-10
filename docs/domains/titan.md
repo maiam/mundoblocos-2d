@@ -262,6 +262,8 @@ Protocolo 5: pesca e botes na sala. `fishing`/`boatRide` por jogador (`playerVie
 ## Experiência e nível (ADR 0239, v0.343.0)
 Regra original do Orvalis (sem equivalente na Wiki), nível 1–30 em `titan/progress.ts` (fonte única: `xpToNext`, `KILL_XP`, `ORE_XP`, `CROP_XP`, `FISH_XP`, `scaledXp`, `awardXp`). XP concedido dentro das ações compartilhadas por jogo solo e sala (`attackFauna`/`attackGrunho`/`attackCreature`, `breakOrCollectBlock`, `collectCrop`, `reelIn`); filhote não rende; minério só com a picareta que o solta. Sessão: `hero` + `heroFx` (avisos de interface, só de execução). Save: `header.hero` opcional, `TITAN_SAVE_VERSION` 10. Interface: barra de XP, "+N XP", aviso e som de nível (`paintHero`/`drainHero` em `titanGame.ts`). Na sala ainda não há XP (entrega 3). Atributos e ficha: entrega 2.
 
+**Bônus de profissão (ADR 0243, v0.347.0):** `PROF_BONUS` em `progress.ts`, lido por `bonusOf`; nunca valor solto.
+
 **Profissões e títulos (ADR 0242, v0.346.0):** tabela `PROFESSIONS` em `progress.ts`, título derivado do contador (nunca guardado); evento `title`; só prestígio.
 
 **Herói na sala (ADR 0241, v0.345.0, protocolo 20):** o servidor é a fonte do XP e dos atributos de cada jogador (`view.hero`); mensagem `hero` (+ `fx`), ação `spend`, `lv` em `TitanPlayerInfo`, `SavedPlayer.hero`; o aparelho só espelha (`client.ts`, `heroEventsFromWire`).

@@ -1,5 +1,5 @@
 import { tickWater } from './water';
-import { applyHeroBonuses, awardCrop, awardFish, awardOre } from './progress';
+import { applyHeroBonuses, awardCrop, awardFish, awardOre, bonusOf } from './progress';
 import { hoeResult, shovelResult } from './soil';
 import { isMilkBucket, bedItemOf, blockOfItem, dropCountOf, foodOf, bucketEmptied, bucketFilled, isBoatItem, isBow, isBucket, isBucketEmpty, isHoe, isPick, isShovel, Item, ITEM_NAMES, itemOfBlock, maxStack } from './items';
 import type { Drop } from './save';
@@ -74,7 +74,8 @@ function collectCrop(s: TitanSession, id: string): ActionResult {
   }
   const h = harvestOf(crop.species, kind);
   const cell = (Math.imul(crop.x, 73856093) ^ Math.imul(crop.z, 83492791)) | 0, salt = crop.y + s.days * 1009 + Math.floor(s.time * 1000);
-  const count = h.countMax ? h.count + Math.floor(hash2(s.seed, cell, salt + 77) * (h.countMax - h.count + 1)) : h.count; // cenoura e batata: 1–4 (Wiki, dono em 02/12/2026)
+  const base = h.countMax ? h.count + Math.floor(hash2(s.seed, cell, salt + 77) * (h.countMax - h.count + 1)) : h.count; // cenoura e batata: 1–4 (Wiki, dono em 02/12/2026)
+  const count = base + (hash2(s.seed, cell, salt + 991) < bonusOf(s.hero).cropExtraChance ? 1 : 0); // título de Colheita: chance de 1 item a mais (ADR 0243)
   // colheita de qualquer planta madura (ADR 0159: opção C aprovada, estendida ao junco e à noz pelo dono): a planta sai e o produto e as sementes caem no chão, como a quebra de um bloco
   const key = `${crop.x},${crop.y},${crop.z}:s${s.days}:${Math.floor(s.time * 1000)}`;
   s.crops.delete(cropKey(crop.x, crop.y, crop.z));
@@ -793,7 +794,7 @@ function useRod(s: TitanSession, hit: Hit, slot: number, rng: () => number = Mat
   let y = hit.y;
   while (v.get(hit.x, y + 1, hit.z) === T.LAKE) y++; // a boia fica na superfície da coluna
   if (v.get(hit.x, y + 1, hit.z) !== T.AIR) return { ok: false, msg: 'Falta espaço livre sobre a água' };
-  s.fishing = newBobber(hit.x, y + 1, hit.z, rng);
+  s.fishing = newBobber(hit.x, y + 1, hit.z, rng, bonusOf(s.hero).fishWaitMult); // título de Pesca encurta a espera (ADR 0243)
   s.dropsRev++; // a boia aparece no desenho
   return { ok: true, msg: 'Vara lançada' };
 }

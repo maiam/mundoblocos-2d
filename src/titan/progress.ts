@@ -141,13 +141,18 @@ export const ATTR_CAP = 10;
 export const ATTR_NAMES: Readonly<Record<Attr, string>> = { vigor: 'Vigor', forca: 'Força', destreza: 'Destreza' };
 /** Por ponto: Vigor +1 de vida máxima; Força +2 % de dano corpo a corpo e +2 % de velocidade de quebra; Destreza +1 % de velocidade e −5 % de recarga da esquiva. */
 export const ATTR_BONUS = { vigorHealth: 1, forcaDamage: 0.02, forcaBreak: 0.02, destrezaSpeed: 0.01, destrezaDash: 0.05 } as const;
-export interface HeroBonus { maxHealth: number; damageMult: number; breakMult: number; speedMult: number; dashMult: number }
+/** Bônus de profissão (ADR 0243), por posição do título (0 = o primeiro, sem bônus; 4 = o último). Único lugar dos números; teto: −8 % no tempo do minério, +20 % de chance de 1 item a mais, −12 % na espera da pesca, +4 % de dano. */
+export const PROF_BONUS = { oreBreak: 0.02, cropExtraChance: 0.05, fishWait: 0.03, killDamage: 0.01 } as const;
+export interface HeroBonus { maxHealth: number; damageMult: number; breakMult: number; speedMult: number; dashMult: number; /** divisor do tempo de quebra só de minério */ oreBreakMult: number; /** chance de 1 item a mais ao colher */ cropExtraChance: number; /** multiplicador da espera da pesca */ fishWaitMult: number }
 export const bonusOf = (h: Hero): HeroBonus => ({
   maxHealth: h.attrs.vigor * ATTR_BONUS.vigorHealth,
-  damageMult: 1 + h.attrs.forca * ATTR_BONUS.forcaDamage,
+  damageMult: (1 + h.attrs.forca * ATTR_BONUS.forcaDamage) * (1 + rankIndex('kills', h.stats.kills) * PROF_BONUS.killDamage),
   breakMult: 1 + h.attrs.forca * ATTR_BONUS.forcaBreak,
   speedMult: 1 + h.attrs.destreza * ATTR_BONUS.destrezaSpeed,
   dashMult: 1 - h.attrs.destreza * ATTR_BONUS.destrezaDash,
+  oreBreakMult: 1 + rankIndex('ores', h.stats.ores) * PROF_BONUS.oreBreak,
+  cropExtraChance: rankIndex('crops', h.stats.crops) * PROF_BONUS.cropExtraChance,
+  fishWaitMult: 1 - rankIndex('fish', h.stats.fish) * PROF_BONUS.fishWait,
 });
 /** Descrição do efeito atual de cada atributo (para a ficha). */
 export function attrEffect(h: Hero, a: Attr): string {
