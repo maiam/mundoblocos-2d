@@ -1,4 +1,5 @@
 import { flashStrength, newLightning, stepLightning, thunderDelay, thunderGain, type Strike } from './lightning';
+import { MILESTONE_EVERY, POINTS_PER_LEVEL, xpToNext } from './progress';
 import { crackleGain, crackleGap, CRACKLE_RANGE } from './fireFx';
 import './titan.css';
 import { titanAtlasUrl, titanCracksUrl, titanHotbarUrl, titanLanternAtlasUrl, titanReedUrl, titanCultivoUrl, titanWorkbenchAtlasUrl, titanBasaltUrl, titanLakeUrl, titanLake8Url, orvalisWaterUrl, orvalisWater8Url, titanAtlas8Url, titanNormalsUrl, titanMargemAtlasUrl, titanEscadaAtlasUrl, titanBauAtlasUrl, titanBraseiroAtlasUrl, titanJuncoTileUrl, titanDegrauPedraUrl, titanDegrauMadeiraUrl, titanCercaMadeiraUrl, titanPortaMadeiraUrl, titanMuretaPedraUrl, orvalisHortaUrl, titanPortaUrl, titanCamaAtlasUrl, titanHudUrl, titanNozAtlasUrl, titanFarejadorAtlasUrl, orvalisFazendaUrls, orvalisGrunhoUrl, orvalisBentoUrl, orvalisAmeliaUrl, orvalisTomeUrl, orvalisGasparUrl, orvalisCamasUrl, orvalisBauUrl, orvalisFogoUrl, orvalisAstrosUrl, orvalisNuvensUrl } from '../render/art/titan';
@@ -227,6 +228,28 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   const hungerMarks = marksOf(hungerBar);
   hungerBar.hidden = !HUNGER_ENABLED; // sem comida no jogo a fome fica oculta (vitals.ts)
   const shieldBar = el('div', 'titan-shield', ui), shieldFill = el('i', '', shieldBar); // escudo regenerável (ADR 0191)
+  // ---- XP e nível (ADR 0239): barra fina acima da vida, número do nível e o último ganho que flutua e some; o nível vira toast + som ----
+  const xpBar = el('div', 'titan-xp', ui), xpFill = el('i', '', xpBar), xpLevel = el('b', '', xpBar), xpGain = el('div', 'titan-xpgain', ui);
+  let xpKey = '', xpGainTimer = 0;
+  function paintHero(): void {
+    const h = session.hero, need = xpToNext(h.level), key = `${h.level}:${h.xp}:${h.points}`;
+    if (key === xpKey) return;
+    xpKey = key;
+    xpFill.style.width = `${need > 0 ? Math.round((h.xp / need) * 100) : 100}%`;
+    xpLevel.textContent = `Nv ${h.level}${h.points > 0 ? ` · ${h.points} pt` : ''}`;
+    xpBar.title = need > 0 ? `Nível ${h.level}: ${h.xp} / ${need} XP` : `Nível ${h.level} (máximo)`;
+  }
+  /** Esvazia os avisos que as ações deixaram em `session.heroFx` (ADR 0239). */
+  function drainHero(): void {
+    if (!session.heroFx.length) return;
+    for (const e of session.heroFx.splice(0)) {
+      if (e.t === 'xp') { xpGain.textContent = `+${e.amount} XP · ${e.label}`; xpGain.classList.remove('on'); void xpGain.offsetWidth; xpGain.classList.add('on'); window.clearTimeout(xpGainTimer); xpGainTimer = window.setTimeout(() => xpGain.classList.remove('on'), 2200); }
+      else { toast(`Nível ${e.level}! +${POINTS_PER_LEVEL} ponto de atributo${e.level % MILESTONE_EVERY === 0 ? ' · marco alcançado' : ''}`, 4500); gameAudio.playLevelUp(); xpBar.classList.remove('up'); void xpBar.offsetWidth; xpBar.classList.add('up'); }
+    }
+    playerDirty = true; // o XP vai ao save
+    paintHero();
+  }
+  paintHero();
   const airBar = el('div', 'titan-airbar', ui);
   const airMarks = marksOf(airBar);
   airBar.hidden = true;
@@ -1384,6 +1407,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       if (vitals.health < hb) { onHurt(); }
       if (vitals.health !== hb) playerDirty = true;
       paintVitals(underwater);
+      drainHero();
       if (isDead(vitals)) die();
       if (steps.step(Math.hypot(b.x - px, b.z - pz), b.onGround && !b.inLiquid)) { // um passo a cada ~2,4 blocos no chão; o timbre vem do bloco sob os pés
         const m = surfaceOf(vol.get(Math.floor(b.x), Math.floor(b.y - 0.01), Math.floor(b.z)));

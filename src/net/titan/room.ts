@@ -35,6 +35,7 @@ import { tickMushrooms } from '../../titan/mushrooms';
 import { cropsToData, fresh, generatorFor, headerOf, columnTop, isRaining, isStorming, resume, tickCrops, tickFurnaces, tickRegrow, tickWeather, type TitanSession } from '../../titan/session';
 import { advanceDay, canSleep, isNightTime } from '../../titan/sky';
 import { tickAmbient } from '../../titan/ambient';
+import { newHero } from '../../titan/progress';
 import { isDead, newVitals, vitalsFromData, vitalsToData, type PlayerVitals, type VitalsData } from '../../titan/vitals';
 import { isBed, isOpenable } from '../../titan/voxel';
 import { sanitizeTitanName, TITAN_MAX_PLAYERS, TITAN_PROTOCOL_VERSION, type Edit, type TitanClientMessage, type TitanPlayerInfo, type TitanServerMessage, type WireBoat, type WireCreature, type WireFauna, type WireGrunho, type WireNpc } from './protocol';
@@ -151,7 +152,7 @@ export class TitanRoom {
     const inventory = sv ? Inventory.fromData(sv.bag) : Inventory.starting();
     const view = playerView(this.world, {
       body: newBody(sv?.x ?? a.x, sv?.y ?? a.y, sv?.z ?? a.z), yaw: sv?.yaw ?? a.yaw, pitch: sv?.pitch ?? -0.12, selected: sv?.sel ?? 0, inventory,
-      vitals: sv ? vitalsFromData(sv.vitals) : newVitals(), spawn: sv?.spawn ?? null, known: new Set(sv?.known ?? []), fishing: null, boatRide: null, // a pesca e o bote em que se está são de cada jogador (ADR 0138, entrega C)
+      vitals: sv ? vitalsFromData(sv.vitals) : newVitals(), hero: newHero(), heroFx: [], spawn: sv?.spawn ?? null, known: new Set(sv?.known ?? []), fishing: null, boatRide: null, // a pesca e o bote em que se está são de cada jogador (ADR 0138, entrega C)
     });
     const p: Player = { id: this.nextId++, name, view, moved: false, struckAt: -1e9, shotAt: -1e9, combo: 0, bed: null, lastBoatAt: -1e9 };
     this.players.set(p.id, p);
@@ -290,7 +291,7 @@ export class TitanRoom {
   }
 
   /** A visão de um NPC: a mesma `TitanSession` que o jogador usa nas ações, com a bolsa e o corpo dele (as regras são as mesmas de `actions.ts`, ADR 0210). */
-  private npcView(n: Npc, selected: number): TitanSession { return playerView(this.world, { body: n.body, yaw: n.yaw, pitch: 0, selected, inventory: n.bag, vitals: newVitals() }); }
+  private npcView(n: Npc, selected: number): TitanSession { return playerView(this.world, { body: n.body, yaw: n.yaw, pitch: 0, selected, inventory: n.bag, vitals: newVitals(), hero: newHero(), heroFx: [] }); }
 
   /** O que o NPC faz a cada passo além do roteiro: concluir o aviso e o Tomé desfazer obra de jogador (ir à bancada se faltar ferramenta, quebrar com a certa; o item cai no chão). */
   private villageWork(n: Npc, dt: number, out: TitanOutgoing[]): void {

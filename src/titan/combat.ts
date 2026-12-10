@@ -1,4 +1,5 @@
 import { creatureSpecs, hurtFarejador, KINDS, newFromSpec, type Farejador, type Kind } from './creature';
+import { awardKill } from './progress';
 import { arrowTargets, HEADSHOT_MULT, stepArrow } from './arrow';
 import { Item, ITEM_NAMES, toolOf } from './items';
 import type { TitanSession } from './session';
@@ -79,6 +80,7 @@ export function attackCreature(s: TitanSession, index: number, o: StrikeOpts = {
   const r = hurtFarejador(f, raw, s.body.x, s.body.z, o.knock), damage = r.dealt;
   if (!r.dead) return { ok: true, crit, damage, dead: false, broken: w.broken, toolName: w.name, msg: w.broken ? `${w.name} quebrou` : undefined };
   const loot = LOOT[f.kind];
+  awardKill(s, 'farejador', KINDS[f.kind].name); // XP do abate (ADR 0239)
   s.creatures.splice(index, 1);
   s.respawn.set(f.id, RESPAWN_S);
   s.metaRev++;
@@ -117,6 +119,7 @@ export function attackFauna(s: TitanSession, index: number, o: StrikeOpts = {}):
   const broke = w.broken ? `${w.name} quebrou` : undefined;
   if (!r.dead) return { ok: true, crit, damage, dead: false, broken: w.broken, toolName: w.name, msg: broke };
   s.fauna.splice(index, 1); s.metaRev++; // o abate vai ao save (ADR 0126)
+  if (!f.baby) awardKill(s, f.kind, FAUNA_KINDS[f.kind].name); // XP do abate (ADR 0239); filhote não rende
   const loot = faunaLoot(f.kind, s.seed, Math.floor(f.clock * 10) + index * 7919, f.baby), base = `m:${f.id}`;
   let n = 0;
   while (loot.some((_, i) => s.drops.has(`${base}:${n}:${i}`))) n++; // o animal volta ao reabrir: um espólio antigo ainda no chão não apaga o novo
@@ -137,6 +140,7 @@ export function attackGrunho(s: TitanSession, index: number, by: string | null =
   const r = hurtGrunho(g, raw, by, s.body.x, s.body.z, o.knock), damage = r.dealt;
   const broke = w.broken ? `${w.name} quebrou` : undefined;
   if (!r.dead) return { ok: true, crit, damage, dead: false, broken: w.broken, toolName: w.name, msg: broke };
+  awardKill(s, 'grunho', 'Grunho'); // XP do abate (ADR 0239)
   const loot = grunhoDrops(g, s.seed), base = `m:${g.id}`;
   let n = 0;
   while (s.drops.has(`${base}:${n}`)) n++; // o goblin volta: um espólio antigo ainda no chão não apaga o novo

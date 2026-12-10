@@ -29,7 +29,7 @@ body.titan #world { position: fixed; inset: 0; width: 100%; height: 100%; displa
 .titan-shield i { display: block; height: 100%; background: linear-gradient(#7fd0ff, #2f86d8); transition: width 0.12s linear; }
 .titan-shield.full { opacity: 0.55; }
 .titan-hurt.shield { background: radial-gradient(ellipse at center, rgba(40, 120, 220, 0) 38%, rgba(60, 150, 255, 0.5) 100%); }
-.titan-airbar { position: absolute; left: 50%; bottom: calc(var(--hbb) + var(--slot) + 34px + var(--hudm)); transform: translateX(-50%); }
+.titan-airbar { position: absolute; left: 50%; bottom: calc(var(--hbb) + var(--slot) + 46px + var(--hudm)); transform: translateX(-50%); }
 .titan-mark { display: block; width: var(--hudm); height: var(--hudm); background-image: var(--hud); background-size: calc(var(--hudm) * 3) calc(var(--hudm) * 3); background-repeat: no-repeat; }
 .titan-hurt { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(150, 24, 24, 0) 38%, rgba(150, 24, 24, 0.6) 100%); }
 .titan-hurt.on { animation: titan-hurt 0.4s ease-out; }
@@ -242,3 +242,13 @@ body.titan-iso .titan-hitmark, body.titan-iso .titan-hurtdir { display: none; }
 .titan-bowbar i { display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: #ffd24a; }
 .titan-bowbar[hidden] { display: none; }
 body.titan-aim-finger .titan-bowbar { display: none; }
+
+/* XP e nível (ADR 0239): barra fina entre a vida e a hotbar; o ganho flutua e some */
+.titan-xp { position: absolute; left: 50%; bottom: calc(var(--hbb) + var(--slot) + 31px + var(--hudm)); transform: translateX(-50%); width: var(--hbw); height: 5px; background: rgba(20, 14, 40, 0.6); border: 1px solid rgba(190, 150, 255, 0.5); box-sizing: border-box; pointer-events: none; }
+.titan-xp i { display: block; height: 100%; background: linear-gradient(#d9b8ff, #8a4fe0); transition: width 0.25s ease-out; }
+.titan-xp b { position: absolute; left: 50%; transform: translateX(-50%); bottom: 7px; font: 700 10px/1 system-ui, sans-serif; color: #e8d4ff; text-shadow: 0 1px 2px #000; white-space: nowrap; }
+.titan-xp.up { animation: titan-xp-up 0.9s ease-out; }
+@keyframes titan-xp-up { 0% { box-shadow: 0 0 0 rgba(230, 200, 255, 0); } 30% { box-shadow: 0 0 14px 4px rgba(230, 200, 255, 0.95); } 100% { box-shadow: 0 0 0 rgba(230, 200, 255, 0); } }
+.titan-xpgain { position: absolute; left: 50%; bottom: calc(var(--hbb) + var(--slot) + 62px + var(--hudm)); transform: translateX(-50%); font: 700 12px/1 system-ui, sans-serif; color: #e8d4ff; text-shadow: 0 1px 3px #000; pointer-events: none; opacity: 0; white-space: nowrap; }
+.titan-xpgain.on { animation: titan-xpgain 2.2s ease-out forwards; }
+@keyframes titan-xpgain { 0% { opacity: 0; transform: translate(-50%, 6px); } 12% { opacity: 1; transform: translate(-50%, 0); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -8px); } }
