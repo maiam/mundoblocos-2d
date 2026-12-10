@@ -469,9 +469,21 @@ def bloco_carvao():
     return im
 
 
+def stroke_field(seed, dirs, lens=(3, 4, 5), n=22, w=W, h=W):
+    """Campo de pinceladas (ADR 0233): 0,5 em geral e, nos riscos, 0,0 (tom mais escuro) ou 1,0 (mais claro); no lugar do `field` por pixel."""
+    r = random.Random(seed)
+    f = [[0.5] * w for _ in range(h)]
+    for _ in range(n):
+        x, y = r.randrange(w), r.randrange(h)
+        dx, dy = r.choice(dirs); v = r.choice((0.0, 1.0, 1.0)); ln = r.choice(lens)
+        for i in range(ln):
+            f[(y + dy * i) % h][(x + dx * i) % w] = v
+    return f
+
+
 def abobora_lateral():
     im = Image.new('RGBA', (W, W))
-    fz = field(221, 1, 4)
+    fz = stroke_field(221, [(0, 1)], (3, 4, 6))
     for y in range(W):
         for x in range(W):
             col = x % 4  # quatro gomos: sulco, sombra, miolo, luz
@@ -494,7 +506,7 @@ def abobora_topo():
 
 def melancia_lateral():
     im = Image.new('RGBA', (W, W))
-    fz = field(231, 1, 2)
+    fz = stroke_field(231, [(0, 1), (0, 1), (1, 1)], (3, 4, 5))
     for y in range(W):
         for x in range(W):
             wob = int(round(math.sin(y * 0.6) * 0.8))
@@ -560,7 +572,7 @@ def coral(tipo, vivo):
                         t = 0 if d > rad - 0.9 else (4 if (x, y) in ((-1, -1), (-1, 0)) else 3 if x + y < 0 else 2)
                         put(im, (cx + x) % W, (cy + y) % W, ramp[t])
     elif tipo == 'fogo':  # línguas verticais onduladas, mais claras nas pontas
-        fz = field(254, 1, 1)
+        fz = stroke_field(254, [(0, 1)], (2, 3, 4), 26)
         for y in range(W):
             for x in range(W):
                 s = (x + int(round(math.sin(y * 0.55 + (x // 5)) * 1.2))) % 5
@@ -568,7 +580,7 @@ def coral(tipo, vivo):
                 t = max(0, min(4, t + (1 if (y % 8) < 2 else 0) + (1 if fz[y][x] > 0.9 else 0) - (1 if fz[y][x] < 0.08 else 0)))
                 put(im, x, y, ramp[t])
     else:  # chifre: anéis horizontais com nós
-        fz = field(255, 2, 1)
+        fz = stroke_field(255, [(1, 0)], (2, 3, 4), 24)
         for y in range(W):
             for x in range(W):
                 s = y % 4

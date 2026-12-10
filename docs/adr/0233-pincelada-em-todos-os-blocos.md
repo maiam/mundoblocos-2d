@@ -8,7 +8,7 @@
 ## Entregas
 1. **v0.330.0 — terrenos, solo e pedra de obra:** areia, terra arada (seca/úmida, topo é sulco), caminho, terra infértil, pedra lisa, laje, argila, carvão (bloco), alga seca e o fundo dos tiles que usam `noisy` (terra de lateral, laje de face…).
 2. **v0.331.0 — madeira e folhas:** lateral das toras de cerejeira e bétula em riscos verticais de fibra (`make-orvalis-toras.py`); folhas de carvalho, cerejeira e bétula com o ruído por pixel trocado por riscos de 2–4 px (`make-orvalis-folhas.py`; continuam 30 % de furos e a contagem fixa de cada tom, ADR 0174). Tábuas e topo das toras já eram faixas/anéis chapados e ficam; a tora de carvalho e o vidro não vêm de script de pincelada e ficam.
-3. O que sobrou: abóbora, melancia, corais, fornalha, minérios e blocos de metal.
+3. **v0.332.0 — abóbora, melancia e corais:** o ruído por pixel dessas texturas virou `stroke_field` (riscos de 2–6 px no sentido do padrão: gomos e listras na vertical, línguas do coral de fogo na vertical, anéis do chifre na horizontal). Fornalha, minérios, blocos de metal/bruto, tijolos e portas já são estrutura desenhada (juntas, veios, pepitas, rebites) sobre fundo chapado ou sobre o Pedregulho e **ficam como estão**; o coral de tubo, cérebro e bolha também (formas, não ruído).
 
 ## Fora do escopo (decisão do dono pendente)
 O **Pedregulho** (tile `orvalis/pedra`, bloco 92) é arte do dono (ADR 0200) e **não é refeito**; os minérios o usam de fundo. O Titã segue com a arte dele.
