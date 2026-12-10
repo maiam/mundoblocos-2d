@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.332.0 — Pincelada: abóbora, melancia e corais (10/12/2026)
+- **ADR 0233, entrega 3 (fecha a campanha).** Abóbora, melancia e os corais de fogo e chifre trocam o ruído por pixel por riscos de pincel; normais acompanham. Estrutura desenhada (minérios, metais, fornalha, tijolos) e o Pedregulho ficam.
+
 ## Orvalis v0.331.0 — Pincelada: madeira e folhas (10/12/2026)
 - **ADR 0233, entrega 2.** Lateral das toras de cerejeira/bétula em riscos de fibra; folhas das três árvores em pinceladas (30 % de furos mantidos). Normais acompanham.
 
