@@ -7,9 +7,9 @@ export const newDash = (): DashState => ({ until: 0, readyAt: 0 });
 export const dashReady = (d: DashState, nowMs: number): boolean => nowMs >= d.readyAt;
 export const dashActive = (d: DashState, nowMs: number): boolean => nowMs < d.until;
 /** Começa a esquiva (se a recarga acabou) e devolve o impulso `{kx, kz}` na direção `(dx, dz)` (já normalizada ou não); `null` = ainda em recarga ou sem direção. */
-export function startDash(d: DashState, nowMs: number, dx: number, dz: number): { kx: number; kz: number } | null {
+export function startDash(d: DashState, nowMs: number, dx: number, dz: number, cooldownMult = 1): { kx: number; kz: number } | null {
   const m = Math.hypot(dx, dz);
   if (!dashReady(d, nowMs) || m < 1e-6) return null;
-  d.until = nowMs + DASH_INVULN_S * 1000; d.readyAt = nowMs + DASH_COOLDOWN_S * 1000;
+  d.until = nowMs + DASH_INVULN_S * 1000; d.readyAt = nowMs + DASH_COOLDOWN_S * cooldownMult * 1000;
   return { kx: (dx / m) * DASH_KNOCK_SPEED, kz: (dz / m) * DASH_KNOCK_SPEED };
 }

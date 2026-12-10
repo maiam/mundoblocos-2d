@@ -142,6 +142,8 @@ export interface MoveInput {
   sprint?: boolean;
   /** Inclinação do olhar (rad, > 0 olha para cima): com `sprint` na água, mergulha ou sobe nessa direção (ADR 0132). */
   pitch?: number;
+  /** Multiplicador de velocidade de caminhada e corrida (Destreza, ADR 0240); ausente = 1. */
+  speedMult?: number;
 }
 
 /** Um passo de física (dt em s; passos grandes são divididos): gravidade, salto de 1 bloco, colisão por eixo, líquido que freia. */
@@ -167,7 +169,7 @@ function stepOnce(v: TitanVolume, b: Body, input: MoveInput, dt: number): void {
   b.inLiquid = isLiquidCell(feetCell); // água com ou sem planta aquática (ADR 0135)
   const ladder = b.inLiquid ? null : ladderUnder(v, b);
   b.onLadder = !!ladder;
-  const speed = WALK_SPEED * (b.inLiquid ? SWIM_FACTOR : ladder ? LADDER_WALK : input.sprint ? SPRINT_FACTOR : 1);
+  const speed = WALK_SPEED * (input.speedMult ?? 1) * (b.inLiquid ? SWIM_FACTOR : ladder ? LADDER_WALK : input.sprint ? SPRINT_FACTOR : 1);
   b.vx = input.dirX * speed;
   b.vz = input.dirZ * speed;
   if (b.kx || b.kz) { // recuo de golpe (ADR 0188): soma à caminhada e decai

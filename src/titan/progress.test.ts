@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { awardCrop, awardFish, awardKill, awardOre, awardXp, gainXp, heroFromData, heroToData, KILL_XP, MAX_LEVEL, newHero, scaledXp, xpToNext, type HeroHolder } from './progress';
+import { applyHeroBonuses, ATTR_CAP, awardCraft, bonusOf, pointsAt, pointsEarned, spendPoint, awardCrop, awardFish, awardKill, awardOre, awardXp, gainXp, heroFromData, heroToData, KILL_XP, MAX_LEVEL, newHero, scaledXp, xpToNext, type HeroHolder } from './progress';
 import { T } from './voxel';
 
 const holder = (): HeroHolder => ({ hero: newHero(), heroFx: [] });
@@ -21,7 +21,7 @@ describe('progresso (ADR 0239)', () => {
   it('para no nível 30 e não acumula XP', () => {
     const h = newHero();
     gainXp(h, 1e6);
-    expect(h.level).toBe(MAX_LEVEL); expect(h.xp).toBe(0); expect(h.points).toBe(MAX_LEVEL - 1);
+    expect(h.level).toBe(MAX_LEVEL); expect(h.xp).toBe(0); expect(h.points).toBe(pointsEarned(MAX_LEVEL)); expect(pointsEarned(MAX_LEVEL)).toBe(29 + 6); // 1 por nível + 1 em cada marco (5, 10 … 30)
     expect(gainXp(h, 500)).toEqual([]); expect(h.xp).toBe(0);
     const s = holder(); s.hero = h;
     expect(awardKill(s, 'grunho', 'Grunho')).toBe(0); expect(h.stats.kills).toBe(1); // conta na ficha, sem XP
@@ -40,7 +40,7 @@ describe('progresso (ADR 0239)', () => {
     expect(awardOre(s, T.STONE, 'Pedregulho')).toBe(0); // bloco comum não rende
     expect(awardCrop(s, 'Trigo')).toBe(3);
     expect(awardFish(s, 'Peixe')).toBe(4);
-    expect(s.hero.stats).toEqual({ kills: 1, ores: 1, crops: 1, fish: 1 });
+    expect(s.hero.stats).toEqual({ kills: 1, ores: 1, crops: 1, fish: 1, crafts: 0 });
     expect(s.heroFx.filter((e) => e.t === 'xp')).toHaveLength(4);
     expect(s.heroFx.some((e) => e.t === 'level')).toBe(false); // 39 XP < 60: ainda no nível 1
   });
@@ -50,7 +50,7 @@ describe('progresso (ADR 0239)', () => {
     expect(s.heroFx).toEqual([{ t: 'xp', amount: 60, label: 'teste' }, { t: 'level', level: 2 }]);
   });
   it('ida e volta do save e validação de arquivo adulterado', () => {
-    const h = newHero(); gainXp(h, 200); h.attrs.vigor = 1; h.points--; h.stats.kills = 7;
+    const h = newHero(); gainXp(h, 200); h.attrs.vigor = 1; h.points--; h.crafted.add("x"); h.stats.kills = 7;
     const back = heroFromData(JSON.parse(JSON.stringify(heroToData(h))));
     expect(back).toEqual(h);
     expect(heroFromData(undefined)).toEqual(newHero());
@@ -58,5 +58,35 @@ describe('progresso (ADR 0239)', () => {
     const bad = heroFromData({ lv: 2, xp: 9999, pt: 99, at: [20, 20, 20], st: [1, 2, 3, 4] }); // pontos e atributos acima do ganho
     expect(bad.level).toBe(2); expect(bad.xp).toBeLessThan(xpToNext(2)); expect(bad.points).toBeLessThanOrEqual(1);
     expect(bad.attrs.vigor + bad.attrs.forca + bad.attrs.destreza + bad.points).toBeLessThanOrEqual(1);
+  });
+  it('o marco dá 1 ponto a mais a cada 5 níveis', () => {
+    expect(pointsAt(2)).toBe(1); expect(pointsAt(5)).toBe(2); expect(pointsAt(30)).toBe(2);
+    const h = newHero(); gainXp(h, 60 + 80 + 100 + 120); // níveis 2, 3, 4, 5
+    expect(h.level).toBe(5); expect(h.points).toBe(1 + 1 + 1 + 2);
+  });
+  it('gastar ponto: precisa de ponto, respeita o teto por atributo e dá o bônus da tabela', () => {
+    const h = newHero();
+    expect(spendPoint(h, 'vigor')).toBe(false);
+    h.points = 40;
+    for (let i = 0; i < ATTR_CAP; i++) expect(spendPoint(h, 'forca')).toBe(true);
+    expect(spendPoint(h, 'forca')).toBe(false); expect(h.attrs.forca).toBe(ATTR_CAP); expect(h.points).toBe(30);
+    spendPoint(h, 'vigor'); spendPoint(h, 'vigor'); spendPoint(h, 'destreza');
+    const b = bonusOf(h);
+    expect(b.maxHealth).toBe(2); expect(b.damageMult).toBeCloseTo(1.2); expect(b.breakMult).toBeCloseTo(1.2); expect(b.speedMult).toBeCloseTo(1.01); expect(b.dashMult).toBeCloseTo(0.95);
+    expect(bonusOf(newHero())).toEqual({ maxHealth: 0, damageMult: 1, breakMult: 1, speedMult: 1, dashMult: 1 });
+  });
+  it('Vigor sobe a vida máxima da sessão sem encher a vida', () => {
+    const s = { hero: newHero(), vitals: { maxHealth: 20, health: 15 } };
+    s.hero.attrs.vigor = 4; applyHeroBonuses(s);
+    expect(s.vitals.maxHealth).toBe(24); expect(s.vitals.health).toBe(15);
+    s.hero.attrs.vigor = 0; applyHeroBonuses(s); s.vitals.health = 24; applyHeroBonuses(s);
+    expect(s.vitals.maxHealth).toBe(20); expect(s.vitals.health).toBe(20);
+  });
+  it('a primeira fabricação de cada receita rende XP; repetir não', () => {
+    const s = holder();
+    expect(awardCraft(s, 'mesa', 'Mesa')).toBe(5); expect(awardCraft(s, 'mesa', 'Mesa')).toBe(0);
+    expect(awardCraft(s, 'tocha', 'Tocha')).toBe(5);
+    expect(s.hero.stats.crafts).toBe(2); expect([...s.hero.crafted]).toEqual(['mesa', 'tocha']);
+    expect(heroFromData(JSON.parse(JSON.stringify(heroToData(s.hero)))).crafted).toEqual(new Set(['mesa', 'tocha']));
   });
 });

@@ -1,5 +1,5 @@
 import { flashStrength, newLightning, stepLightning, thunderDelay, thunderGain, type Strike } from './lightning';
-import { MILESTONE_EVERY, POINTS_PER_LEVEL, xpToNext } from './progress';
+import { MAX_LEVEL, ATTR_CAP, ATTR_NAMES, ATTRS, applyHeroBonuses, attrEffect, bonusOf, MILESTONE_EVERY, MILESTONE_POINTS, pointsAt, spendPoint, xpToNext } from './progress';
 import { crackleGain, crackleGap, CRACKLE_RANGE } from './fireFx';
 import './titan.css';
 import { titanAtlasUrl, titanCracksUrl, titanHotbarUrl, titanLanternAtlasUrl, titanReedUrl, titanCultivoUrl, titanWorkbenchAtlasUrl, titanBasaltUrl, titanLakeUrl, titanLake8Url, orvalisWaterUrl, orvalisWater8Url, titanAtlas8Url, titanNormalsUrl, titanMargemAtlasUrl, titanEscadaAtlasUrl, titanBauAtlasUrl, titanBraseiroAtlasUrl, titanJuncoTileUrl, titanDegrauPedraUrl, titanDegrauMadeiraUrl, titanCercaMadeiraUrl, titanPortaMadeiraUrl, titanMuretaPedraUrl, orvalisHortaUrl, titanPortaUrl, titanCamaAtlasUrl, titanHudUrl, titanNozAtlasUrl, titanFarejadorAtlasUrl, orvalisFazendaUrls, orvalisGrunhoUrl, orvalisBentoUrl, orvalisAmeliaUrl, orvalisTomeUrl, orvalisGasparUrl, orvalisCamasUrl, orvalisBauUrl, orvalisFogoUrl, orvalisAstrosUrl, orvalisNuvensUrl } from '../render/art/titan';
@@ -24,7 +24,7 @@ import { cueGain, flapEdge, FLYER_SOUND, flyerCue } from './sounds';
 import { dashActive, newDash, startDash } from './dash';
 import { arrowTargets, bowProgress } from './arrow';
 import { addExhaustion, canSprint, EXHAUSTION, fallDamage, HUNGER_ENABLED, hurt as hurtVitals, isDead, SHIELD_MAX, updatePlayerVitals } from './vitals';
-import { blockedReason, CRAFT_MESSAGES, craft, GROUP_NAMES, previewCells, RECIPES, stationMet, type Group, type Recipe, type Station } from './recipes';
+import { blockedReason, CRAFT_MESSAGES, craftFor, takeBenchFor, GROUP_NAMES, previewCells, RECIPES, stationMet, type Group, type Recipe, type Station } from './recipes';
 import { breakTotalMs, DRAG_TOLERANCE_PX, toolAdvantage } from './breaking';
 import { gameAudio, HIT_INTERVAL_MS } from './gameAudio';
 import { FootstepClock, surfaceOf } from './sounds';
@@ -34,9 +34,9 @@ import { tickSaplings } from './saplings';
 import { tickMushrooms } from './mushrooms';
 import { isoCamera, isoQuarterOf, isoRay, isoYawOf, ISO_RAY_MAX, ISO_REACH, ISO_ZOOMS, stepIsoYaw } from './iso';
 import { type GestureTarget, InteractionGesture } from './gesture';
-import { loadPersonagem } from '../landing/personagens';
+import { loadPersonagem, PERSONAGENS } from '../landing/personagens';
 import { BENCH_OUT, BENCH_SLOTS, BENCH_START, HOTBAR, SLOTS } from './inventory';
-import { applyArmor, ARMOR_SLOTS, ARMOR_START, armorSlotFor, isArmor, isArmorSlot, PIECE_NAMES } from './armor';
+import { applyArmor, ARMOR, ARMOR_SLOTS, ARMOR_START, armorSlotFor, isArmor, isArmorSlot, PIECE_NAMES } from './armor';
 import { CHEST_SLOTS, ORVALIS_CHEST_SLOTS } from './chest';
 import { burstFxOf, fxOf, type FxKind } from './toolFx';
 import { aimsLiquid, isBoatItem, isBow, blockOfItem, foodOf, DRINK_S, isBucket, isBucketEmpty, isMilkBucket, Item, ITEM_NAMES } from './items';
@@ -221,9 +221,11 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   const skyLine = el('span', '', status);
   // ---- Vida, ar e fome (ADR 0059): 10 marcas de 2 pontos (meia marca = 1) acima da hotbar; o ar só aparece com a cabeça no lago ou enchendo ----
   const vitals = session.vitals;
+  const MAX_HEALTH_MARKS = 15;
   const hud = el('div', 'titan-vitals', ui);
   const marksOf = (parent: HTMLElement): HTMLElement[] => Array.from({ length: 10 }, () => el('i', 'titan-mark', parent));
-  const healthMarks = marksOf(el('div', 'titan-bar', hud));
+  const hpBar = el('div', 'titan-bar titan-hp', hud);
+  const healthMarks = Array.from({ length: MAX_HEALTH_MARKS }, () => el('i', 'titan-mark', hpBar)); // Vigor pode passar de 20 de vida: até 15 marcas em 2 fileiras (ADR 0240)
   const hungerBar = el('div', 'titan-bar', hud);
   const hungerMarks = marksOf(hungerBar);
   hungerBar.hidden = !HUNGER_ENABLED; // sem comida no jogo a fome fica oculta (vitals.ts)
@@ -241,10 +243,11 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   }
   /** Esvazia os avisos que as ações deixaram em `session.heroFx` (ADR 0239). */
   function drainHero(): void {
+    paintHero(); // barata (compara a chave): pega também mudanças que não vieram por aviso
     if (!session.heroFx.length) return;
     for (const e of session.heroFx.splice(0)) {
       if (e.t === 'xp') { xpGain.textContent = `+${e.amount} XP · ${e.label}`; xpGain.classList.remove('on'); void xpGain.offsetWidth; xpGain.classList.add('on'); window.clearTimeout(xpGainTimer); xpGainTimer = window.setTimeout(() => xpGain.classList.remove('on'), 2200); }
-      else { toast(`Nível ${e.level}! +${POINTS_PER_LEVEL} ponto de atributo${e.level % MILESTONE_EVERY === 0 ? ' · marco alcançado' : ''}`, 4500); gameAudio.playLevelUp(); xpBar.classList.remove('up'); void xpBar.offsetWidth; xpBar.classList.add('up'); }
+      else { toast(`Nível ${e.level}! +${pointsAt(e.level)} ponto${pointsAt(e.level) > 1 ? 's' : ''} de atributo${e.level % MILESTONE_EVERY === 0 ? ' · marco alcançado' : ''}`, 4500); gameAudio.playLevelUp(); xpBar.classList.remove('up'); void xpBar.offsetWidth; xpBar.classList.add('up'); }
     }
     playerDirty = true; // o XP vai ao save
     paintHero();
@@ -253,11 +256,17 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   const airBar = el('div', 'titan-airbar', ui);
   const airMarks = marksOf(airBar);
   airBar.hidden = true;
-  const hudKey = { health: -1, hunger: -1, air: -1, shield: -1 };
+  const hudKey = { health: -1, maxHealth: -1, hunger: -1, air: -1, shield: -1 };
   /** Pinta uma fileira: `row` do atlas (0 ar, 1 vida, 2 fome); a marca i vale `points − 2i`: ≥ 2 cheia, 1 parcial, ≤ 0 vazia. */
   const paintMarks = (marks: HTMLElement[], row: number, points: number): void => marks.forEach((m, i) => { const p = points - i * 2, col = p >= 2 ? 0 : p === 1 ? 1 : 2; m.style.backgroundPosition = `calc(${-col} * var(--hudm)) calc(${-row} * var(--hudm))`; });
   function paintVitals(submerged: boolean): void {
     const h = Math.ceil(vitals.health - 1e-9), f = Math.ceil(vitals.hunger - 1e-9), a = Math.ceil((vitals.air / vitals.maxAir) * 20 - 1e-6);
+    if (vitals.maxHealth !== hudKey.maxHealth) { // a vida máxima cresce com o Vigor: marcas a mais e, passando de 10 marcas, uma segunda fileira (os avisos acima sobem uma marca)
+      hudKey.maxHealth = vitals.maxHealth; hudKey.health = -1;
+      const n = Math.min(MAX_HEALTH_MARKS, Math.ceil(vitals.maxHealth / 2));
+      healthMarks.forEach((m, i) => { m.hidden = i >= n; });
+      ui.style.setProperty('--hrow', n > 10 ? 'calc(var(--hudm) + 1px)' : '0px');
+    }
     if (h !== hudKey.health) { hudKey.health = h; paintMarks(healthMarks, 1, h); }
     if (f !== hudKey.hunger) { hudKey.hunger = f; paintMarks(hungerMarks, 2, f); }
     if (a !== hudKey.air) { hudKey.air = a; paintMarks(airMarks, 0, a); }
@@ -294,6 +303,8 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   const rTitle = el('b', 'titan-ptitle titan-ptitle-r', phead, 'Fabricação');
   const bookBtn = el('button', 'titan-btn titan-bookbtn', phead, 'Receitas');
   bookBtn.type = 'button';
+  const sheetBtn = el('button', 'titan-btn titan-sheetbtn', phead, 'Ficha'); // ficha do personagem (ADR 0240); tecla P (a C é a esquiva)
+  sheetBtn.type = 'button';
   const closeBtn = el('button', 'titan-btn titan-x', phead, '✕');
   closeBtn.type = 'button'; closeBtn.setAttribute('aria-label', 'Fechar');
   const invView = el('div', 'titan-invview', panel);
@@ -305,6 +316,8 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   const bagSlots = Array.from({ length: SLOTS - HOTBAR }, (_, i) => mkSlot(invGrid, HOTBAR + i));
   const right = el('aside', 'titan-right', invView); // o bloco em uso: bancada 3 × 3, braseiro, fornalha ou baú
   // livro de receitas (segunda tela): grupos | receitas | detalhe da receita
+  const sheetView = el('div', 'titan-sheetview', panel); // ficha: personagem e nível | atributos | estatísticas e equipamento (ADR 0240)
+  sheetView.hidden = true;
   const bookView = el('div', 'titan-bookview', panel);
   bookView.hidden = true;
   const cats = el('nav', 'titan-cats', bookView);
@@ -364,6 +377,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   let stationAt: { x: number; y: number; z: number; kind: 'workbench' | 'brazier' | 'furnace' | 'chest' } | null = null;
   let bagOpen = false;
   let sel: number | null = null; // espaço escolhido para mover (destaque azul-gelo)
+  let sheetOpen = false;
   let bookOpen = false, cat: Cat = 'todas', query = '', onlyOk = false, selRecipe: string | null = null;
   const norm = (t: string): string => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   searchBox.addEventListener('input', () => { query = norm(searchBox.value.trim()); refresh(); });
@@ -437,21 +451,54 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   }
   const BADGE: Record<string, string> = { station: '▣', missing: '×', full: '⇩' };
 
+  /** Ficha do personagem (ADR 0240): refeita a cada `refresh` enquanto aberta. Os pontos só se gastam no jogo solo; na sala a ficha ainda é só leitura (entrega 3). */
+  function drawSheet(): void {
+    const h = session.hero, need = xpToNext(h.level), who = PERSONAGENS[loadPersonagem()] ?? PERSONAGENS[0]!;
+    sheetView.textContent = '';
+    const colA = el('section', 'titan-sheetcol', sheetView), colB = el('section', 'titan-sheetcol', sheetView), colC = el('section', 'titan-sheetcol', sheetView);
+    el('b', 'who', colA, who.nome); el('small', '', colA, who.oficio);
+    el('div', 'lvl', colA, `Nível ${h.level}${h.level >= MAX_LEVEL ? ' (máximo)' : ''}`);
+    const bar = el('div', 'titan-sheetxp', colA); el('i', '', bar).style.width = `${need > 0 ? Math.round((h.xp / need) * 100) : 100}%`;
+    el('small', '', colA, need > 0 ? `${h.xp} / ${need} XP` : 'Nível máximo alcançado');
+    if (h.level < MAX_LEVEL) { const next = Math.ceil((h.level + 1) / MILESTONE_EVERY) * MILESTONE_EVERY; el('small', 'dim', colA, `Próximo marco: nível ${next} (+${MILESTONE_POINTS} ponto)`); }
+    el('div', 'pts', colA, `Pontos para gastar: ${h.points}`);
+    el('b', '', colB, 'Atributos');
+    for (const a of ATTRS) {
+      const row = el('div', 'titan-attr', colB);
+      el('span', 'n', row, ATTR_NAMES[a]); el('span', 'v', row, `${h.attrs[a]} / ${ATTR_CAP}`);
+      const plus = el('button', 'titan-btn titan-plus', row, '+'); plus.type = 'button'; plus.setAttribute('aria-label', `Gastar um ponto em ${ATTR_NAMES[a]}`);
+      plus.disabled = !!client || h.points < 1 || h.attrs[a] >= ATTR_CAP;
+      plus.addEventListener('click', () => { if (spendPoint(session.hero, a)) { applyHeroBonuses(session); playerDirty = true; paintVitals(false); paintHero(); refresh(); } });
+      el('small', '', row, attrEffect(h, a));
+    }
+    if (client) el('small', 'dim', colB, 'Na sala a ficha ainda é só de leitura.');
+    el('b', '', colC, 'Estatísticas');
+    for (const [k, v] of [['Abates', h.stats.kills], ['Minérios', h.stats.ores], ['Colheitas', h.stats.crops], ['Peixes', h.stats.fish], ['Receitas feitas', h.crafted.size]] as const) { const r = el('div', 'stat', colC); el('span', '', r, k); el('b', '', r, String(v)); }
+    el('b', '', colC, 'Equipamento');
+    let def = 0;
+    for (let i = 0; i < ARMOR_SLOTS; i++) { const it = inv.get(ARMOR_START + i)?.item; if (it) def += ARMOR[it]?.points ?? 0; const r = el('div', 'stat', colC); el('span', '', r, PIECE_NAMES[i]!); el('b', '', r, it ? (ITEM_NAMES[it] ?? '—') : '—'); }
+    el('small', '', colC, `Defesa: ${def}`);
+  }
+
   function drawBook(): void {
     const at = ctxStation();
     const furn = stationAt?.kind === 'brazier' || stationAt?.kind === 'furnace';
     const chest = stationAt?.kind === 'chest';
-    if (furn || chest) bookOpen = false; // no braseiro, na fornalha e no baú o livro não abre: a bolsa fica à vista para mover as pilhas
-    invView.hidden = bookOpen; bookView.hidden = !bookOpen;
-    bookBtn.hidden = furn || chest;
+    if (furn || chest) { bookOpen = false; sheetOpen = false; } // no braseiro, na fornalha e no baú o livro e a ficha não abrem: a bolsa fica à vista para mover as pilhas
+    if (sheetOpen) bookOpen = false;
+    invView.hidden = bookOpen || sheetOpen; bookView.hidden = !bookOpen; sheetView.hidden = !sheetOpen;
+    bookBtn.hidden = furn || chest || sheetOpen;
+    sheetBtn.hidden = furn || chest;
+    sheetBtn.textContent = sheetOpen ? 'Inventário' : 'Ficha';
     bookBtn.textContent = bookOpen ? 'Inventário' : 'Receitas';
-    lTitle.textContent = bookOpen ? 'Receitas' : 'Inventário';
-    rTitle.hidden = bookOpen;
+    lTitle.textContent = sheetOpen ? 'Ficha' : bookOpen ? 'Receitas' : 'Inventário';
+    rTitle.hidden = bookOpen || sheetOpen;
+    if (sheetOpen) drawSheet();
     rTitle.textContent = chest ? chestTitle.textContent : stationAt?.kind === 'furnace' ? 'Fornalha' : furn ? 'Braseiro de Rocha' : 'Fabricação';
     benchBox.hidden = furn || chest; // a grade 3 × 3 de montagem (no braseiro e no baú, o painel deles)
     furnaceBox.hidden = !furn;
     chestBox.hidden = !chest;
-    if (!bookOpen) { layoutPanel(); return; } // as grades são espaços fixos (já desenhados em `refresh`)
+    if (!bookOpen) { if (!sheetOpen) layoutPanel(); return; } // as grades são espaços fixos (já desenhados em `refresh`)
     for (const [id, b] of catBtns) b.classList.toggle('on', id === cat);
     onlyBtn.classList.toggle('on', onlyOk);
     onlyBtn.setAttribute('aria-pressed', String(onlyOk));
@@ -519,7 +566,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       });
       return;
     }
-    const res = craft(inv, r, at);
+    const res = craftFor(session, r, at);
     if (!res.ok) notice(CRAFT_MESSAGES[res.reason as 'station' | 'missing' | 'full']);
     else { notice(`Fabricado: ${r.result.count > 1 ? `${r.result.count} × ` : ''}${r.name}`); onEdited(); }
     refresh();
@@ -706,7 +753,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       });
       return;
     }
-    const res = inv.takeBenchResult(ctxStation());
+    const res = takeBenchFor(session, ctxStation());
     if (res === 'ok') { notice(`Fabricado: ${r!.result.count > 1 ? `${r!.result.count} × ` : ''}${r!.name}`); onEdited(); }
     else notice(res === 'full' ? 'Mochila cheia: libere espaço para o resultado' : res === 'station' ? (r?.station === 'brazier' ? 'Precisa de um Braseiro aceso' : 'Precisa da Mesa de Trabalho') : 'Monte uma receita primeiro');
     refresh();
@@ -715,7 +762,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   function toggleBag(open: boolean): void {
     if (open === bagOpen) return;
     bagOpen = open;
-    bookOpen = false;
+    bookOpen = false; sheetOpen = false;
     panel.hidden = !open;
     document.body.classList.toggle('titan-bag-open', open); // com a bolsa aberta, toques e gestos ficam na interface (o toque do mundo some)
     sel = null;
@@ -734,7 +781,8 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   }
   const toggleFromMenu = (): void => { if (bagOpen) toggleBag(false); else { stationAt = null; toggleBag(true); } };
   closeBtn.addEventListener('click', () => toggleBag(false));
-  bookBtn.addEventListener('click', () => { bookOpen = !bookOpen; sel = null; refresh(); });
+  bookBtn.addEventListener('click', () => { bookOpen = !bookOpen; sheetOpen = false; sel = null; refresh(); });
+  sheetBtn.addEventListener('click', () => { sheetOpen = !sheetOpen; bookOpen = false; sel = null; refresh(); });
   window.addEventListener('resize', () => { if (bagOpen) layoutPanel(); });
   hbMenu.addEventListener('click', toggleFromMenu);
   const menu = el('div', 'titan-menu', ui);
@@ -877,6 +925,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     keys.add(e.code);
     if (e.code >= 'Digit1' && e.code <= 'Digit9') { const n = Number(e.code.slice(5)) - 1; if (n < HOTBAR) select(n); }
     if (e.code === 'KeyE' && playing) toggleFromMenu();
+    if (e.code === 'KeyP' && playing) { if (bagOpen && sheetOpen) toggleBag(false); else { stationAt = null; if (!bagOpen) toggleBag(true); sheetOpen = true; bookOpen = false; refresh(); } } // ficha do personagem (ADR 0240)
     if (e.code === 'KeyF' && playing && !bagOpen) openStation();
     if (e.code === 'KeyQ' && playing && !bagOpen) eatSelected();
     if ((e.code === 'KeyC' || e.code === 'ShiftRight') && playing && !bagOpen && !e.repeat) doDash(); // esquiva (ADR 0189)
@@ -1096,7 +1145,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   /** Esquiva (ADR 0189): impulso na direção do movimento (ou para frente), invulnerável por 0,3 s; recarga de 2 s. */
   function doDash(): void {
     if (!playing || dying || session.boatRide) return;
-    const moving = lastDirX !== 0 || lastDirZ !== 0, k = startDash(dash, performance.now(), moving ? lastDirX : -Math.sin(session.yaw), moving ? lastDirZ : -Math.cos(session.yaw));
+    const moving = lastDirX !== 0 || lastDirZ !== 0, k = startDash(dash, performance.now(), moving ? lastDirX : -Math.sin(session.yaw), moving ? lastDirZ : -Math.cos(session.yaw), bonusOf(session.hero).dashMult);
     if (!k) return;
     session.body.kx = k.kx; session.body.kz = k.kz; gameAudio.playDash(); view.shake(0.006); playerDirty = true;
   }
@@ -1205,7 +1254,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   ring.hidden = true;
   const gesture = new InteractionGesture({
     totalMs: (t) => { // com picareta na mão a rocha cede mais depressa e o veio de cobre se quebra (ADR 0063)
-      const ms = breakTotalMs(t.kind, t.block, toolAdvantage(session.inventory.get(session.selected)?.item, t.block));
+      const base = breakTotalMs(t.kind, t.block, toolAdvantage(session.inventory.get(session.selected)?.item, t.block)), ms = base === null ? null : base / bonusOf(session.hero).breakMult; // Força quebra mais depressa (ADR 0240)
       if (ms === null && t.kind === 'block' && (t.block === T.VEIN_COPPER || t.block === T.EMBER_VEIN)) notice('Só pó nos dedos. Falta uma picareta.');
       return ms;
     },
@@ -1391,7 +1440,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
         else { ride.speed = stepBoat(vol, boat, ride.speed, { forward: fx, turn: -sx }, dt); const p = boatSeat(boat); b.x = p.x; b.y = p.y; b.z = p.z; b.vx = b.vy = b.vz = 0; b.onGround = true; b.inLiquid = false; }
         px = b.x; pz = b.z; playerDirty = true; view.setBoats(session.boats);
         if (client && now - lastBoatAt >= 100) { lastBoatAt = now; client.sendBoat(); } // quem pilota manda a posição do bote 10×/s (a sala confere)
-      } else stepBody(vol, b, { dirX, dirZ, jump: jumpNow, sprint, pitch: iso ? undefined : session.pitch }, dt);
+      } else stepBody(vol, b, { dirX, dirZ, jump: jumpNow, sprint, pitch: iso ? undefined : session.pitch, speedMult: bonusOf(session.hero).speedMult }, dt);
       boatJumpHeld = jumpNow;
       if (wasOnGround && !b.onGround && b.vy > 0) addExhaustion(vitals, sprintOn ? EXHAUSTION.sprintJump : EXHAUSTION.jump); // cansaço: pular e andar gastam fome (ADR 0060)
       addExhaustion(vitals, Math.hypot(b.x - px, b.z - pz) * (sprintOn ? EXHAUSTION.sprintPerBlock : EXHAUSTION.walkPerBlock));

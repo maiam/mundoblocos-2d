@@ -25,7 +25,7 @@ import { CostaGenerator, COSTA_GENERATOR_VERSION, isCostaVersion, OrvalisGenerat
 import { stepCoral } from '../../titan/coral';
 import type { VoxelWorld } from '../../titan/terrain';
 import { newLightning, stepLightning, type LightningState } from '../../titan/lightning';
-import { craft, CRAFT_MESSAGES, recipeById, type Station } from '../../titan/recipes';
+import { craftFor, takeBenchFor, CRAFT_MESSAGES, recipeById, type Station } from '../../titan/recipes';
 import { Inventory, type InventoryData } from '../../titan/inventory';
 import { EYE_HEIGHT, newBody, type Hit } from '../../titan/physics';
 import type { ChunkRecord, TitanHeader } from '../../titan/save';
@@ -256,7 +256,7 @@ export class TitanRoom {
           if (cell && !at) { r = { ok: false, msg: 'A estação sumiu' }; break; }
           const recipe = a.k === 'craft' ? recipeById(a.recipe) : v.inventory.benchRecipe();
           if (!recipe || (recipe.world ?? 'titan') !== v.volume.gen.world) { r = { ok: false, msg: 'Receita indisponível' }; break; }
-          const result = a.k === 'craft' ? craft(v.inventory, recipe, at).reason : v.inventory.takeBenchResult(at);
+          const result = a.k === 'craft' ? craftFor(v, recipe, at).reason : takeBenchFor(v, at);
           r = result === 'ok' ? { ok: true } : { ok: false, msg: result === 'full' ? CRAFT_MESSAGES.full : result === 'station' ? CRAFT_MESSAGES.station : CRAFT_MESSAGES.missing };
           break;
         }

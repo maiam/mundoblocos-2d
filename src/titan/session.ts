@@ -13,7 +13,7 @@ import { type ChestState, chestFromData, chestIsEmpty, chestSlotsOf, chestToData
 import { type FurnaceState, furnaceFromData, furnaceToData, rulesOf, showsLit, tickFurnace } from './furnace';
 import { maxDurability } from './wear';
 import { NUT_REGROW_S, nutId, parseNutId } from './nuts';
-import { type Hero, type HeroEvent, heroFromData, heroToData, newHero } from './progress';
+import { applyHeroBonuses, type Hero, type HeroEvent, heroFromData, heroToData, newHero } from './progress';
 import { newVitals, type PlayerVitals, vitalsFromData, vitalsToData } from './vitals';
 import { skyAt, START_FRAC, validDay } from './sky';
 import { hasWeather, newWeather, stepWeather, weatherFromData, weatherToData, type Weather } from './weather';
@@ -320,6 +320,7 @@ export function resume(gen: TerrainGen, save: TitanSave): TitanSession {
   discoverRecipes(s);
   const clean = save.header.inventory && inv.rev === revBefore && !converted && !granted && save.header.v >= TITAN_SAVE_VERSION; // v1/v2/v3, grade devolvida, cápsula convertida ou brasa dada: há o que gravar
   s.savedStateRev = clean ? stateRev(s) : -1;
+  applyHeroBonuses(s); // Vigor sobe a vida máxima (ADR 0240)
   return s;
 }
 
@@ -454,7 +455,7 @@ function loadGrown(v: TitanVolume, raw: unknown): void {
 }
 
 export function headerOf(s: TitanSession): TitanHeader {
-  return { v: TITAN_SAVE_VERSION, world: s.volume.gen.world, seed: s.seed, generatorVersion: s.volume.gen.version, savedAt: Date.now(), player: { x: s.body.x, y: s.body.y, z: s.body.z, yaw: s.yaw, pitch: s.pitch }, selected: s.selected, time: s.time, days: s.days, ...(hasWeather(s.volume.gen.world) ? { weather: weatherToData(s.weather) } : {}), ...(hasFauna(s.volume.gen) ? { fauna: faunaToData(s.fauna) } : {}), ...(s.boats.length ? { boats: boatsToData(s.boats) } : {}), inventory: { bag: s.inventory.toData(), collected: [...s.collected].sort() }, recipes: [...s.known].sort(), grants: s.grants.ember ? { ember: s.grants.ember } : undefined, drops: [...s.drops.values()].sort((a, b) => (a.id < b.id ? -1 : 1)), vitals: vitalsToData(s.vitals), ...(s.hero.level > 1 || s.hero.xp > 0 || s.hero.stats.kills + s.hero.stats.ores + s.hero.stats.crops + s.hero.stats.fish > 0 ? { hero: heroToData(s.hero) } : {}), ...(s.respawn.size ? { respawn: Object.fromEntries(s.respawn) } : {}), ...(s.spawn ? { spawn: s.spawn } : {}), ...(s.chests.size ? { chests: Object.fromEntries([...s.chests].filter(([, c]) => !chestIsEmpty(c)).map(([k, c]) => [k, chestToData(c)])) } : {}), ...(s.furnaces.size ? { furnaces: Object.fromEntries([...s.furnaces].map(([k, f]) => [k, furnaceToData(f)])) } : {}), ...(s.regrow.size ? { regrow: Object.fromEntries([...s.regrow].map(([id, t]) => [id, Math.round(t * 10) / 10])) } : {}), ...(s.crops.size ? { crops: cropsToData(s.crops) } : {}), ...(grownOf(s.volume).length ? { grown: grownOf(s.volume) } : {}) };
+  return { v: TITAN_SAVE_VERSION, world: s.volume.gen.world, seed: s.seed, generatorVersion: s.volume.gen.version, savedAt: Date.now(), player: { x: s.body.x, y: s.body.y, z: s.body.z, yaw: s.yaw, pitch: s.pitch }, selected: s.selected, time: s.time, days: s.days, ...(hasWeather(s.volume.gen.world) ? { weather: weatherToData(s.weather) } : {}), ...(hasFauna(s.volume.gen) ? { fauna: faunaToData(s.fauna) } : {}), ...(s.boats.length ? { boats: boatsToData(s.boats) } : {}), inventory: { bag: s.inventory.toData(), collected: [...s.collected].sort() }, recipes: [...s.known].sort(), grants: s.grants.ember ? { ember: s.grants.ember } : undefined, drops: [...s.drops.values()].sort((a, b) => (a.id < b.id ? -1 : 1)), vitals: vitalsToData(s.vitals), ...(s.hero.level > 1 || s.hero.xp > 0 || s.hero.stats.kills + s.hero.stats.ores + s.hero.stats.crops + s.hero.stats.fish + s.hero.stats.crafts > 0 ? { hero: heroToData(s.hero) } : {}), ...(s.respawn.size ? { respawn: Object.fromEntries(s.respawn) } : {}), ...(s.spawn ? { spawn: s.spawn } : {}), ...(s.chests.size ? { chests: Object.fromEntries([...s.chests].filter(([, c]) => !chestIsEmpty(c)).map(([k, c]) => [k, chestToData(c)])) } : {}), ...(s.furnaces.size ? { furnaces: Object.fromEntries([...s.furnaces].map(([k, f]) => [k, furnaceToData(f)])) } : {}), ...(s.regrow.size ? { regrow: Object.fromEntries([...s.regrow].map(([id, t]) => [id, Math.round(t * 10) / 10])) } : {}), ...(s.crops.size ? { crops: cropsToData(s.crops) } : {}), ...(grownOf(s.volume).length ? { grown: grownOf(s.volume) } : {}) };
 }
 
 /**

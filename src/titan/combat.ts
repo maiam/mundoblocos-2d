@@ -1,5 +1,5 @@
 import { creatureSpecs, hurtFarejador, KINDS, newFromSpec, type Farejador, type Kind } from './creature';
-import { awardKill } from './progress';
+import { awardKill, bonusOf } from './progress';
 import { arrowTargets, HEADSHOT_MULT, stepArrow } from './arrow';
 import { Item, ITEM_NAMES, toolOf } from './items';
 import type { TitanSession } from './session';
@@ -75,7 +75,7 @@ export interface AttackResult { ok: boolean; crit?: boolean; damage: number; dea
 export function attackCreature(s: TitanSession, index: number, o: StrikeOpts = {}): AttackResult {
   const f = s.creatures[index];
   if (!f) return { ok: false, damage: 0, dead: false, broken: false };
-  const { damage: raw, crit } = o.damage !== undefined ? { damage: o.damage, crit: !!o.crit } : strikeDamage(s.inventory.get(s.selected)?.item, o);
+  const { damage: raw, crit } = meleeStrike(s, o);
   const w = o.ranged ? { broken: false, name: undefined } : wearHeldTool(s, { type: 'attack' });
   const r = hurtFarejador(f, raw, s.body.x, s.body.z, o.knock), damage = r.dealt;
   if (!r.dead) return { ok: true, crit, damage, dead: false, broken: w.broken, toolName: w.name, msg: w.broken ? `${w.name} quebrou` : undefined };
@@ -113,7 +113,7 @@ export function tickRespawn(s: TitanSession, dt: number): Farejador[] {
 export function attackFauna(s: TitanSession, index: number, o: StrikeOpts = {}): AttackResult {
   const f = s.fauna[index];
   if (!f) return { ok: false, damage: 0, dead: false, broken: false };
-  const { damage: raw, crit } = o.damage !== undefined ? { damage: o.damage, crit: !!o.crit } : strikeDamage(s.inventory.get(s.selected)?.item, o);
+  const { damage: raw, crit } = meleeStrike(s, o);
   const w = o.ranged ? { broken: false, name: undefined } : wearHeldTool(s, { type: 'attack' });
   const r = hurtFauna(f, raw, s.body.x, s.body.z, o.knock), damage = r.dealt;
   const broke = w.broken ? `${w.name} quebrou` : undefined;
@@ -135,7 +135,7 @@ export function attackFauna(s: TitanSession, index: number, o: StrikeOpts = {}):
 export function attackGrunho(s: TitanSession, index: number, by: string | null = null, o: StrikeOpts = {}): AttackResult {
   const g = s.grunhos[index];
   if (!g || !grunhoAlive(g)) return { ok: false, damage: 0, dead: false, broken: false };
-  const { damage: raw, crit } = o.damage !== undefined ? { damage: o.damage, crit: !!o.crit } : strikeDamage(s.inventory.get(s.selected)?.item, o);
+  const { damage: raw, crit } = meleeStrike(s, o);
   const w = o.ranged ? { broken: false, name: undefined } : wearHeldTool(s, { type: 'attack' });
   const r = hurtGrunho(g, raw, by, s.body.x, s.body.z, o.knock), damage = r.dealt;
   const broke = w.broken ? `${w.name} quebrou` : undefined;
@@ -147,6 +147,13 @@ export function attackGrunho(s: TitanSession, index: number, by: string | null =
   loot.forEach((l, i) => restDrop(s, `${base}:${n}:${i}`, l.item, g.body.x, g.body.y, g.body.z, l.count));
   const txt = loot.map((l) => `${l.count} ${ITEM_NAMES[l.item]}`).join(', ');
   return { ok: true, crit, damage, dead: true, broken: w.broken, toolName: w.name, msg: `Grunho abatido${txt ? `: ${txt}` : ''}${broke ? `; ${broke}` : ''}` };
+}
+
+/** Dano de um golpe: o dado em `o.damage` (flecha) vale como está; o corpo a corpo vem de `strikeDamage` × bônus de Força (ADR 0240). */
+function meleeStrike(s: TitanSession, o: StrikeOpts): { damage: number; crit: boolean } {
+  if (o.damage !== undefined) return { damage: o.damage, crit: !!o.crit };
+  const r = strikeDamage(s.inventory.get(s.selected)?.item, o);
+  return { damage: r.damage * bonusOf(s.hero).damageMult, crit: r.crit };
 }
 
 export interface ArrowHit { owner: string; damage: number; headshot: boolean; dead: boolean }

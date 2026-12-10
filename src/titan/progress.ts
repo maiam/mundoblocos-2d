@@ -1,3 +1,4 @@
+import { MAX_HEALTH } from './vitals';
 import { T } from './voxel';
 
 /**
@@ -8,8 +9,12 @@ import { T } from './voxel';
 export const MAX_LEVEL = 30;
 /** A cada quantos níveis há um marco (bônus fixo, entra na ficha — entrega 2). */
 export const MILESTONE_EVERY = 5;
-/** Pontos de atributo por nível ganho. */
-export const POINTS_PER_LEVEL = 1;
+/** Pontos de atributo por nível ganho, mais `MILESTONE_POINTS` extras a cada `MILESTONE_EVERY` níveis (o marco). */
+export const POINTS_PER_LEVEL = 1, MILESTONE_POINTS = 1;
+/** Pontos ganhos ao chegar ao nível `level` (1 por nível, +1 no marco). */
+export const pointsAt = (level: number): number => POINTS_PER_LEVEL + (level % MILESTONE_EVERY === 0 ? MILESTONE_POINTS : 0);
+/** Pontos de atributo ganhos de 1 até `level` (o que o personagem pode ter gasto + guardado). */
+export const pointsEarned = (level: number): number => { let n = 0; for (let l = 2; l <= level; l++) n += pointsAt(l); return n; };
 /** XP para sair do nível `level` (1 → 60 … 29 → 620); 0 no nível máximo. Total do 1 ao 30 = 9 860. */
 export const xpToNext = (level: number): number => (level >= MAX_LEVEL ? 0 : 40 + 20 * level);
 
@@ -18,15 +23,15 @@ export const ATTRS = ['vigor', 'forca', 'destreza'] as const;
 export type Attr = (typeof ATTRS)[number];
 export type Attrs = Record<Attr, number>;
 /** Contadores da ficha (só leitura para o jogador). */
-export interface HeroStats { kills: number; ores: number; crops: number; fish: number }
+export interface HeroStats { kills: number; ores: number; crops: number; fish: number; crafts: number }
 
-export interface Hero { level: number; xp: number; points: number; attrs: Attrs; stats: HeroStats }
+export interface Hero { level: number; xp: number; points: number; attrs: Attrs; stats: HeroStats; /** Receitas já fabricadas (a primeira vez de cada uma rende XP). */ crafted: Set<string> }
 /** Aviso de interface: o jogo esvazia `heroFx` a cada quadro e mostra a barra, o número e o aviso de nível. Só de execução, fora do save e da rede. */
 export type HeroEvent = { t: 'xp'; amount: number; label: string } | { t: 'level'; level: number };
 /** O que `awardXp` precisa da sessão (estrutural: a sessão do jogo e a visão de cada jogador da sala servem). */
 export interface HeroHolder { hero: Hero; heroFx: HeroEvent[] }
 
-export const newHero = (): Hero => ({ level: 1, xp: 0, points: 0, attrs: { vigor: 0, forca: 0, destreza: 0 }, stats: { kills: 0, ores: 0, crops: 0, fish: 0 } });
+export const newHero = (): Hero => ({ level: 1, xp: 0, points: 0, attrs: { vigor: 0, forca: 0, destreza: 0 }, stats: { kills: 0, ores: 0, crops: 0, fish: 0, crafts: 0 }, crafted: new Set<string>() });
 
 /** Uma recompensa: `xp` base e o `level` do alvo (o XP cai quando o jogador já passou muito dele, para não se farmar o que é fácil). */
 export interface Reward { xp: number; level: number }
@@ -51,6 +56,8 @@ export const ORE_XP: Readonly<Record<number, Reward>> = {
 /** Planta madura colhida (horta, junco e noz) e peixe fisgado. */
 export const CROP_XP: Reward = { xp: 3, level: 1 };
 export const FISH_XP: Reward = { xp: 4, level: 1 };
+/** Fabricar uma receita **pela primeira vez** (descoberta). */
+export const CRAFT_XP: Reward = { xp: 5, level: 3 };
 
 /** Níveis de folga antes do XP começar a cair, e a queda por nível a mais (até o piso). Como o cinza do WoW, mas suave. */
 export const GRACE_LEVELS = 2, FALLOFF_PER_LEVEL = 0.15, MIN_FACTOR = 0.1;
@@ -68,7 +75,7 @@ export function gainXp(h: Hero, amount: number): number[] {
   h.xp += Math.floor(amount);
   while (h.level < MAX_LEVEL && h.xp >= xpToNext(h.level)) {
     h.xp -= xpToNext(h.level);
-    h.level++; h.points += POINTS_PER_LEVEL; ups.push(h.level);
+    h.level++; h.points += pointsAt(h.level); ups.push(h.level);
   }
   if (h.level >= MAX_LEVEL) h.xp = 0;
   return ups;
@@ -90,11 +97,49 @@ export function awardXp(s: HeroHolder, r: Reward, label: string, stat?: keyof He
 export const awardKill = (s: HeroHolder, mob: string, label: string): number => { const r = KILL_XP[mob]; return r ? awardXp(s, r, label, 'kills') : 0; };
 export const awardOre = (s: HeroHolder, block: number, label: string): number => { const r = ORE_XP[block]; return r ? awardXp(s, r, label, 'ores') : 0; };
 export const awardCrop = (s: HeroHolder, label: string): number => awardXp(s, CROP_XP, label, 'crops');
+/** Primeira fabricação de `recipeId`: rende `CRAFT_XP` uma vez só; as seguintes não contam. */
+export function awardCraft(s: HeroHolder, recipeId: string, label: string): number {
+  if (s.hero.crafted.has(recipeId)) return 0;
+  s.hero.crafted.add(recipeId);
+  return awardXp(s, CRAFT_XP, label, 'crafts');
+}
 export const awardFish = (s: HeroHolder, label: string): number => awardXp(s, FISH_XP, label, 'fish');
 
+// ---- Atributos (ADR 0240): pontos gastos pelo jogador; cada ponto vale um bônus pequeno, só destas tabelas ----
+export const ATTR_CAP = 10;
+export const ATTR_NAMES: Readonly<Record<Attr, string>> = { vigor: 'Vigor', forca: 'Força', destreza: 'Destreza' };
+/** Por ponto: Vigor +1 de vida máxima; Força +2 % de dano corpo a corpo e +2 % de velocidade de quebra; Destreza +1 % de velocidade e −5 % de recarga da esquiva. */
+export const ATTR_BONUS = { vigorHealth: 1, forcaDamage: 0.02, forcaBreak: 0.02, destrezaSpeed: 0.01, destrezaDash: 0.05 } as const;
+export interface HeroBonus { maxHealth: number; damageMult: number; breakMult: number; speedMult: number; dashMult: number }
+export const bonusOf = (h: Hero): HeroBonus => ({
+  maxHealth: h.attrs.vigor * ATTR_BONUS.vigorHealth,
+  damageMult: 1 + h.attrs.forca * ATTR_BONUS.forcaDamage,
+  breakMult: 1 + h.attrs.forca * ATTR_BONUS.forcaBreak,
+  speedMult: 1 + h.attrs.destreza * ATTR_BONUS.destrezaSpeed,
+  dashMult: 1 - h.attrs.destreza * ATTR_BONUS.destrezaDash,
+});
+/** Descrição do efeito atual de cada atributo (para a ficha). */
+export function attrEffect(h: Hero, a: Attr): string {
+  const b = bonusOf(h);
+  if (a === 'vigor') return `+${b.maxHealth} de vida máxima`;
+  if (a === 'forca') return `+${Math.round((b.damageMult - 1) * 100)} % de dano e de quebra`;
+  return `+${Math.round((b.speedMult - 1) * 100)} % de velocidade · esquiva −${Math.round((1 - b.dashMult) * 100)} %`;
+}
+/** Gasta 1 ponto em `a`; `false` sem pontos ou no teto de `ATTR_CAP` por atributo. */
+export function spendPoint(h: Hero, a: Attr): boolean {
+  if (h.points < 1 || h.attrs[a] >= ATTR_CAP) return false;
+  h.points--; h.attrs[a]++;
+  return true;
+}
+/** Leva o bônus de Vigor à vida máxima da sessão (depois de abrir o save, gastar ponto ou renascer). Nunca derruba a vida atual abaixo do que já tinha; renascer enche por fora. */
+export function applyHeroBonuses(s: { hero: Hero; vitals: { maxHealth: number; health: number } }): void {
+  s.vitals.maxHealth = MAX_HEALTH + bonusOf(s.hero).maxHealth;
+  if (s.vitals.health > s.vitals.maxHealth) s.vitals.health = s.vitals.maxHealth;
+}
+
 // ---- Save (header.hero, opcional): compacto e validado; valor inválido volta ao padrão ----
-export interface HeroData { lv: number; xp: number; pt: number; at: [number, number, number]; st: [number, number, number, number] }
-export const heroToData = (h: Hero): HeroData => ({ lv: h.level, xp: h.xp, pt: h.points, at: [h.attrs.vigor, h.attrs.forca, h.attrs.destreza], st: [h.stats.kills, h.stats.ores, h.stats.crops, h.stats.fish] });
+export interface HeroData { lv: number; xp: number; pt: number; at: [number, number, number]; st: number[]; /** receitas já fabricadas */ cr?: string[] }
+export const heroToData = (h: Hero): HeroData => ({ lv: h.level, xp: h.xp, pt: h.points, at: [h.attrs.vigor, h.attrs.forca, h.attrs.destreza], st: [h.stats.kills, h.stats.ores, h.stats.crops, h.stats.fish, h.stats.crafts], ...(h.crafted.size ? { cr: [...h.crafted].sort() } : {}) });
 const nat = (x: unknown, max: number): number => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.min(max, Math.floor(x))) : 0);
 export function heroFromData(raw: unknown): Hero {
   const h = newHero();
@@ -103,11 +148,12 @@ export function heroFromData(raw: unknown): Hero {
   h.level = Math.max(1, nat(d.lv, MAX_LEVEL)); // 0 ou lixo → nível 1
   h.xp = h.level >= MAX_LEVEL ? 0 : Math.min(nat(d.xp, 1e9), xpToNext(h.level) - 1);
   const at = Array.isArray(d.at) ? d.at : [], st = Array.isArray(d.st) ? d.st : [];
-  h.attrs = { vigor: nat(at[0], MAX_LEVEL), forca: nat(at[1], MAX_LEVEL), destreza: nat(at[2], MAX_LEVEL) };
+  h.attrs = { vigor: nat(at[0], ATTR_CAP), forca: nat(at[1], ATTR_CAP), destreza: nat(at[2], ATTR_CAP) };
   // pontos livres = os ganhos (nível − 1) menos os gastos: nunca mais que isso, mesmo com arquivo adulterado
-  const spent = h.attrs.vigor + h.attrs.forca + h.attrs.destreza, earned = (h.level - 1) * POINTS_PER_LEVEL;
+  const spent = h.attrs.vigor + h.attrs.forca + h.attrs.destreza, earned = pointsEarned(h.level);
   if (spent > earned) h.attrs = { vigor: 0, forca: 0, destreza: 0 };
   h.points = Math.min(nat(d.pt, 1e6), earned - (spent > earned ? 0 : spent));
-  h.stats = { kills: nat(st[0], 1e9), ores: nat(st[1], 1e9), crops: nat(st[2], 1e9), fish: nat(st[3], 1e9) };
+  h.stats = { kills: nat(st[0], 1e9), ores: nat(st[1], 1e9), crops: nat(st[2], 1e9), fish: nat(st[3], 1e9), crafts: nat(st[4], 1e9) };
+  h.crafted = new Set(Array.isArray(d.cr) ? d.cr.filter((x): x is string => typeof x === 'string').slice(0, 2000) : []);
   return h;
 }

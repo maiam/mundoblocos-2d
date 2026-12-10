@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.344.0 — Ficha do personagem e atributos (entrega 2) (10/12/2026)
+- **ADR 0240.** Tela **Ficha** (botão no painel e tecla **P**; a C é a esquiva): personagem, nível e XP, atributos com "+", estatísticas e equipamento. 1 ponto por nível + 1 no marco (5, 10 … 30), teto 10 por atributo: **Vigor** +1 de vida máxima, **Força** +2 % de dano corpo a corpo e de quebra, **Destreza** +1 % de velocidade e −5 % de recarga da esquiva (`ATTR_BONUS`). Vida em 2 fileiras (até 30). XP da primeira fabricação de cada receita (`craftFor`/`takeBenchFor`, `header.hero.cr`). Na sala a ficha ainda é só leitura (entrega 3). Sem mudança de protocolo.
+
 ## Orvalis v0.343.0 — Experiência e nível (entrega 1 da ficha de personagem) (10/12/2026)
 - **ADR 0239 (proposta ADR 0116 aprovada pelo dono).** `titan/progress.ts`: nível 1–30 (`xpToNext` = 40 + 20·n), XP por abate (Grunho 24 … galinha 2; filhote não rende), minério com a picareta certa (carvão 3 … diamante 24), colheita madura (3) e pesca (4), com queda de 15 % por nível acima do alvo (piso 10 %); 1 ponto de atributo por nível (ainda não gastável). Ganchos em `attackFauna`/`attackGrunho`/`attackCreature`/`breakOrCollectBlock`/`collectCrop`/`reelIn`. `TitanSession.hero`/`heroFx`; save `header.hero` (opcional, `TITAN_SAVE_VERSION` 10). Interface: barra de XP, "+N XP" flutuante, aviso e som de nível. Sala ainda não leva o XP (entrega 3); ficha e atributos na entrega 2. Sem mudança de protocolo.
 
