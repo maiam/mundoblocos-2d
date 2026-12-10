@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.328.0 — Textura pincelada e normais (10/12/2026)
+- **ADR 0232.** Topo e lateral da grama e a terra viram texturas pinceladas de 16 px; novo `titan-normais-32px.webp` (normais derivadas da arte, mesma grade do atlas) lido pelo relevo do terreno, **ligado por padrão no Orvalis** (`?relevo=0` desliga; Titã só com `?relevo=1`). Sem mudança de mapa, save, protocolo ou servidor.
+
 ## Orvalis v0.327.0 — Armadura (10/12/2026)
 - **ADR 0231.** 16 peças (itens 231–246: capacete, peitoral, calças e botas de cobre, ferro, ouro e diamante), 4 espaços de armadura na bolsa (toque veste/tira), redução de dano e desgaste pela Wiki (jogo solo em `takeHit`, sala no servidor ao mandar `hurt`), no save e na morte; sem visual no corpo; atlas de itens 4 × 62. Protocolo segue 18; servidor precisa do pacote novo.
 

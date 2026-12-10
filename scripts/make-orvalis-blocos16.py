@@ -134,12 +134,28 @@ ALGA = [(46, 52, 32), (64, 72, 40), (84, 92, 52), (108, 116, 68)]
 
 
 # ---------- tiles ----------
+def pincel(seed, ramp, base, n, lens, dirs, tones, w=W, h=W):
+    """Textura pincelada (ADR 0233): fundo liso na cor-base e riscos curtos (2–4 px) numa direção dominante, com volta nas bordas (fecha em ladrilho)."""
+    r = random.Random(seed)
+    im = Image.new('RGBA', (w, h), tuple(ramp[base]) + (255,))
+    for _ in range(n):
+        x, y = r.randrange(w), r.randrange(h)
+        dx, dy = r.choice(dirs); n_px = r.choice(lens); t = r.choice(tones)
+        for i in range(n_px):
+            im.putpixel(((x + dx * i) % w, (y + dy * i) % h), tuple(ramp[t]) + (255,))
+    return im
+
+
 def grama_topo():
-    im = noisy(101, GRAMA, [0.10, 0.28, 0.30, 0.20, 0.12])
-    r = random.Random(7)
-    for _ in range(7):  # tufos: um pingo escuro com um fio claro em cima
-        x, y = r.randrange(W), r.randrange(1, W)
-        put(im, x, y, GRAMA[0]); put(im, x, y - 1, GRAMA[4])
+    return pincel(1, GRAMA, 2, 26, [2, 3, 3, 4], [(1, -1), (1, -1), (1, 0), (0, -1)], [1, 3, 3, 4, 0])
+
+
+def terra_pincel():
+    im = pincel(2, TERRA, 2, 22, [2, 3, 3], [(1, 0), (1, 0), (1, -1)], [1, 1, 3, 0, 3])
+    r = random.Random(5)
+    for _ in range(3):  # pedrinhas: 2 px claros
+        x, y = r.randrange(W - 1), r.randrange(W - 1)
+        put(im, x, y, TERRA[4]); put(im, x + 1, y, TERRA[3])
     return im
 
 
@@ -153,10 +169,10 @@ def terra_pix(seed, ramp=TERRA, rocks=6, w=W, h=W):
 
 
 def grama_lateral():
-    im = terra_pix(103, rocks=4)
+    im = terra_pincel()
     r = random.Random(11)
     for x in range(W):  # a borda da grama pinga em comprimentos irregulares (2–5 px), tons da rampa de cima para baixo
-        n = 2 + r.choice([0, 1, 1, 2, 3, 2])
+        n = 3 + r.choice([0, 1, 1, 2])
         for y in range(n):
             tone = 3 if y == 0 else (2 if y < n - 1 else 1)
             put(im, x, y, GRAMA[tone + (1 if (x + y) % 3 == 0 else 0)] if tone < 4 else GRAMA[3])
@@ -541,7 +557,7 @@ def coral(tipo, vivo):
 
 def todos():
     d = {
-        'grama-topo': grama_topo(), 'grama-lateral': grama_lateral(), 'terra': terra_pix(105), 'areia': areia(),
+        'grama-topo': grama_topo(), 'grama-lateral': grama_lateral(), 'terra': terra_pincel(), 'areia': areia(),
         'pedra-lisa': pedra_lisa(), 'tijolo-pedra': tijolo_pedra(), 'laje-topo': laje_topo(), 'laje-face': laje_face(),
         'terra-arada-seca-topo': arada(True), 'terra-arada-seca-lateral': arada_lateral(True),
         'terra-arada-umida-topo': arada(False), 'terra-arada-umida-lateral': arada_lateral(False),
