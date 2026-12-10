@@ -1,4 +1,5 @@
-import { type Fauna, newFauna } from './fauna';
+import { type Fauna, isAmbient, newFauna } from './fauna';
+import { findSnakeSpot, isSnake } from './snake';
 import { FLYER, findLeafPerch, isBatRoost, isFlyer } from './flyers';
 import type { TitanVolume } from './volume';
 
@@ -10,30 +11,41 @@ export const AMBIENT = {
   everyS: 2,
   birdCap: 4,       // passarinhos por jogador (a 48 m)
   batCap: 3,        // morcegos por jogador (a 48 m)
+  snakeCap: 3,      // cobras por jogador (a 48 m; ADR 0238)
+  snakeTotal: 8,    // teto de cobras vivas na sala
   total: 24,        // teto de voadores vivos na sala
   near: 10, far: 30, // anel de nascimento (m)
   count: 48,         // raio da contagem
   despawn: 56,       // some depois disto, de todos os jogadores
-  birdChance: 0.6, batChance: 0.35,
+  birdChance: 0.6, batChance: 0.35, snakeChance: 0.25,
   tries: 6,
 } as const;
 
 export interface AmbientState { acc: number }
 type P3 = { x: number; y: number; z: number };
 
-/** Nasce de vez em quando um passarinho (de dia, numa árvore) e um morcego (num teto escuro) perto de cada jogador; tira os que sumiram ou ficaram longe. Devolve quantos nasceram. */
+/** Nasce de vez em quando um passarinho (de dia, numa árvore), um morcego (num teto escuro) e uma cobra (no chão da floresta) perto de cada jogador; tira os que sumiram ou ficaram longe. Devolve quantos nasceram. */
 export function tickAmbient(list: Fauna[], players: readonly P3[], vol: TitanVolume, night: boolean, rng: () => number, counter: { n: number }, dt: number, st: AmbientState): number {
   st.acc += dt;
   if (st.acc < AMBIENT.everyS) return 0;
   st.acc = 0;
   for (let i = list.length - 1; i >= 0; i--) {
     const f = list[i];
-    if (!isFlyer(f.kind)) continue;
+    if (!isAmbient(f.kind)) continue;
     if (f.gone || !players.some((p) => Math.hypot(f.body.x - p.x, f.body.z - p.z) <= AMBIENT.despawn)) list.splice(i, 1);
   }
   let born = 0;
-  let total = list.reduce((n, f) => n + (isFlyer(f.kind) ? 1 : 0), 0);
+  let total = list.reduce((n, f) => n + (isFlyer(f.kind) ? 1 : 0), 0), snakes = list.reduce((n, f) => n + (isSnake(f.kind) ? 1 : 0), 0);
   for (const p of players) {
+    if (snakes < AMBIENT.snakeTotal && list.reduce((n, f) => n + (isSnake(f.kind) && Math.hypot(f.body.x - p.x, f.body.z - p.z) <= AMBIENT.count ? 1 : 0), 0) < AMBIENT.snakeCap && rng() < AMBIENT.snakeChance) { // cobra na floresta (ADR 0238), de dia e de noite
+      for (let t = 0; t < AMBIENT.tries; t++) {
+        const a = rng() * Math.PI * 2, r = AMBIENT.near + rng() * (AMBIENT.far - AMBIENT.near), x = Math.floor(p.x + Math.cos(a) * r), z = Math.floor(p.z + Math.sin(a) * r);
+        const y = findSnakeSpot(vol, x, z, p.y);
+        if (y === null) continue;
+        list.push(spawn(counter, 'cobra', x + 0.5, y, z + 0.5, rng)); born++; snakes++;
+        break;
+      }
+    }
     if (total >= AMBIENT.total) break;
     const around = (kind: string): number => list.reduce((n, f) => n + (f.kind === kind && Math.hypot(f.body.x - p.x, f.body.z - p.z) <= AMBIENT.count ? 1 : 0), 0);
     if (!night && around('passaro') < AMBIENT.birdCap && rng() < AMBIENT.birdChance) {
@@ -61,7 +73,7 @@ export function tickAmbient(list: Fauna[], players: readonly P3[], vol: TitanVol
   return born;
 }
 
-function spawn(counter: { n: number }, kind: 'passaro' | 'morcego', x: number, y: number, z: number, rng: () => number): Fauna {
+function spawn(counter: { n: number }, kind: 'passaro' | 'morcego' | 'cobra', x: number, y: number, z: number, rng: () => number): Fauna {
   const id = `a${counter.n++}`;
   const f = newFauna({ id, kind, x: Math.floor(x), y, z: Math.floor(z) }, Math.floor(rng() * 0x7fffffff));
   f.body.x = x; f.body.y = y; f.body.z = z; f.home = { x, z }; f.goal = { x, z };

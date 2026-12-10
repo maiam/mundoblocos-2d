@@ -3,7 +3,7 @@ import { tickArrows } from '../../titan/combat';
 import { applyArmor } from '../../titan/armor';
 const NO_ARMOR = { get: () => null, damage: () => null }; // alvo sem inventário (saiu da sala): dano sem armadura
 import { ATTACK_REACH, attackCooldownOf, attackProgress, comboStep, MIN_STRIKE_GAP_S, attackCreature, attackFauna, attackGrunho, tickRespawn } from '../../titan/combat';
-import { type Fauna, newFauna, stepFauna, tickBreeding } from '../../titan/fauna';
+import { biteOf, type Fauna, isAmbient, newFauna, revides, stepFauna, tickBreeding } from '../../titan/fauna';
 import { grunhoAlive, grunhoNearBed, stepGrunho, type Grunho } from '../../titan/grunho';
 import { feedHeld, stepFeed } from '../../titan/goapFeed';
 import { farmHeld, stepFarm } from '../../titan/goapFarm';
@@ -35,7 +35,6 @@ import { tickMushrooms } from '../../titan/mushrooms';
 import { cropsToData, fresh, generatorFor, headerOf, columnTop, isRaining, isStorming, resume, tickCrops, tickFurnaces, tickRegrow, tickWeather, type TitanSession } from '../../titan/session';
 import { advanceDay, canSleep, isNightTime } from '../../titan/sky';
 import { tickAmbient } from '../../titan/ambient';
-import { FLYER, isFlyer } from '../../titan/flyers';
 import { isDead, newVitals, vitalsFromData, vitalsToData, type PlayerVitals, type VitalsData } from '../../titan/vitals';
 import { isBed, isOpenable } from '../../titan/voxel';
 import { sanitizeTitanName, TITAN_MAX_PLAYERS, TITAN_PROTOCOL_VERSION, type Edit, type TitanClientMessage, type TitanPlayerInfo, type TitanServerMessage, type WireBoat, type WireCreature, type WireFauna, type WireGrunho, type WireNpc } from './protocol';
@@ -443,7 +442,7 @@ export class TitanRoom {
     if (!hit) return { ok: false, msg: 'Longe demais' };
     const o = this.strikeOpts(p, crit); if (!o) return { ok: false };
     const r = attackFauna(p.view, hit.idx, o);
-    if (r.ok && hit.f.kind === 'morcego') hit.f.target = String(p.id); // o morcego revida em quem o feriu (ADR 0207)
+    if (r.ok && revides(hit.f.kind)) hit.f.target = String(p.id); // o morcego (ADR 0207) e a cobra (ADR 0238) revidam em quem os feriu
     this.sinceFauna = TITAN_FAUNA_EVERY; // o próximo tick manda a lista nova
     return { ok: r.ok, ...(r.msg ? { msg: r.msg } : {}), ...(r.ok ? { hit: { damage: r.damage, crit: !!r.crit, dead: r.dead } } : {}) };
   }
@@ -547,9 +546,9 @@ export class TitanRoom {
         let nd = Infinity, np: Player | null = null;
         for (const p of list) { const d = Math.hypot(f.body.x - p.view.body.x, f.body.z - p.view.body.z); if (d < nd) { nd = d; np = p; } }
         if (f.phase === 'wander' && nd > TITAN_FAUNA_SIM_RADIUS) continue;
-        const ev = stepFauna(f, w.volume, dt, isFlyer(f.kind) ? { night, player: (() => { const t = (f.target ? list.find((q) => String(q.id) === f.target) : null) ?? np; return t ? { x: t.view.body.x, y: t.view.body.y, z: t.view.body.z } : null; })() } : undefined);
+        const ev = stepFauna(f, w.volume, dt, isAmbient(f.kind) ? { night, player: (() => { const t = (f.target ? list.find((q) => String(q.id) === f.target) : null) ?? np; return t ? { x: t.view.body.x, y: t.view.body.y, z: t.view.body.z } : null; })() } : undefined);
         this.faunaMoving.set(f.id, ev.moving);
-        if (ev.bite) { const t = (f.target ? list.find((q) => String(q.id) === f.target) : null) ?? np; if (t) out.push({ to: t.id, msg: { t: 'hurt', damage: applyArmor(t.view.inventory, FLYER.morcego.damage).damage, kind: 'morcego', fx: f.body.x, fz: f.body.z } }); } // o morcego ferido revida em quem o feriu (ADR 0206 e 0207)
+        if (ev.bite) { const t = (f.target ? list.find((q) => String(q.id) === f.target) : null) ?? np; if (t) { const bt = biteOf(f.kind); out.push({ to: t.id, msg: { t: 'hurt', damage: applyArmor(t.view.inventory, bt.damage).damage, kind: bt.hurt, fx: f.body.x, fz: f.body.z } }); } } // o morcego ferido revida em quem o feriu (ADR 0206 e 0207)
       }
       if (tickBreeding(w.fauna, this.faunaCounter).length) { this.dirty = true; w.metaRev++; }
       this.sinceFaunaSave += dt;
