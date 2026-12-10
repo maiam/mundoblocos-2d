@@ -842,29 +842,41 @@ export class TitanRenderer {
   }
   /** Farejadores de Duna: pés, giro (`rotation.y`), escala, rolagem de costas e pose das partes de cada animal; a lista vazia esconde todos. */
   // ---- Jogadores da sala (ADR 0104): boneco simples (corpo e cabeça) e o nome em cima ----
-  private readonly remotes = new Map<number, { g: THREE.Group; label: string }>();
+  private readonly remotes = new Map<number, { g: THREE.Group; label: string; skin?: number; limbs?: Record<string, THREE.Group>; prev?: { x: number; z: number }; phase: number; amp: number }>();
   /** Desenha os outros jogadores da sala; quem saiu da lista some. Posição é a dos pés; `yaw` do olhar. */
-  setRemotePlayers(list: ReadonlyArray<{ id: number; name: string; x: number; y: number; z: number; yaw: number }>): void {
+  setRemotePlayers(list: ReadonlyArray<{ id: number; name: string; x: number; y: number; z: number; yaw: number; /** Skin da landing (ADR 0244); ausente = boneco simples. */ skin?: number }>): void {
     const seen = new Set<number>();
     for (const p of list) {
       seen.add(p.id);
       let r = this.remotes.get(p.id);
-      if (!r || r.label !== p.name) {
+      if (!r || r.label !== p.name || r.skin !== p.skin) {
         if (r) { this.scene.remove(r.g); }
-        const g = new THREE.Group(), hue = (p.id * 0.17) % 1;
-        const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color().setHSL(hue, 0.55, 0.55), fog: true });
-        const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.9, 0.28), mat); body.position.y = 0.75;
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.34), new THREE.MeshBasicMaterial({ color: 0xe8c9a0, fog: true })); head.position.y = 1.42;
-        const nose = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: 0x222222 })); nose.position.set(0, 1.42, -0.19); // a frente do olhar (−Z com yaw 0)
+        let g: THREE.Group, limbs: Record<string, THREE.Group> | undefined;
+        const parts: THREE.Object3D[] = [];
+        if (p.skin !== undefined) { ({ g, limbs } = this.buildSkinBody(p.skin, false)); } // a skin escolhida na landing (ADR 0244)
+        else {
+          g = new THREE.Group(); const hue = (p.id * 0.17) % 1;
+          const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color().setHSL(hue, 0.55, 0.55), fog: true });
+          const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.9, 0.28), mat); body.position.y = 0.75;
+          const head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.34), new THREE.MeshBasicMaterial({ color: 0xe8c9a0, fog: true })); head.position.y = 1.42;
+          const nose = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: 0x222222 })); nose.position.set(0, 1.42, -0.19); // a frente do olhar (−Z com yaw 0)
+          parts.push(body, head, nose);
+        }
         const cv = document.createElement('canvas'); cv.width = 256; cv.height = 48;
         const c = cv.getContext('2d')!; c.font = 'bold 30px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 6; c.strokeStyle = '#000b'; c.fillStyle = '#fff';
         c.strokeText(p.name, 128, 24); c.fillText(p.name, 128, 24);
         const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
         const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); label.scale.set(1.6, 0.3, 1); label.position.y = 1.95;
-        g.add(body, head, nose, label);
+        g.add(...parts, label);
         this.scene.add(g);
-        r = { g, label: p.name };
+        r = { g, label: p.name, skin: p.skin, limbs, phase: 0, amp: 0 };
         this.remotes.set(p.id, r);
+      }
+      if (r.limbs) { // balanço ao andar, como o avatar (ADR 0184)
+        const moved = r.prev ? Math.hypot(p.x - r.prev.x, p.z - r.prev.z) : 0;
+        r.prev = { x: p.x, z: p.z }; r.phase += Math.min(moved, 0.5) * 6; r.amp += ((moved > 0.002 ? 1 : 0) - r.amp) * 0.25;
+        const sw = Math.sin(r.phase) * 0.7 * r.amp, L = r.limbs;
+        if (L.armR) L.armR.rotation.x = sw; if (L.armL) L.armL.rotation.x = -sw; if (L.legR) L.legR.rotation.x = -sw; if (L.legL) L.legL.rotation.x = sw;
       }
       r.g.position.set(p.x, p.y, p.z);
       r.g.rotation.y = p.yaw;
@@ -1094,30 +1106,36 @@ export class TitanRenderer {
 
   /** Personagem escolhido (ADR 0184): o corpo da isométrica usa a skin dele (`personagemModel.ts`); atrás do terreno aparece a mesma figura em silhueta azul translúcida (só onde o teste de profundidade falha). */
   private buildAvatar(): THREE.Group {
+    const { g, limbs } = this.buildSkinBody(this.charIndex, true);
+    this.avatarLimbs = limbs;
+    g.visible = false;
+    return g;
+  }
+
+  /** Boneco voxel com a skin `index` (ADR 0184); `ghost` junta a silhueta azul atrás do terreno. Compartilhado pelo avatar da isométrica e pelos jogadores da sala (ADR 0244). */
+  private buildSkinBody(index: number, ghost: boolean): { g: THREE.Group; limbs: Record<string, THREE.Group> } {
     if (!this.skinMat) {
       this.skinMat = new THREE.MeshBasicMaterial({ vertexColors: true, alphaTest: 0.5, fog: false });
       const img = new Image();
       img.onload = () => { if (this.skinMat) { this.skinMat.map = pixelTexture(img); this.skinMat.needsUpdate = true; } };
       img.src = orvalisPersonagensUrl;
     }
-    const g = new THREE.Group();
-    this.avatarLimbs = {};
-    const ghostMat = new THREE.MeshBasicMaterial({ color: 0x7fd0ff, transparent: true, opacity: 0.6, depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false });
+    const g = new THREE.Group(), limbs: Record<string, THREE.Group> = {};
+    const ghostMat = ghost ? new THREE.MeshBasicMaterial({ color: 0x7fd0ff, transparent: true, opacity: 0.6, depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false }) : null;
     for (const spec of PARTS) {
-      const d = partData(spec, this.charIndex), geo = new THREE.BufferGeometry();
+      const d = partData(spec, index), geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(d.pos, 3));
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(d.uv, 2));
       geo.setAttribute('color', new THREE.Float32BufferAttribute(d.col, 3));
       geo.setIndex(d.idx);
       const pivot = new THREE.Group(); pivot.position.set(spec.x * PX, spec.y * PX, 0);
-      const solid = new THREE.Mesh(geo, this.skinMat), ghost = new THREE.Mesh(geo, ghostMat);
-      ghost.renderOrder = 10;
-      pivot.add(solid, ghost); g.add(pivot);
-      this.avatarLimbs[spec.name] = pivot;
+      pivot.add(new THREE.Mesh(geo, this.skinMat));
+      if (ghostMat) { const gh = new THREE.Mesh(geo, ghostMat); gh.renderOrder = 10; pivot.add(gh); }
+      g.add(pivot);
+      limbs[spec.name] = pivot;
     }
-    g.visible = false;
-    this.scene.add(g);
-    return g;
+    if (ghost) this.scene.add(g);
+    return { g, limbs };
   }
 
   /** Escolhe o personagem (índice em `landing/personagens.ts`); refaz o corpo se ele já existe. */

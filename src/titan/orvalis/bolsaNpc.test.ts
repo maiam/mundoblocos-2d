@@ -56,6 +56,6 @@ describe('bolsa dos NPCs (ADR 0160, Fase 2)', () => {
     expect(list.length).toBeGreaterThan(0);
     for (const w of list) expect(Object.keys(w)).not.toContain('bag');
     expect(JSON.stringify(list)).not.toContain('slots');
-    expect(TITAN_PROTOCOL_VERSION).toBe(20);
+    expect(TITAN_PROTOCOL_VERSION).toBe(21);
   }, 30000);
 });

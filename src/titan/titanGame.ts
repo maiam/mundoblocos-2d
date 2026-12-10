@@ -140,7 +140,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       const waiting = el('div', 'titan-toast', ui, `Entrando na sala ${room.name}…`); // tela de espera: some ao abrir ou ao falhar
       client = new TitanClient(loop ? loop.connect() : new TitanSocket());
       const timeout = new Promise<never>((_, rej) => window.setTimeout(() => rej(new Error('O servidor não respondeu a tempo.')), 10000));
-      try { session = await Promise.race([client.connect(nick, room.id), timeout]); } finally { waiting.remove(); }
+      try { session = await Promise.race([client.connect(nick, room.id, loadPersonagem()), timeout]); } finally { waiting.remove(); }
     } else if (texScene) session = texturesSession(42, world);
     else session = orvalis
       ? await openSession(storage, param ? seedFromString(param) : null, () => Math.floor(Math.random() * 2 ** 31), orvalisGeneratorFor, ORVALIS_GENERATOR_VERSION, (s, v) => new OrvalisGenerator(s, v))
@@ -1331,7 +1331,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   });
 
   // ---- Sala (ADR 0104): o aparelho espelha o mundo da sala; o que muda chega por mensagem ----
-  const remoteLabels = (): Array<{ id: number; name: string; x: number; y: number; z: number; yaw: number }> => (client ? [...client.remotes.values()].map((p) => ({ ...p, name: p.lv ? `Nv ${p.lv} · ${p.name}` : p.name })) : []); // o nível vai no rótulo sobre o jogador (ADR 0241)
+  const remoteLabels = (): Array<{ id: number; name: string; x: number; y: number; z: number; yaw: number; skin?: number }> => (client ? [...client.remotes.values()].map((p) => ({ ...p, skin: p.sk, name: p.lv ? `Nv ${p.lv} · ${p.name}` : p.name })) : []); // o nível vai no rótulo sobre o jogador (ADR 0241)
   if (client) {
     client.events = {
       onWorld: () => { view.setItems(visibleItems(session)); view.setReeds(standingReeds(session)); view.setNuts(standingNuts(session)); view.setCrops(standingCrops(session)); },

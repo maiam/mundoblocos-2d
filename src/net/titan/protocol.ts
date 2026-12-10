@@ -10,7 +10,7 @@ import type { VoxelWorld } from '../../titan/terrain';
  * Protocolo das salas do Titã (ADR 0104): paralelo ao do mundo principal (`net/protocol.ts`), porque o Titã tem motor próprio (`TitanVolume`).
  * Compartilhado com o servidor (`build:net`): sem DOM. Mudou uma mensagem de forma incompatível → suba `TITAN_PROTOCOL_VERSION` e o servidor junto.
  */
-export const TITAN_PROTOCOL_VERSION = 20; // 20 (ADR 0241): XP, nível e atributos são da sala — mensagem `hero` (e `hero` em `welcome`), ação `spend`, `lv` em `TitanPlayerInfo` — cliente e servidor juntos; 19 (ADR 0238): a cobra entra na fauna (`WireFauna.k` e `hurt.kind` ganham 'cobra') — cliente e servidor juntos; 18 (ADR 0222): `time` leva `thunder` (tempestade = chuva + trovão) e a mensagem `bolt` (raio, a todos) — cliente e servidor juntos; 17 (ADR 0210): `say` (um NPC fala a um jogador: o aviso de obra na vila) — cliente e servidor juntos; 16 (ADR 0206): voadores na fauna (`passaro`, `morcego`; fases `roost`/`chase`; `hurt.kind` `morcego`) — cliente e servidor juntos; 15 (ADR 0190): ação `shoot` (disparo do arco), mensagens `arrows` (flechas em voo, a todos) e `hitmark` (acerto de flecha, ao dono) — cliente e servidor juntos; 14 (ADR 0189): `applied` leva `hit` (dano, crítico e abate do golpe, para o marcador de acerto) — cliente e servidor juntos; 13 (ADR 0188): golpes levam `c` (crítico declarado) e `hurt` leva `fx`/`fz` (de onde veio, para o recuo) — cliente e servidor juntos; 12 (ADR 0161): mensagem `crops` (as plantas da sala mudam ao vivo para todos) — cliente e servidor juntos; 11: o inventário online autoritativo; 10 (ADR 0155): o roteiro do dia dos NPCs (fases `meet`, `talk` e `sleep` em `npcs`) e a Costa v103 (camas na Casa 2) — cliente e servidor juntos; 9 (ADR 0152): os NPCs da aldeia (mensagem `npcs`, o Bento Barrodoce) — cliente e servidor juntos; 8 (ADR 0149): a Costa v102 (casas e celeiro) — o cliente antigo não conhece o gerador 102; 7 (ADR 0147): o Grunho (mob inimigo da sala 102): mensagem `grunhos` (os próximos de cada jogador), ação `strikeGrunho`, `hurt` com `kind: 'grunho'`, e a Costa v101 (acampamentos) — cliente e servidor juntos; 6 (ADR 0142): a sala 102 vira a Aldeia da Costa (gerador `COSTA_GENERATOR_VERSION` 100 no `welcome`): o cliente antigo não a abre; 5 (ADR 0138 C): // 4 (ADR 0138, entrega B): fauna de fazenda do Orvalis pela sala (mensagem `fauna`, ações `strikeFauna` e `feedFauna`); 5 (entrega C): pesca (`bobber`) e botes (`boats`, `boat`, ações `mountBoat` e `dismountBoat`)
+export const TITAN_PROTOCOL_VERSION = 21; // 21 (ADR 0244): skin do personagem (`skin` no `hello`, `sk` nos jogadores) e altura da água em fluxo (`flow`, e `flow` no `welcome`); 20 (ADR 0241): XP, nível e atributos são da sala — mensagem `hero` (e `hero` em `welcome`), ação `spend`, `lv` em `TitanPlayerInfo` — cliente e servidor juntos; 19 (ADR 0238): a cobra entra na fauna (`WireFauna.k` e `hurt.kind` ganham 'cobra') — cliente e servidor juntos; 18 (ADR 0222): `time` leva `thunder` (tempestade = chuva + trovão) e a mensagem `bolt` (raio, a todos) — cliente e servidor juntos; 17 (ADR 0210): `say` (um NPC fala a um jogador: o aviso de obra na vila) — cliente e servidor juntos; 16 (ADR 0206): voadores na fauna (`passaro`, `morcego`; fases `roost`/`chase`; `hurt.kind` `morcego`) — cliente e servidor juntos; 15 (ADR 0190): ação `shoot` (disparo do arco), mensagens `arrows` (flechas em voo, a todos) e `hitmark` (acerto de flecha, ao dono) — cliente e servidor juntos; 14 (ADR 0189): `applied` leva `hit` (dano, crítico e abate do golpe, para o marcador de acerto) — cliente e servidor juntos; 13 (ADR 0188): golpes levam `c` (crítico declarado) e `hurt` leva `fx`/`fz` (de onde veio, para o recuo) — cliente e servidor juntos; 12 (ADR 0161): mensagem `crops` (as plantas da sala mudam ao vivo para todos) — cliente e servidor juntos; 11: o inventário online autoritativo; 10 (ADR 0155): o roteiro do dia dos NPCs (fases `meet`, `talk` e `sleep` em `npcs`) e a Costa v103 (camas na Casa 2) — cliente e servidor juntos; 9 (ADR 0152): os NPCs da aldeia (mensagem `npcs`, o Bento Barrodoce) — cliente e servidor juntos; 8 (ADR 0149): a Costa v102 (casas e celeiro) — o cliente antigo não conhece o gerador 102; 7 (ADR 0147): o Grunho (mob inimigo da sala 102): mensagem `grunhos` (os próximos de cada jogador), ação `strikeGrunho`, `hurt` com `kind: 'grunho'`, e a Costa v101 (acampamentos) — cliente e servidor juntos; 6 (ADR 0142): a sala 102 vira a Aldeia da Costa (gerador `COSTA_GENERATOR_VERSION` 100 no `welcome`): o cliente antigo não a abre; 5 (ADR 0138 C): // 4 (ADR 0138, entrega B): fauna de fazenda do Orvalis pela sala (mensagem `fauna`, ações `strikeFauna` e `feedFauna`); 5 (entrega C): pesca (`bobber`) e botes (`boats`, `boat`, ações `mountBoat` e `dismountBoat`)
 export const TITAN_MAX_PLAYERS = 10;
 export const TITAN_NAME_MIN = 2, TITAN_NAME_MAX = 16;
 /** Salas fixas do Titã (ids acima dos do mundo principal, que usam 1…). Cooperativas de sobrevivência: vida, fome, ar e morte valem. */
@@ -59,10 +59,12 @@ export type TitanAction =
 type CraftCell = { x: number; y: number; z: number };
 
 export interface TitanPlayerState { x: number; y: number; z: number; yaw: number; pitch: number; sel: number }
-export interface TitanPlayerInfo extends TitanPlayerState { id: number; name: string; /** Nível do personagem (ADR 0241), para o rótulo sobre o jogador. */ lv?: number }
+/** Maior índice de skin aceito (a landing tem 6; sobra para as próximas). */
+export const TITAN_MAX_SKIN = 31;
+export interface TitanPlayerInfo extends TitanPlayerState { id: number; name: string; /** Nível do personagem (ADR 0241), para o rótulo sobre o jogador. */ lv?: number; /** Skin escolhida na landing (ADR 0244): índice em `PERSONAGENS`; ausente = boneco simples. */ sk?: number }
 
 export type TitanClientMessage =
-  | { t: 'hello'; v: number; name: string; room: number }
+  | { t: 'hello'; v: number; name: string; room: number; /** Índice da skin (ADR 0244). */ skin?: number }
   /** Posição e, opcionalmente, vida/fome/ar (o aparelho simula o corpo; a sala guarda e persiste). */
   | { t: 'state'; s: TitanPlayerState; v?: VitalsData }
   | { t: 'act'; seq: number; a: TitanAction }
@@ -82,7 +84,7 @@ export interface WireFauna { id: string; k: 'porco' | 'vaca' | 'ovelha' | 'galin
 export interface WireNpc { id: string; def: string; x: number; y: number; z: number; yaw: number; ph: 'walk' | 'work' | 'meet' | 'talk' | 'sleep'; t: number; m: 0 | 1; c: number; /** Depuração (`?goap=1`, ADR 0160 Fase 5): o que o GOAP faz agora (`kind:espécie` e a fase); ausente = rota de trabalho. Campo opcional, sem versão nova. */ g?: string; /** Objeto na mão (item; `0` = nada); ausente = o padrão da definição (ADR 0160, Fase 5). */ h?: number }
 export interface WireGrunho { id: string; x: number; y: number; z: number; yaw: number; ph: 'wander' | 'chase' | 'return'; hp: number; sw: number; hu: number; m: 0 | 1; c: number; /** Segundos desde o início da investida (ADR 0193); ausente = não investe. */ lu?: number }
 /** Estado completo da sala para quem entra (o formato do cabeçalho do save local: o aparelho abre com `resume`). */
-export interface TitanWelcome { t: 'welcome'; id: number; header: TitanHeader; chunks: ChunkRecord[]; players: TitanPlayerInfo[]; you: TitanPlayerState & { bag: InventoryData; vitals: VitalsData; spawn: { x: number; y: number; z: number } | null; /** Nível, XP e atributos de quem entra (ADR 0241). */ hero?: HeroData } }
+export interface TitanWelcome { t: 'welcome'; id: number; header: TitanHeader; chunks: ChunkRecord[]; players: TitanPlayerInfo[]; /** Níveis da água em fluxo no momento da entrada (ADR 0244). */ flow?: Array<[number, number, number, number]>; you: TitanPlayerState & { bag: InventoryData; vitals: VitalsData; spawn: { x: number; y: number; z: number } | null; /** Nível, XP e atributos de quem entra (ADR 0241). */ hero?: HeroData } }
 export type TitanServerMessage =
   | TitanWelcome
   | { t: 'joined'; p: TitanPlayerInfo }
@@ -126,6 +128,8 @@ export type TitanServerMessage =
   | { t: 'drops'; drops: Drop[] }
   /** Todas as plantas cultivadas da sala (ADR 0161), no formato do cabeçalho; vai a todos quando algo muda (plantar, crescer, colher), não só ao entrar. */
   | { t: 'crops'; data: Record<string, unknown> }
+  /** Níveis da água em fluxo (ADR 0244): `s` = células novas ou mudadas `[x, y, z, nível]`, `d` = células que deixaram de fluir. */
+  | { t: 'flow'; s: Array<[number, number, number, number]>; d: Array<[number, number, number]> }
   | { t: 'error'; code: 'bad' | 'version' | 'room' | 'full' | 'name'; message: string };
 
 const num = (v: unknown, lim = 1e6): v is number => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= lim;
@@ -203,7 +207,7 @@ export function parseTitanClientMessage(text: string): TitanClientMessage | null
   try { m = JSON.parse(text); } catch { return null; }
   if (!m || typeof m !== 'object') return null;
   switch (m.t) {
-    case 'hello': { const name = sanitizeTitanName(m.name); return name && int(m.v, 1000) && int(m.room, 1e6) ? { t: 'hello', v: m.v as number, name, room: m.room as number } : null; }
+    case 'hello': { const name = sanitizeTitanName(m.name); return name && int(m.v, 1000) && int(m.room, 1e6) ? { t: 'hello', v: m.v as number, name, room: m.room as number, ...(int(m.skin, TITAN_MAX_SKIN) && m.skin >= 0 ? { skin: m.skin as number } : {}) } : null; }
     case 'state': { const s = parseTitanState(m.s), v = m.v === undefined ? undefined : parseVitals(m.v); return s && (m.v === undefined || v) ? { t: 'state', s, ...(v ? { v } : {}) } : null; }
     case 'boat': { const b = m.b as { x?: unknown; z?: unknown; r?: unknown } | undefined; return b && num(b.x) && num(b.z) && num(b.r, 1000) ? { t: 'boat', b: { x: b.x as number, z: b.z as number, r: b.r as number } } : null; }
     case 'act': { const a = parseTitanAction(m.a); return a && int(m.seq, 1e9) ? { t: 'act', seq: m.seq as number, a } : null; }

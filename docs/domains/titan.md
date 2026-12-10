@@ -266,6 +266,8 @@ Regra original do Orvalis (sem equivalente na Wiki), nível 1–30 em `titan/pro
 
 **Profissões e títulos (ADR 0242, v0.346.0):** tabela `PROFESSIONS` em `progress.ts`, título derivado do contador (nunca guardado); evento `title`; só prestígio.
 
+**Skin e água na sala (ADR 0244, v0.348.0, protocolo 21):** `hello.skin` (0–`TITAN_MAX_SKIN`) vira `Player.skin` e `sk` nas infos; o renderer desenha remotos por `buildSkinBody`. A água em fluxo é espelhada pela mensagem `flow` (`s`/`d`, `TITAN_FLOW_EVERY` 0,5 s, welcome completo) e aplicada por `TitanClient.applyFlow`; o `flow` segue as edições do tique porque `TitanVolume.set` zera o nível.
+
 **Herói na sala (ADR 0241, v0.345.0, protocolo 20):** o servidor é a fonte do XP e dos atributos de cada jogador (`view.hero`); mensagem `hero` (+ `fx`), ação `spend`, `lv` em `TitanPlayerInfo`, `SavedPlayer.hero`; o aparelho só espelha (`client.ts`, `heroEventsFromWire`).
 
 **Ficha e atributos (ADR 0240, v0.344.0):** tela Ficha (tecla P) no painel da bolsa; 35 pontos (1 por nível + 1 por marco), teto 10; `ATTR_BONUS`: Vigor +1 vida máxima, Força +2 % de dano corpo a corpo e quebra, Destreza +1 % de velocidade e −5 % de recarga da esquiva; primeira fabricação rende XP (`craftFor`/`takeBenchFor`). Na sala a ficha é só leitura.

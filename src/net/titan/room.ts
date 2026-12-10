@@ -52,7 +52,7 @@ export const TITAN_ROOM_REACH = 8;
 export const TITAN_PLAYERS_EVERY = 0.1, TITAN_TIME_EVERY = 30;
 export const TITAN_SNAPSHOT_VERSION = 1;
 /** Farejadores (ADR 0074): só os a até `SIM_RADIUS` m de algum jogador (ou em ação) são simulados; os a até `SHOW_RADIUS` vão aos aparelhos (10×/s). */
-export const TITAN_SIM_RADIUS = 56, TITAN_SHOW_RADIUS = 64, TITAN_CREATURES_EVERY = 0.1, TITAN_FURNACES_EVERY = 1, TITAN_CROPS_EVERY = 0.5;
+export const TITAN_SIM_RADIUS = 56, TITAN_SHOW_RADIUS = 64, TITAN_CREATURES_EVERY = 0.1, TITAN_FURNACES_EVERY = 1, TITAN_CROPS_EVERY = 0.5, TITAN_FLOW_EVERY = 0.5;
 /** Fauna de fazenda do Orvalis (ADR 0138): simula a até 48 m de algum jogador (a mesma distância do aparelho), manda a cada jogador os 40 mais próximos a até 64 m, a cada 0,2 s; a posição vai ao disco a cada minuto. */
 /** Grunhos (ADR 0147): simulam a até 48 m de algum jogador (ou em perseguição), vão a quem está a até 64 m (os 40 mais próximos), a cada 0,15 s. */
 /** NPCs (ADR 0152): simulam a até 48 m de algum jogador e vão a quem está a até 64 m, a cada 0,15 s. */
@@ -62,7 +62,7 @@ export const TITAN_FAUNA_SIM_RADIUS = 48, TITAN_FAUNA_SHOW_RADIUS = 64, TITAN_FA
 /** Distância máxima do olho ao centro do animal para um golpe valer (alcance do jogo + folga de rede). */
 export const TITAN_STRIKE_REACH = ATTACK_REACH + 2;
 
-interface Player { id: number; name: string; view: TitanSession; /** Última assinatura do personagem mandada ao jogador (ADR 0241). */ heroSig: string; moved: boolean; /** Última vez (relógio da sala) que golpeou um animal. */ struckAt: number; /** Último disparo do arco (relógio da sala, ADR 0190). */ shotAt: number; /** Golpes seguidos do combo (ADR 0189). */ combo: number; /** Cama onde deitou esperando a noite passar (`null` = acordado). */ bed: { x: number; y: number; z: number } | null; /** Última mensagem `boat` de quem pilota (relógio da sala), para conferir a velocidade. */ lastBoatAt: number }
+interface Player { id: number; name: string; /** Skin escolhida (ADR 0244). */ skin?: number; view: TitanSession; /** Última assinatura do personagem mandada ao jogador (ADR 0241). */ heroSig: string; moved: boolean; /** Última vez (relógio da sala) que golpeou um animal. */ struckAt: number; /** Último disparo do arco (relógio da sala, ADR 0190). */ shotAt: number; /** Golpes seguidos do combo (ADR 0189). */ combo: number; /** Cama onde deitou esperando a noite passar (`null` = acordado). */ bed: { x: number; y: number; z: number } | null; /** Última mensagem `boat` de quem pilota (relógio da sala), para conferir a velocidade. */ lastBoatAt: number }
 interface SavedPlayer { x: number; y: number; z: number; yaw: number; pitch: number; sel: number; bag: unknown; vitals: VitalsData; spawn: { x: number; y: number; z: number } | null; known: string[]; /** Nível, XP e atributos (ADR 0241); ausente = nível 1. */ hero?: HeroData }
 export interface TitanRoomSnapshot { v: number; header: TitanHeader; chunks: ChunkRecord[]; players: Record<string, SavedPlayer>; /** 1 = a fauna do cabeçalho é a da sala (ADR 0138, entrega B); ausente = arquivo antigo, a fauna volta à da seed. */ fauna?: 1; /** Bolsas dos NPCs por `id` (ADR 0160, Fase 2); ausente = arquivo antigo, cada NPC volta ao `kit`. */ npcBags?: Record<string, InventoryData>; /** Blocos postos por jogadores dentro da vila (ADR 0210), `[x, y, z]`; ausente = nenhum. */ villa?: Array<[number, number, number]> }
 
@@ -93,6 +93,17 @@ export class TitanRoom {
   private sinceCrops = 0;
   /** Assinatura das plantas na última conferência (ADR 0161): `null` até a primeira, que só a guarda (quem entrou já recebeu as plantas no `welcome`). */
   private cropsSig: string | null = null;
+  /** Níveis da água em fluxo já mandados aos jogadores (ADR 0244) e o relógio da conferência. */
+  private flowSent = new Map<string, number>();
+  private sinceFlow = 0;
+  private pendingFlow: TitanServerMessage | null = null;
+  /** Diferença entre o fluxo da sala e o que já foi mandado; `null` se nada mudou. */
+  private flowDiff(): TitanServerMessage | null {
+    const flow = this.world.volume.flow, s: Array<[number, number, number, number]> = [], d: Array<[number, number, number]> = [];
+    for (const [key, lv] of flow) if (this.flowSent.get(key) !== lv) { const [x, y, z] = key.split(',').map(Number) as [number, number, number]; s.push([x, y, z, lv]); this.flowSent.set(key, lv); }
+    for (const key of [...this.flowSent.keys()]) if (!flow.has(key)) { const [x, y, z] = key.split(',').map(Number) as [number, number, number]; d.push([x, y, z]); this.flowSent.delete(key); }
+    return s.length || d.length ? { t: 'flow', s, d } : null;
+  }
   private clock = 0;
   private arrowSeq = 0;
   private hadArrows = false;
@@ -139,7 +150,7 @@ export class TitanRoom {
   playerNames(): string[] { return [...this.players.values()].map((p) => p.name); }
   viewOf(id: number): TitanSession | undefined { return this.players.get(id)?.view; }
 
-  private info(p: Player): TitanPlayerInfo { const b = p.view.body; return { id: p.id, name: p.name, lv: p.view.hero.level, x: b.x, y: b.y, z: b.z, yaw: p.view.yaw, pitch: p.view.pitch, sel: p.view.selected }; }
+  private info(p: Player): TitanPlayerInfo { const b = p.view.body; return { id: p.id, name: p.name, lv: p.view.hero.level, ...(p.skin !== undefined ? { sk: p.skin } : {}), x: b.x, y: b.y, z: b.z, yaw: p.view.yaw, pitch: p.view.pitch, sel: p.view.selected }; }
 
   join(hello: Extract<TitanClientMessage, { t: 'hello' }>): { id: number | null; out: TitanOutgoing[] } {
     const err = (code: 'version' | 'full' | 'name', message: string): { id: null; out: TitanOutgoing[] } => ({ id: null, out: [{ to: 0 as never, msg: { t: 'error', code, message } }] });
@@ -155,14 +166,14 @@ export class TitanRoom {
       vitals: sv ? vitalsFromData(sv.vitals) : newVitals(), hero: heroFromData(sv?.hero), heroFx: [], spawn: sv?.spawn ?? null, known: new Set(sv?.known ?? []), fishing: null, boatRide: null, // a pesca e o bote em que se está são de cada jogador (ADR 0138, entrega C)
     });
     applyHeroBonuses(view); // Vigor: vida máxima do personagem salvo (ADR 0241)
-    const p: Player = { id: this.nextId++, name, view, heroSig: heroSignature(view.hero), moved: false, struckAt: -1e9, shotAt: -1e9, combo: 0, bed: null, lastBoatAt: -1e9 };
+    const p: Player = { id: this.nextId++, name, ...(hello.skin !== undefined ? { skin: hello.skin } : {}), view, heroSig: heroSignature(view.hero), moved: false, struckAt: -1e9, shotAt: -1e9, combo: 0, bed: null, lastBoatAt: -1e9 };
     this.players.set(p.id, p);
     const header = headerOf(this.world);
     delete header.fauna; // a fauna chega pela mensagem `fauna`, só a de perto (ADR 0138)
     const chunks: ChunkRecord[] = this.world.volume.dirtyChunks().map(({ cx, cz, edits }) => ({ cx, cz, edits }));
     const me = this.info(p);
     return { id: p.id, out: [
-      { to: p.id, msg: { t: 'welcome', id: p.id, header, chunks, players: [...this.players.values()].filter((o) => o !== p).map((o) => this.info(o)), you: { x: me.x, y: me.y, z: me.z, yaw: me.yaw, pitch: me.pitch, sel: me.sel, bag: inventory.toData(), vitals: vitalsToData(view.vitals as PlayerVitals), spawn: view.spawn, hero: heroToData(view.hero) } } },
+      { to: p.id, msg: { t: 'welcome', id: p.id, header, chunks, ...(this.world.volume.flow.size ? { flow: [...this.world.volume.flow].map(([key, lv]) => [...key.split(',').map(Number), lv] as [number, number, number, number]) } : {}), players: [...this.players.values()].filter((o) => o !== p).map((o) => this.info(o)), you: { x: me.x, y: me.y, z: me.z, yaw: me.yaw, pitch: me.pitch, sel: me.sel, bag: inventory.toData(), vitals: vitalsToData(view.vitals as PlayerVitals), spawn: view.spawn, hero: heroToData(view.hero) } } },
       { to: { except: p.id }, msg: { t: 'joined', p: me } },
     ] };
   }
@@ -626,6 +637,8 @@ export class TitanRoom {
       if (this.cropsSig !== null && sig !== this.cropsSig) out.push({ to: 'all', msg: { t: 'crops', data } });
       this.cropsSig = sig;
     }
+    this.sinceFlow += dt;
+    if (this.sinceFlow >= TITAN_FLOW_EVERY && list.length) { this.sinceFlow = 0; this.pendingFlow = this.flowDiff(); } // a altura da água em fluxo chega a todos (ADR 0244)
     if (this.sinceFurnaces >= TITAN_FURNACES_EVERY && w.furnaces.size) { this.sinceFurnaces = 0; out.push(this.furnacesMsg()); }
     if (this.timeDirty) { this.timeDirty = false; out.push({ to: 'all', msg: { t: 'time', time: w.time, days: w.days, rain: isRaining(w), thunder: w.weather.thunder } }); }
     this.sincePlayers += dt; this.sinceTime += dt;
@@ -637,7 +650,8 @@ export class TitanRoom {
     }
     if (this.sinceTime >= TITAN_TIME_EVERY) { this.sinceTime = 0; out.push({ to: 'all', msg: { t: 'time', time: w.time, days: w.days, rain: isRaining(w), thunder: w.weather.thunder } }); }
     for (const p of this.players.values()) out.push(...this.heroMsgs(p)); // XP de flechas e do que a sala simula (ADR 0241)
-    return [...out, ...this.flush()];
+    const fl = this.pendingFlow; this.pendingFlow = null; // o fluxo vai depois das edições, que zeram o nível da célula
+    return [...out, ...this.flush(), ...(fl ? [{ to: 'all' as const, msg: fl }] : [])];
   }
 
   /** Estado para gravar: cabeçalho do mundo (mesmo formato do save local), chunks editados e os jogadores por nome (quem está na sala entra com o estado atual). */
