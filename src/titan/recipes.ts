@@ -80,6 +80,7 @@ export const RECIPES: readonly Recipe[] = [
   // Cobre e ferro do Orvalis (ADR 0226): fundição na Fornalha (10 s) e ferramentas na Mesa de Carpintaria, receitas da Wiki (Java)
   { id: 'lingote-cobre-orvalis', name: 'Lingote de Cobre', group: 'materiais', result: { item: Item.LINGOTE_COBRE, count: 1 }, ingredients: [{ item: Item.COBRE_BRUTO, count: 1 }], station: 'furnace', world: 'orvalis' },
   { id: 'lingote-ferro', name: 'Lingote de Ferro', group: 'materiais', result: { item: Item.LINGOTE_FERRO, count: 1 }, ingredients: [{ item: Item.FERRO_BRUTO, count: 1 }], station: 'furnace', world: 'orvalis' },
+  { id: 'lingote-ouro', name: 'Lingote de Ouro', group: 'materiais', result: { item: Item.LINGOTE_OURO, count: 1 }, ingredients: [{ item: Item.OURO_BRUTO, count: 1 }], station: 'furnace', world: 'orvalis' },
   { id: 'picareta-cobre-orvalis', name: 'Picareta de Cobre', group: 'ferramentas', result: { item: Item.PICARETA_COBRE, count: 1 }, ingredients: [{ item: Item.LINGOTE_COBRE, count: 3 }, { item: Item.HASTE, count: 2 }], station: 'workbench', world: 'orvalis' },
   { id: 'machado-cobre', name: 'Machado de Cobre', group: 'ferramentas', result: { item: Item.MACHADO_COBRE, count: 1 }, ingredients: [{ item: Item.LINGOTE_COBRE, count: 3 }, { item: Item.HASTE, count: 2 }], station: 'workbench', world: 'orvalis' },
   { id: 'pa-cobre', name: 'Pá de Cobre', group: 'ferramentas', result: { item: Item.PA_COBRE, count: 1 }, ingredients: [{ item: Item.LINGOTE_COBRE, count: 1 }, { item: Item.HASTE, count: 2 }], station: 'workbench', world: 'orvalis' },

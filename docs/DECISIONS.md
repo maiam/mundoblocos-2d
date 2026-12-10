@@ -36,6 +36,7 @@
 | 0079 | **Colisão contra caixas finas (09/12/2026, ADR 0224):** encosto por bisseção, não pela grade. |
 | 0080 | **Portas em 16 px e junco só no Titã (09/12/2026, ADR 0225).** |
 | 0081 | **Cobre e ferro no Orvalis (10/12/2026, ADR 0226).** |
+| 0082 | **Ouro no Orvalis (10/12/2026, ADR 0227).** |
 | 0077 | **Trovão e raios: só visual e som, protocolo 18 (09/12/2026, ADR 0222).** |
 | 0076 | **Nuvens com espessura (09/12/2026, ADR 0221).** |
 | 0075 | **Céu do Orvalis: nuvens, astros com arte, estrelas e horas de transição (09/12/2026, ADR 0220).** |
@@ -112,6 +113,7 @@
 | 0079 | **Aceita** — Colisão contra caixas finas | [adr/0224](adr/0224-colisao-caixas-finas.md) |
 | 0080 | **Aceita** — Portas em 16 px; junco só no Titã (Costa v113) | [adr/0225](adr/0225-portas-16px-junco-so-titan.md) |
 | 0081 | **Aceita** — Cobre e ferro no Orvalis (solo v8, Costa v114) | [adr/0226](adr/0226-cobre-e-ferro-orvalis.md) |
+| 0082 | **Aceita** — Ouro no Orvalis (solo v9, Costa v115) | [adr/0227](adr/0227-ouro-orvalis.md) |
 | 0077 | **Aceita** — Orvalis: trovão e raios (visual e som) | [adr/0222](adr/0222-trovao-e-raios.md) |
 | 0076 | **Aceita** — Orvalis: nuvens com espessura | [adr/0221](adr/0221-nuvens-com-espessura.md) |
 | 0075 | **Aceita** — Orvalis: céu (nuvens, sol e lua com arte, estrelas, amanhecer e entardecer) | [adr/0220](adr/0220-ceu-do-orvalis.md) |

@@ -353,6 +353,7 @@ def minerio_carvao():
 
 
 COBRE_MINERIO = [(120, 62, 40), (176, 96, 58), (214, 134, 84), (110, 190, 150)]  # sombra, miolo, luz, patina
+OURO_MINERIO = [(170, 120, 20), (232, 186, 40), (255, 236, 120)]  # sombra, miolo, luz
 FERRO_MINERIO = [(150, 112, 92), (200, 158, 130), (232, 196, 170)]  # manchas cor de ferrugem/rosado
 
 
@@ -368,6 +369,10 @@ def minerio_metal(cores, pontos):
 
 def minerio_cobre():
     return minerio_metal(COBRE_MINERIO, ((3, 3), (11, 5), (6, 10), (13, 12)))
+
+
+def minerio_ouro():
+    return minerio_metal(OURO_MINERIO, ((4, 3), (11, 4), (5, 10), (12, 11)))
 
 
 def minerio_ferro():
@@ -502,7 +507,7 @@ def todos():
         'bloco-argila': bloco_argila(), 'bloco-tijolos': bloco_tijolos(),
         'fornalha-topo': fornalha_base(201), 'fornalha-lateral': fornalha_base(202),
         'fornalha-frente-apagada': fornalha_frente(False), 'fornalha-frente-acesa': fornalha_frente(True),
-        'minerio-carvao': minerio_carvao(), 'minerio-cobre': minerio_cobre(), 'minerio-ferro': minerio_ferro(), 'bloco-carvao': bloco_carvao(),
+        'minerio-carvao': minerio_carvao(), 'minerio-cobre': minerio_cobre(), 'minerio-ferro': minerio_ferro(), 'minerio-ouro': minerio_ouro(), 'bloco-carvao': bloco_carvao(),
         'abobora-topo': abobora_topo(), 'abobora-lateral': abobora_lateral(), 'melancia-topo': melancia_topo(), 'melancia-lateral': melancia_lateral(),
         'alga-seca': alga_seca(),
     }

@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.323.0 — Ouro (10/12/2026)
+- **ADR 0227.** Minério de ouro (491), Ouro Bruto (211) e Lingote de Ouro (212); só com picareta de ferro; veios no solo v9 e na **Costa v115**. Lápis-lazúli e redstone ficam fora até decisão do dono. Servidor precisa do pacote novo.
+
 ## Orvalis v0.322.0 — Cobre e ferro (10/12/2026)
 - **ADR 0226.** Minérios de cobre (489) e ferro (490), itens 197–210 (brutos, lingotes, 10 ferramentas), fundição na Fornalha, `oreDrops.ts`, veios no solo v8 e na **Costa v114**, atlas de itens 4 × 53. Servidor precisa do pacote novo.
 
