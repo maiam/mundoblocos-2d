@@ -53,7 +53,7 @@ describe('Colheita da Wiki', () => {
     for (let k = 0; k < 40; k++) {
       s.days = 100 + k; const f = field(s, 12); hold(s, Item.SEMENTE_TRIGO);
       placeFromSlot(s, f.hit, s.selected); const c = s.crops.get(cropKey(f.x, Y + 1, f.z))!; c.age = 7;
-      const t0 = s.inventory.total(Item.TRIGO), s0 = s.inventory.total(Item.SEMENTE_TRIGO); collectItem(s, `crop:${f.x},${Y + 1},${f.z}`); sweep(s);
+      const t0 = s.inventory.total(Item.TRIGO), s0 = s.inventory.total(Item.SEMENTE_TRIGO); s.hero.stats.crops = 0; collectItem(s, `crop:${f.x},${Y + 1},${f.z}`); sweep(s);
       expect(s.inventory.total(Item.TRIGO) - t0).toBe(1); seeds.add(s.inventory.total(Item.SEMENTE_TRIGO) - s0);
     }
     expect(Math.min(...seeds)).toBeGreaterThanOrEqual(1); expect(Math.max(...seeds)).toBeLessThanOrEqual(4);

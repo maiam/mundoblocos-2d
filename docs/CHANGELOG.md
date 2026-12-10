@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.347.0 — Bônus de profissão (10/12/2026)
+- **ADR 0243.** Cada título dá um bônus leve (`PROF_BONUS`): minério −2 % de tempo, colheita +5 % de chance de item extra, pesca −3 % de espera, combate +1 % de dano por posição (teto 8/20/12/4 %). Sem save nem protocolo novos. Nível dos mobs não aprovado.
+
 ## Orvalis v0.346.0 — Profissões e títulos (entrega 4) (10/12/2026)
 - **ADR 0242.** Mineração, Colheita, Pesca e Combate com 5 títulos cada, derivados dos contadores da ficha (sem campo novo no save nem na rede); aviso "Novo título: …" e títulos na coluna de estatísticas da Ficha. Só prestígio, sem bônus.
 

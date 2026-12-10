@@ -73,7 +73,7 @@ describe('progresso (ADR 0239)', () => {
     spendPoint(h, 'vigor'); spendPoint(h, 'vigor'); spendPoint(h, 'destreza');
     const b = bonusOf(h);
     expect(b.maxHealth).toBe(2); expect(b.damageMult).toBeCloseTo(1.2); expect(b.breakMult).toBeCloseTo(1.2); expect(b.speedMult).toBeCloseTo(1.01); expect(b.dashMult).toBeCloseTo(0.95);
-    expect(bonusOf(newHero())).toEqual({ maxHealth: 0, damageMult: 1, breakMult: 1, speedMult: 1, dashMult: 1 });
+    expect(bonusOf(newHero())).toEqual({ maxHealth: 0, damageMult: 1, breakMult: 1, speedMult: 1, dashMult: 1, oreBreakMult: 1, cropExtraChance: 0, fishWaitMult: 1 });
   });
   it('Vigor sobe a vida máxima da sessão sem encher a vida', () => {
     const s = { hero: newHero(), vitals: { maxHealth: 20, health: 15 } };
@@ -101,5 +101,19 @@ describe('profissões e títulos (ADR 0242)', () => {
     const t = s.heroFx.filter((e) => e.t === 'title');
     expect(t).toEqual([{ t: 'title', label: 'Minerador' }]);
     expect(m.heroEventsFromWire([{ t: 'title', label: 'Minerador' }, { t: 'title', label: '' }])).toEqual([{ t: 'title', label: 'Minerador' }]);
+  });
+});
+
+describe('bônus de profissão (ADR 0243)', () => {
+  it('sobem com o título, sem bônus no primeiro e com teto no último', async () => {
+    const m = await import('./progress');
+    const h = m.newHero(); let b = m.bonusOf(h);
+    expect([b.oreBreakMult, b.cropExtraChance, b.fishWaitMult, b.damageMult]).toEqual([1, 0, 1, 1]);
+    h.stats = { kills: 999, ores: 999, crops: 999, fish: 999, crafts: 0 }; b = m.bonusOf(h);
+    expect(b.oreBreakMult).toBeCloseTo(1.08); expect(b.cropExtraChance).toBeCloseTo(0.2); expect(b.fishWaitMult).toBeCloseTo(0.88); expect(b.damageMult).toBeCloseTo(1.04);
+  });
+  it('a espera da pesca encolhe pelo multiplicador', async () => {
+    const { newBobber } = await import('./fishing');
+    expect(newBobber(0, 0, 0, () => 0.5, 0.88).t).toBeCloseTo(newBobber(0, 0, 0, () => 0.5).t * 0.88);
   });
 });

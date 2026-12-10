@@ -1,5 +1,5 @@
 import { flashStrength, newLightning, stepLightning, thunderDelay, thunderGain, type Strike } from './lightning';
-import { MAX_LEVEL, ATTR_CAP, ATTR_NAMES, ATTRS, applyHeroBonuses, attrEffect, bonusOf, MILESTONE_EVERY, MILESTONE_POINTS, PROFESSIONS, pointsAt, spendPoint, titleOf, toNextRank, xpToNext } from './progress';
+import { ORE_XP, MAX_LEVEL, ATTR_CAP, ATTR_NAMES, ATTRS, applyHeroBonuses, attrEffect, bonusOf, MILESTONE_EVERY, MILESTONE_POINTS, PROFESSIONS, pointsAt, spendPoint, titleOf, toNextRank, xpToNext } from './progress';
 import { crackleGain, crackleGap, CRACKLE_RANGE } from './fireFx';
 import './titan.css';
 import { titanAtlasUrl, titanCracksUrl, titanHotbarUrl, titanLanternAtlasUrl, titanReedUrl, titanCultivoUrl, titanWorkbenchAtlasUrl, titanBasaltUrl, titanLakeUrl, titanLake8Url, orvalisWaterUrl, orvalisWater8Url, titanAtlas8Url, titanNormalsUrl, titanMargemAtlasUrl, titanEscadaAtlasUrl, titanBauAtlasUrl, titanBraseiroAtlasUrl, titanJuncoTileUrl, titanDegrauPedraUrl, titanDegrauMadeiraUrl, titanCercaMadeiraUrl, titanPortaMadeiraUrl, titanMuretaPedraUrl, orvalisHortaUrl, titanPortaUrl, titanCamaAtlasUrl, titanHudUrl, titanNozAtlasUrl, titanFarejadorAtlasUrl, orvalisFazendaUrls, orvalisGrunhoUrl, orvalisBentoUrl, orvalisAmeliaUrl, orvalisTomeUrl, orvalisGasparUrl, orvalisCamasUrl, orvalisBauUrl, orvalisFogoUrl, orvalisAstrosUrl, orvalisNuvensUrl } from '../render/art/titan';
@@ -1260,7 +1260,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   ring.hidden = true;
   const gesture = new InteractionGesture({
     totalMs: (t) => { // com picareta na mão a rocha cede mais depressa e o veio de cobre se quebra (ADR 0063)
-      const base = breakTotalMs(t.kind, t.block, toolAdvantage(session.inventory.get(session.selected)?.item, t.block)), ms = base === null ? null : base / bonusOf(session.hero).breakMult; // Força quebra mais depressa (ADR 0240)
+      const base = breakTotalMs(t.kind, t.block, toolAdvantage(session.inventory.get(session.selected)?.item, t.block)), ms = base === null ? null : base / (bonusOf(session.hero).breakMult * (t.kind === 'block' && (t.block !== undefined && ORE_XP[t.block]) ? bonusOf(session.hero).oreBreakMult : 1)); // Força quebra mais depressa (ADR 0240)
       if (ms === null && t.kind === 'block' && (t.block === T.VEIN_COPPER || t.block === T.EMBER_VEIN)) notice('Só pó nos dedos. Falta uma picareta.');
       return ms;
     },
