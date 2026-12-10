@@ -45,6 +45,15 @@ export const KILL_XP: Readonly<Record<string, Reward>> = {
   passaro: { xp: 2, level: 1 },
   porco: { xp: 3, level: 1 }, vaca: { xp: 3, level: 1 }, ovelha: { xp: 3, level: 1 }, galinha: { xp: 2, level: 1 },
 };
+/** Nível do mob (ADR 0246): só informativo, o `level` de `KILL_XP` (a vida e o dano seguem fixos, como na Wiki); `null` para o que não tem recompensa. */
+export const mobLevelOf = (mob: string): number | null => KILL_XP[mob]?.level ?? null;
+/** Cor do rótulo pela diferença entre o mob e o herói: bem abaixo (≤ −3) cinza, parelho (−2…+1) branco, acima (+2…+3) amarelo, muito acima (≥ +4) vermelho. */
+export type MobTier = 'low' | 'even' | 'high' | 'deadly';
+export const MOB_TIER_DIFF = { low: -3, high: 2, deadly: 4 } as const;
+export function mobTier(mobLevel: number, heroLevel: number): MobTier {
+  const d = mobLevel - heroLevel;
+  return d <= MOB_TIER_DIFF.low ? 'low' : d >= MOB_TIER_DIFF.deadly ? 'deadly' : d >= MOB_TIER_DIFF.high ? 'high' : 'even';
+}
 /** Minério quebrado **com a ferramenta certa** (que solta de fato): mais raro, mais XP. */
 export const ORE_XP: Readonly<Record<number, Reward>> = {
   [T.COAL_ORE]: { xp: 3, level: 1 },

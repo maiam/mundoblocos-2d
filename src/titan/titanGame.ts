@@ -1,5 +1,5 @@
 import { flashStrength, newLightning, stepLightning, thunderDelay, thunderGain, type Strike } from './lightning';
-import { ORE_XP, MAX_LEVEL, ATTR_CAP, ATTR_NAMES, ATTRS, applyHeroBonuses, attrEffect, bonusOf, MILESTONE_EVERY, MILESTONE_POINTS, PROFESSIONS, pointsAt, spendPoint, titleOf, toNextRank, xpToNext } from './progress';
+import { mobLevelOf, mobTier, ORE_XP, MAX_LEVEL, ATTR_CAP, ATTR_NAMES, ATTRS, applyHeroBonuses, attrEffect, bonusOf, MILESTONE_EVERY, MILESTONE_POINTS, PROFESSIONS, pointsAt, spendPoint, titleOf, toNextRank, xpToNext } from './progress';
 import { crackleGain, crackleGap, CRACKLE_RANGE } from './fireFx';
 import './titan.css';
 import { titanAtlasUrl, titanCracksUrl, titanHotbarUrl, titanLanternAtlasUrl, titanReedUrl, titanCultivoUrl, titanWorkbenchAtlasUrl, titanBasaltUrl, titanLakeUrl, titanLake8Url, orvalisWaterUrl, orvalisWater8Url, titanAtlas8Url, titanNormalsUrl, titanMargemAtlasUrl, titanEscadaAtlasUrl, titanBauAtlasUrl, titanBraseiroAtlasUrl, titanJuncoTileUrl, titanDegrauPedraUrl, titanDegrauMadeiraUrl, titanCercaMadeiraUrl, titanPortaMadeiraUrl, titanMuretaPedraUrl, orvalisHortaUrl, titanPortaUrl, titanCamaAtlasUrl, titanHudUrl, titanNozAtlasUrl, titanFarejadorAtlasUrl, orvalisFazendaUrls, orvalisGrunhoUrl, orvalisBentoUrl, orvalisAmeliaUrl, orvalisTomeUrl, orvalisGasparUrl, orvalisCamasUrl, orvalisBauUrl, orvalisFogoUrl, orvalisAstrosUrl, orvalisNuvensUrl } from '../render/art/titan';
@@ -1089,11 +1089,12 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
         if (ba && bt && (!aimCreature || ba.dist < aimCreature.dist) && (!aimFauna || ba.dist < aimFauna.dist)) { aimCreature = null; aimFauna = null; target = { x: Math.floor(bt.x), y: Math.floor(bt.y), z: Math.floor(bt.z), nx: 0, ny: 1, nz: 0, item: `bt:${bt.id}` }; }
       }
     }
-    const c = aimCreature ? session.creatures[aimCreature.index] : null, fa = aimFauna ? session.fauna[aimFauna.index] : null, txt = c ? `${KINDS[c.kind].name} · ${c.hp}/${KINDS[c.kind].hp}` : fa ? `${FAUNA_KINDS[fa.kind].name}${fa.baby ? ' (filhote)' : fa.love > 0 ? ' ♥' : ''} · ${fa.hp}/${maxHp(fa)}` : null;
-    const gr = aimGrunho ? session.grunhos[aimGrunho.index] : null, grTxt = gr ? `Grunho Casca-Rachada · ${gr.hp}/${GRUNHO.hp}` : null;
+    const c = aimCreature ? session.creatures[aimCreature.index] : null, fa = aimFauna ? session.fauna[aimFauna.index] : null, mobKind = c ? c.kind : fa && !fa.baby ? fa.kind : aimGrunho ? 'grunho' : null, mobLv = mobKind ? mobLevelOf(mobKind) : null, lvTxt = mobLv !== null ? `Nv ${mobLv} · ` : '', txt = c ? `${lvTxt}${KINDS[c.kind].name} · ${c.hp}/${KINDS[c.kind].hp}` : fa ? `${lvTxt}${FAUNA_KINDS[fa.kind].name}${fa.baby ? ' (filhote)' : fa.love > 0 ? ' ♥' : ''} · ${fa.hp}/${maxHp(fa)}` : null;
+    const gr = aimGrunho ? session.grunhos[aimGrunho.index] : null, grTxt = gr ? `${lvTxt}Grunho Casca-Rachada · ${gr.hp}/${GRUNHO.hp}` : null;
     const np = aimNpc ? session.npcs[aimNpc.index] : null, npTxt = np ? `${np.def.name} · ${np.def.role}` : null;
     const boatTxt = target?.item?.startsWith('bt:') ? (BOAT_NAMES[session.boats.find((e) => `bt:${e.id}` === target?.item)?.kind ?? 0]) : null, shown = npTxt ?? grTxt ?? txt ?? boatTxt;
-    if (shown !== lastAimText) { lastAimText = shown; if (shown) label.textContent = shown; else refresh(); }
+    const tier = shown && !npTxt && !boatTxt && mobLv !== null ? mobTier(mobLv, session.hero.level) : ''; // cor do rótulo pelo nível do mob (ADR 0246)
+    if (shown !== lastAimText || label.dataset.tier !== (tier || undefined)) { lastAimText = shown; if (tier) label.dataset.tier = tier; else delete label.dataset.tier; if (shown) label.textContent = shown; else refresh(); }
   }
   /** Animal na mira (ADR 0069): vence o bloco que está atrás dele; o toque curto o golpeia. */
   let aimCreature: { index: number; dist: number } | null = null;
