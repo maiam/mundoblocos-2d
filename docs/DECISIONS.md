@@ -43,6 +43,7 @@
 | 0086 | **Armadura do Orvalis, núcleo funcional (10/12/2026, ADR 0231).** |
 | 0087 | **Textura pincelada e mapa de normais do terreno (10/12/2026, ADR 0232).** |
 | 0088 | **Pincelada em todos os blocos, em entregas curtas (10/12/2026, ADR 0233).** |
+| 0089 | **Água: altura por passo do fluxo (−10 %) e secamento imediato (10/12/2026, ADR 0234).** |
 | 0077 | **Trovão e raios: só visual e som, protocolo 18 (09/12/2026, ADR 0222).** |
 | 0076 | **Nuvens com espessura (09/12/2026, ADR 0221).** |
 | 0075 | **Céu do Orvalis: nuvens, astros com arte, estrelas e horas de transição (09/12/2026, ADR 0220).** |
@@ -126,6 +127,7 @@
 | 0086 | **Aceita** — Armadura do Orvalis: 16 peças, 4 espaços na bolsa, redução e desgaste da Wiki (servidor na sala) | [adr/0231](adr/0231-armadura.md) |
 | 0087 | **Aceita** — Grama e terra pinceladas (16 px) e mapa de normais do terreno (relevo ligado por padrão no Orvalis) | [adr/0232](adr/0232-textura-pincelada-e-normais.md) |
 | 0088 | **Aceita** — Pincelada em todos os blocos do Orvalis (exceto o Pedregulho, arte do dono) | [adr/0233](adr/0233-pincelada-em-todos-os-blocos.md) |
+| 0089 | **Aceita** — Água: altura visual por passo do fluxo e secamento imediato ao quebrar a fonte | [adr/0234](adr/0234-agua-altura-e-secamento.md) |
 | 0077 | **Aceita** — Orvalis: trovão e raios (visual e som) | [adr/0222](adr/0222-trovao-e-raios.md) |
 | 0076 | **Aceita** — Orvalis: nuvens com espessura | [adr/0221](adr/0221-nuvens-com-espessura.md) |
 | 0075 | **Aceita** — Orvalis: céu (nuvens, sol e lua com arte, estrelas, amanhecer e entardecer) | [adr/0220](adr/0220-ceu-do-orvalis.md) |
