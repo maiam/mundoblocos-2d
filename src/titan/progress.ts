@@ -27,7 +27,7 @@ export interface HeroStats { kills: number; ores: number; crops: number; fish: n
 
 export interface Hero { level: number; xp: number; points: number; attrs: Attrs; stats: HeroStats; /** Receitas já fabricadas (a primeira vez de cada uma rende XP). */ crafted: Set<string> }
 /** Aviso de interface: o jogo esvazia `heroFx` a cada quadro e mostra a barra, o número e o aviso de nível. Só de execução, fora do save e da rede. */
-export type HeroEvent = { t: 'xp'; amount: number; label: string } | { t: 'level'; level: number };
+export type HeroEvent = { t: 'xp'; amount: number; label: string } | { t: 'level'; level: number } | { t: 'title'; label: string };
 /** O que `awardXp` precisa da sessão (estrutural: a sessão do jogo e a visão de cada jogador da sala servem). */
 export interface HeroHolder { hero: Hero; heroFx: HeroEvent[] }
 
@@ -81,16 +81,46 @@ export function gainXp(h: Hero, amount: number): number[] {
   return ups;
 }
 
+function pushFx(s: HeroHolder, e: HeroEvent): void {
+  if (s.heroFx.length > 32) s.heroFx.splice(0, s.heroFx.length - 32); // quem não esvazia a fila (o mundo da sala) não a deixa crescer
+  s.heroFx.push(e);
+}
+
+// ---- Profissões e títulos (ADR 0242): derivados dos contadores da ficha, sem campo novo no save nem na rede ----
+/** Cada profissão lê um contador de `HeroStats`; `ranks` são as contagens mínimas de cada título (a primeira é 0). Único lugar dos números. */
+export interface Profession { stat: 'kills' | 'ores' | 'crops' | 'fish'; name: string; ranks: readonly number[]; titles: readonly string[] }
+export const PROFESSIONS: readonly Profession[] = [
+  { stat: 'ores', name: 'Mineração', ranks: [0, 10, 40, 120, 300], titles: ['Garimpeiro', 'Minerador', 'Escavador', 'Mestre das Galerias', 'Senhor da Rocha'] },
+  { stat: 'crops', name: 'Colheita', ranks: [0, 10, 40, 120, 300], titles: ['Semeador', 'Lavrador', 'Agricultor', 'Mestre da Horta', 'Guardião da Safra'] },
+  { stat: 'fish', name: 'Pesca', ranks: [0, 5, 25, 80, 200], titles: ['Pescador de Margem', 'Pescador', 'Mestre da Vara', 'Lobo das Águas', 'Lenda da Costa'] },
+  { stat: 'kills', name: 'Combate', ranks: [0, 10, 40, 120, 300], titles: ['Recruta', 'Combatente', 'Veterano', 'Campeão', 'Herói de Orvalis'] },
+];
+const professionOf = (stat: keyof HeroStats): Profession | undefined => PROFESSIONS.find((p) => p.stat === stat);
+/** Índice do título para `count` ações (0 = o primeiro). */
+export function rankIndex(stat: keyof HeroStats, count: number): number {
+  const p = professionOf(stat); if (!p) return 0;
+  let i = 0; for (let k = 0; k < p.ranks.length; k++) if (count >= p.ranks[k]!) i = k;
+  return i;
+}
+export const titleOf = (stat: keyof HeroStats, count: number): string => professionOf(stat)?.titles[rankIndex(stat, count)] ?? '';
+/** Quantas ações faltam para o próximo título (0 no último). */
+export function toNextRank(stat: keyof HeroStats, count: number): number {
+  const p = professionOf(stat); if (!p) return 0;
+  const i = rankIndex(stat, count); return i + 1 < p.ranks.length ? p.ranks[i + 1]! - count : 0;
+}
+
 /** Concede a recompensa `r` por `label` (aviso) ao dono de `s`, conta na ficha por `stat` e avisa a interface. Devolve o XP dado (0 no nível máximo). */
 export function awardXp(s: HeroHolder, r: Reward, label: string, stat?: keyof HeroStats): number {
   const h = s.hero;
+  const before = stat ? rankIndex(stat, h.stats[stat]) : 0;
   if (stat) h.stats[stat]++;
+  const title = stat && rankIndex(stat, h.stats[stat]) > before ? titleOf(stat, h.stats[stat]) : null;
+  if (title) pushFx(s, { t: 'title', label: title });
   if (h.level >= MAX_LEVEL) return 0;
   const amount = scaledXp(r, h.level);
   const ups = gainXp(h, amount);
-  if (s.heroFx.length > 32) s.heroFx.splice(0, s.heroFx.length - 32); // quem não esvazia a fila (o mundo da sala) não a deixa crescer
-  s.heroFx.push({ t: 'xp', amount, label });
-  for (const level of ups) s.heroFx.push({ t: 'level', level });
+  pushFx(s, { t: 'xp', amount, label });
+  for (const level of ups) pushFx(s, { t: 'level', level });
   return amount;
 }
 
@@ -145,6 +175,7 @@ export function heroEventsFromWire(raw: unknown): HeroEvent[] {
   for (const e of raw.slice(0, 16)) {
     const o = e as { t?: unknown; amount?: unknown; label?: unknown; level?: unknown } | null;
     if (o?.t === 'xp' && typeof o.amount === 'number' && Number.isFinite(o.amount) && o.amount > 0 && o.amount < 1e6) out.push({ t: 'xp', amount: Math.floor(o.amount), label: typeof o.label === 'string' ? o.label.slice(0, 60) : '' });
+    else if (o?.t === 'title' && typeof o.label === 'string' && o.label) out.push({ t: 'title', label: o.label.slice(0, 60) });
     else if (o?.t === 'level' && typeof o.level === 'number' && Number.isInteger(o.level) && o.level >= 2 && o.level <= MAX_LEVEL) out.push({ t: 'level', level: o.level });
   }
   return out;

@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.346.0 — Profissões e títulos (entrega 4) (10/12/2026)
+- **ADR 0242.** Mineração, Colheita, Pesca e Combate com 5 títulos cada, derivados dos contadores da ficha (sem campo novo no save nem na rede); aviso "Novo título: …" e títulos na coluna de estatísticas da Ficha. Só prestígio, sem bônus.
+
 ## Orvalis v0.345.0 — Herói na sala (entrega 3) (10/12/2026)
 - **ADR 0241, protocolo 20.** XP, nível e atributos valem na sala: o servidor concede e gasta (ação `spend`), manda `hero` (com avisos `fx`) ao dono e `lv` aos demais ("Nv N · nome"); o herói vai ao save da sala por jogador (`SavedPlayer.hero`). Corrige a vida máxima >20 que voltava a 20 ao reabrir o save (`MAX_HEALTH_CAP`). **Servidor precisa do pacote novo.**
 
