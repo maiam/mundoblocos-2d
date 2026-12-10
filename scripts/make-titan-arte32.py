@@ -41,7 +41,7 @@ def main() -> None:
     if os.path.exists(BASE):
         base = Image.open(BASE).convert('RGBA')
         assert base.size == (64, 64), base.size
-        atlas = Image.new('RGBA', (128, 1856), (0, 0, 0, 0))  # 4 colunas × 58 linhas (232 células, ids até 230: blocos de metal e de bruto 224–230, ADR 0230); antes 56 linhas (ids até 223)
+        atlas = Image.new('RGBA', (128, 1984), (0, 0, 0, 0))  # 4 colunas × 62 linhas (248 células, ids até 246: armadura 231–246, ADR 0231); antes 58 linhas (ids até 230, ADR 0230), 56 linhas (ids até 223)
         # antes: 4 colunas × 56 linhas (224 células, ids até 223: ferramentas de ouro e de diamante, ADR 0229); antes 54 linhas (ids até 213, Diamante, ADR 0228);
         # antes: 4 colunas × 54 linhas (216 células, ids até 213: Diamante, ADR 0228); antes 53 linhas (ids até 212, cobre, ferro e ouro, ADR 0226/0227);
         # antes: 4 colunas × 53 linhas (212 células, ids até 210: cobre e ferro 197–210, ADR 0226; antes 49 linhas, 196 células)
@@ -49,8 +49,8 @@ def main() -> None:
         atlas.paste(base.resize((128, 128), Image.NEAREST), (0, 0))  # a base 2×, sem suavização
     else:  # a base de 16 px saiu com a arte do 2.5D (ADR 0115): o atlas já gravado (cápsula legada e demais células) passa a ser o ponto de partida
         old = Image.open(OUT_ITEMS).convert('RGBA')
-        assert old.size[0] == 128 and old.size[1] in (672, 704, 800, 832, 864, 928, 992, 1216, 1248, 1312, 1344, 1408, 1440, 1472, 1504, 1536, 1568, 1696, 1728, 1792, 1856), old.size  # 21 linhas (antes da Tocha) ou 22
-        atlas = Image.new("RGBA", (128, 1856), (0, 0, 0, 0))
+        assert old.size[0] == 128 and old.size[1] in (672, 704, 800, 832, 864, 928, 992, 1216, 1248, 1312, 1344, 1408, 1440, 1472, 1504, 1536, 1568, 1696, 1728, 1792, 1856, 1984), old.size  # 21 linhas (antes da Tocha) ou 22
+        atlas = Image.new("RGBA", (128, 1984), (0, 0, 0, 0))
         atlas.paste(old, (0, 0))
     for item, name in NEW.items():
         t = Image.open(SRC + name).convert('RGBA')

@@ -1,5 +1,7 @@
 import { stepWater, dropLeafLoot, dismountBoat, mountBoat, breakOrCollect, chestAt, chestMoveIn, chestTakeOut, collectNearby, dieAndRespawn, eatFromSlot, shootBow, furnaceMoveIn, furnaceTakeOut, placeFromSlot, useBed, useDoor, type ActionResult } from '../../titan/actions';
 import { tickArrows } from '../../titan/combat';
+import { applyArmor } from '../../titan/armor';
+const NO_ARMOR = { get: () => null, damage: () => null }; // alvo sem inventário (saiu da sala): dano sem armadura
 import { ATTACK_REACH, attackCooldownOf, attackProgress, comboStep, MIN_STRIKE_GAP_S, attackCreature, attackFauna, attackGrunho, tickRespawn } from '../../titan/combat';
 import { type Fauna, newFauna, stepFauna, tickBreeding } from '../../titan/fauna';
 import { grunhoAlive, grunhoNearBed, stepGrunho, type Grunho } from '../../titan/grunho';
@@ -520,7 +522,7 @@ export class TitanRoom {
         for (const p of list) { const d = Math.hypot(f.body.x - p.view.body.x, f.body.z - p.view.body.z); if (d < nd) { nd = d; near = p; } }
         if (!near || (f.phase === 'wander' && nd > TITAN_SIM_RADIUS)) continue;
         const ev = stepFarejador(f, w.volume, { x: near.view.body.x, y: near.view.body.y, z: near.view.body.z }, dt);
-        if (ev.hit) out.push({ to: near.id, msg: { t: 'hurt', damage: ev.damage, kind: f.kind, fx: f.body.x, fz: f.body.z } });
+        if (ev.hit) out.push({ to: near.id, msg: { t: 'hurt', damage: applyArmor(near.view.inventory, ev.damage).damage, kind: f.kind, fx: f.body.x, fz: f.body.z } });
       }
     }
     if (w.arrows.length || this.hadArrows) { // flechas (ADR 0190): a sala as simula; quem atirou recebe o marcador de acerto
@@ -545,7 +547,7 @@ export class TitanRoom {
         if (f.phase === 'wander' && nd > TITAN_FAUNA_SIM_RADIUS) continue;
         const ev = stepFauna(f, w.volume, dt, isFlyer(f.kind) ? { night, player: (() => { const t = (f.target ? list.find((q) => String(q.id) === f.target) : null) ?? np; return t ? { x: t.view.body.x, y: t.view.body.y, z: t.view.body.z } : null; })() } : undefined);
         this.faunaMoving.set(f.id, ev.moving);
-        if (ev.bite) { const t = (f.target ? list.find((q) => String(q.id) === f.target) : null) ?? np; if (t) out.push({ to: t.id, msg: { t: 'hurt', damage: FLYER.morcego.damage, kind: 'morcego', fx: f.body.x, fz: f.body.z } }); } // o morcego ferido revida em quem o feriu (ADR 0206 e 0207)
+        if (ev.bite) { const t = (f.target ? list.find((q) => String(q.id) === f.target) : null) ?? np; if (t) out.push({ to: t.id, msg: { t: 'hurt', damage: applyArmor(t.view.inventory, FLYER.morcego.damage).damage, kind: 'morcego', fx: f.body.x, fz: f.body.z } }); } // o morcego ferido revida em quem o feriu (ADR 0206 e 0207)
       }
       if (tickBreeding(w.fauna, this.faunaCounter).length) { this.dirty = true; w.metaRev++; }
       this.sinceFaunaSave += dt;
@@ -557,7 +559,7 @@ export class TitanRoom {
         if (g.phase === 'wander' && !targets.some((t) => Math.hypot(g.body.x - t.x, g.body.z - t.z) <= TITAN_GRUNHO_SIM_RADIUS)) continue;
         const ev = stepGrunho(g, w.volume, dt, targets);
         this.grunhoMoving.set(g.id, ev.moving);
-        for (const h of ev.hits) out.push({ to: Number(h.target), msg: { t: 'hurt', damage: h.damage, kind: 'grunho', fx: g.body.x, fz: g.body.z, ...(h.knock && h.knock !== 1 ? { kn: h.knock } : {}) } });
+        for (const h of ev.hits) out.push({ to: Number(h.target), msg: { t: 'hurt', damage: applyArmor(this.players.get(Number(h.target))?.view.inventory ?? NO_ARMOR, h.damage).damage, kind: 'grunho', fx: g.body.x, fz: g.body.z, ...(h.knock && h.knock !== 1 ? { kn: h.knock } : {}) } });
       }
     }
     if (list.length && w.npcs.length) { // NPCs (ADR 0152): simulam perto de algum jogador; não sofrem dano nem são alvo do Grunho
