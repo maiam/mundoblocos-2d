@@ -48,7 +48,7 @@ export class FazendaView {
   private readonly flashMats = {} as Record<FazendaKey, THREE.MeshBasicMaterial>;
   private readonly geos: Record<string, THREE.BufferGeometry> = {};
   private readonly rests = {} as Record<FazendaKey, Map<string, [number, number, number]>>;
-  private readonly pool: Record<FazendaKey, Rig[]> = { porco: [], vaca: [], ovelha: [], galinha: [], passaro: [], passaroAmarelo: [], morcego: [], cobra: [] };
+  private readonly pool: Record<FazendaKey, Rig[]> = { porco: [], vaca: [], ovelha: [], galinha: [], passaro: [], passaroAmarelo: [], morcego: [], cobra: [], aranha: [], aranhaCaverna: [] };
 
   constructor(private readonly scene: THREE.Scene, private readonly models: FazendaModels, images: Record<FazendaKey, HTMLImageElement>, patch: (m: THREE.MeshBasicMaterial) => void) {
     for (const kind of Object.keys(this.pool) as FazendaKey[]) {
@@ -82,7 +82,7 @@ export class FazendaView {
 
   /** Desenha a lista (pés, giro e pose de cada animal); o que sobra no pool some. */
   set(list: readonly FazendaItem[]): void {
-    const used: Record<FazendaKey, number> = { porco: 0, vaca: 0, ovelha: 0, galinha: 0, passaro: 0, passaroAmarelo: 0, morcego: 0, cobra: 0 };
+    const used: Record<FazendaKey, number> = { porco: 0, vaca: 0, ovelha: 0, galinha: 0, passaro: 0, passaroAmarelo: 0, morcego: 0, cobra: 0, aranha: 0, aranhaCaverna: 0 };
     for (const it of list) {
       const key: FazendaKey = it.kind === 'passaro' && it.variant === 1 ? 'passaroAmarelo' : it.kind, pool = this.pool[key], i = used[key]++;
       const rig = pool[i] ?? (pool[i] = this.make(key));
@@ -104,6 +104,7 @@ export class FazendaView {
     const set = (id: string, dx: number, dy: number, dz: number): void => { const j = rig.joints.get(id), r = rest.get(id); if (j && r) j.rotation.set(r[0] + dx, r[1] + dy, r[2] + dz); };
     set('pata_frente_e', pose.legs[0], 0, 0); set('pata_tras_e', pose.legs[1], 0, 0); set('pata_frente_d', pose.legs[2], 0, 0); set('pata_tras_d', pose.legs[3], 0, 0);
     set('perna_e', pose.legs[0], 0, 0); set('perna_d', pose.legs[2], 0, 0);
+    for (let i = 0; i < 8; i++) set(`pata${i + 1}`, 0, pose.legs[i % 4] * 0.5, 0); // aranhas (ADR 0249): oito patas, em pares alternados
     set('cabeca', pose.headPitch, pose.headYaw, 0);
     set('asa_e', 0, 0, -pose.wing); set('asa_d', 0, 0, pose.wing);
     if (pose.wave) { const { t, amp } = pose.wave; ['pescoco', 'cabeca', 'cauda1', 'cauda2', 'ponta'].forEach((id, i) => set(id, 0, amp * Math.sin(t - i * 0.9) * (i < 2 ? 0.7 : 1), 0)); set('lingua', Math.sin(t * 1.7) * 0.25, 0, 0); } // cobra (ADR 0238): cada peça da cadeia gira um pouco atrás da anterior

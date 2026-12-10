@@ -1,5 +1,6 @@
 import { type Fauna, isAmbient, newFauna } from './fauna';
 import { findSnakeSpot, isSnake } from './snake';
+import { findSpiderSpot, isSpider } from './spider';
 import { FLYER, findLeafPerch, isBatRoost, isFlyer } from './flyers';
 import type { TitanVolume } from './volume';
 
@@ -13,11 +14,14 @@ export const AMBIENT = {
   batCap: 3,        // morcegos por jogador (a 48 m)
   snakeCap: 3,      // cobras por jogador (a 48 m; ADR 0238)
   snakeTotal: 8,    // teto de cobras vivas na sala
+  spiderCap: 3,     // aranhas por jogador (a 48 m; ADR 0249)
+  spiderTotal: 8,   // teto de aranhas vivas na sala
+  caveSpiderShare: 0.35, // fração das aranhas que são da caverna
   total: 24,        // teto de voadores vivos na sala
   near: 10, far: 30, // anel de nascimento (m)
   count: 48,         // raio da contagem
   despawn: 56,       // some depois disto, de todos os jogadores
-  birdChance: 0.6, batChance: 0.35, snakeChance: 0.25,
+  birdChance: 0.6, batChance: 0.35, snakeChance: 0.25, spiderChance: 0.3,
   tries: 6,
 } as const;
 
@@ -35,7 +39,7 @@ export function tickAmbient(list: Fauna[], players: readonly P3[], vol: TitanVol
     if (f.gone || !players.some((p) => Math.hypot(f.body.x - p.x, f.body.z - p.z) <= AMBIENT.despawn)) list.splice(i, 1);
   }
   let born = 0;
-  let total = list.reduce((n, f) => n + (isFlyer(f.kind) ? 1 : 0), 0), snakes = list.reduce((n, f) => n + (isSnake(f.kind) ? 1 : 0), 0);
+  let total = list.reduce((n, f) => n + (isFlyer(f.kind) ? 1 : 0), 0), snakes = list.reduce((n, f) => n + (isSnake(f.kind) ? 1 : 0), 0), spiders = list.reduce((n, f) => n + (isSpider(f.kind) ? 1 : 0), 0);
   for (const p of players) {
     if (snakes < AMBIENT.snakeTotal && list.reduce((n, f) => n + (isSnake(f.kind) && Math.hypot(f.body.x - p.x, f.body.z - p.z) <= AMBIENT.count ? 1 : 0), 0) < AMBIENT.snakeCap && rng() < AMBIENT.snakeChance) { // cobra na floresta (ADR 0238), de dia e de noite
       for (let t = 0; t < AMBIENT.tries; t++) {
@@ -43,6 +47,15 @@ export function tickAmbient(list: Fauna[], players: readonly P3[], vol: TitanVol
         const y = findSnakeSpot(vol, x, z, p.y);
         if (y === null) continue;
         list.push(spawn(counter, 'cobra', x + 0.5, y, z + 0.5, rng)); born++; snakes++;
+        break;
+      }
+    }
+    if (vol.gen.inHall && spiders < AMBIENT.spiderTotal && list.reduce((n, f) => n + (isSpider(f.kind) && Math.hypot(f.body.x - p.x, f.body.z - p.z) <= AMBIENT.count ? 1 : 0), 0) < AMBIENT.spiderCap && rng() < AMBIENT.spiderChance) { // aranhas no salão da caverna (ADR 0249)
+      for (let t = 0; t < AMBIENT.tries; t++) {
+        const a = rng() * Math.PI * 2, r = AMBIENT.near + rng() * (AMBIENT.far - AMBIENT.near), x = Math.floor(p.x + Math.cos(a) * r), z = Math.floor(p.z + Math.sin(a) * r);
+        const y = findSpiderSpot(vol, x, z, p.y);
+        if (y === null) continue;
+        list.push(spawn(counter, rng() < AMBIENT.caveSpiderShare ? 'aranhaCaverna' : 'aranha', x + 0.5, y, z + 0.5, rng)); born++; spiders++;
         break;
       }
     }
@@ -73,7 +86,7 @@ export function tickAmbient(list: Fauna[], players: readonly P3[], vol: TitanVol
   return born;
 }
 
-function spawn(counter: { n: number }, kind: 'passaro' | 'morcego' | 'cobra', x: number, y: number, z: number, rng: () => number): Fauna {
+function spawn(counter: { n: number }, kind: 'passaro' | 'morcego' | 'cobra' | 'aranha' | 'aranhaCaverna', x: number, y: number, z: number, rng: () => number): Fauna {
   const id = `a${counter.n++}`;
   const f = newFauna({ id, kind, x: Math.floor(x), y, z: Math.floor(z) }, Math.floor(rng() * 0x7fffffff));
   f.body.x = x; f.body.y = y; f.body.z = z; f.home = { x, z }; f.goal = { x, z };

@@ -52,7 +52,7 @@ describe('metais: geração', () => {
     return { n, minY, maxY, shallow };
   };
   it('versões: solo v8 e Costa v114 têm metais; as anteriores, não, e o carvão fica igual', () => {
-    expect(ORVALIS_GENERATOR_VERSION).toBe(11); expect(COSTA_GENERATOR_VERSION).toBe(119);
+    expect(ORVALIS_GENERATOR_VERSION).toBe(11); expect(COSTA_GENERATOR_VERSION).toBe(120);
     expect(hasMetalOres(7)).toBe(false); expect(hasMetalOres(8)).toBe(true); expect(hasMetalOres(113)).toBe(false); expect(hasMetalOres(114)).toBe(true);
     expect(ORVALIS_METAL_RULES.map((r) => r.blockId)).toEqual([T.COPPER_ORE, T.IRON_ORE, T.IRON_ORE]);
     const novo = new OrvalisGenerator(42, 8), velho = new OrvalisGenerator(42, 7);

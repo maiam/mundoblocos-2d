@@ -49,6 +49,7 @@
 | 0097 | **Profissões e títulos (10/12/2026, ADR 0242).** |
 | 0102 | **Entrada da mina na montanha da Costa (10/12/2026, ADR 0247).** |
 | 0103 | **Grande caverna da Costa: salão por mapa de altura, lagos e escada em espiral (10/12/2026, ADR 0248).** |
+| 0104 | **Aranhas, Fio e Olho de Aranha e poças da caverna (10/12/2026, ADR 0249).** |
 | 0101 | **Nível dos mobs, só informativo (10/12/2026, ADR 0246).** |
 | 0100 | **Luz do céu nas entidades (10/12/2026, ADR 0245).** |
 | 0099 | **Skin e água na sala (10/12/2026, ADR 0244).** |
@@ -148,6 +149,7 @@
 | 0097 | **Aceita** — Profissões e títulos (entrega 4): Mineração/Colheita/Pesca/Combate derivadas dos contadores da ficha (`PROFESSIONS`), evento `title`, só prestígio, sem bônus; nível dos mobs adiado. Ver ADR 0242. |
 | 0102 | **Aceita** — Entrada da mina (Costa v118): trilha, portal, túnel 5 × 4 e antecâmara (`mina.ts`), tochas, sem árvore nem gruta na área; entrega 1 de 4 da grande caverna (mapa de altura com água, aranhas, labirinto com a Rainha). Ver ADR 0247. |
 | 0103 | **Aceita** — Grande caverna (Costa v119): salão por mapa de altura sob a ilha, lagos, pilares e escada em espiral da antecâmara ao piso (`caverna.ts`); entrega 2 de 4; só a Costa, sem lava. |
+| 0104 | **Aceita** — Aranhas e Aranha-da-caverna hostis no escuro (Wiki; sem veneno nem escalada), Fio e Olho de Aranha (itens 251–252), poças em platôs (Costa v120), protocolo 22 (`spider.ts`, `inHall`); entrega 3 de 4. |
 | 0101 | **Aceita** — Nível do mob = `level` de `KILL_XP` no rótulo da mira, com cor pela diferença para o herói (`mobLevelOf`, `mobTier`); vida e dano não escalam. Ver ADR 0246. |
 | 0100 | **Aceita** — Luz do céu nas entidades (animais, NPCs, Grunho, remotos, itens soltos, mão): `entityLight.ts` (`skyFactor`, `tintMeshes`), só visual. Ver ADR 0245. |
 | 0099 | **Aceita** — Skin do personagem (`hello.skin` → `sk`) e altura da água (`flow`, 0,5 s, welcome completo) espelhadas na sala; protocolo 21. Ver ADR 0244. |
