@@ -13,7 +13,7 @@ export function surfaceOf(block: number | undefined): SurfaceMaterial | null {
   if (block !== undefined && isWall(block)) return 'rock'; // mureta de pedra (ADR 0110)
   if (block !== undefined && isFurnace(block)) return 'rock'; // fornalha do Orvalis (ADR 0120)
   if (block !== undefined && isOrvalisBed(block)) return 'sand'; // camas do Orvalis de qualquer madeira (ADR 0153 e 0187)
-  if (block === T.COAL_ORE || block === T.COAL_BLOCK) return 'rock'; // carvão do Orvalis (ADR 0122)
+  if (block === T.COAL_ORE || block === T.COAL_BLOCK || block === T.COPPER_ORE || block === T.IRON_ORE) return 'rock'; // carvão do Orvalis (ADR 0122)
   if (block !== undefined && (isTorch(block) || isCampfire(block) || isSapling(block))) return 'sand'; // tocha (ADR 0121): madeira leve, sem timbre próprio ainda
   if (block !== undefined && block >= T.DOOR && block <= T.DOOR_LAST) return 'sand'; // a porta de junco soa como o resto do junco (ADR 0102)
   switch (block) {

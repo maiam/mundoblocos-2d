@@ -297,8 +297,32 @@ def bau(w):
     return c.render()
 
 
+def bruto(mat):
+    """Pepita de metal bruto: pedra cinza com veios do metal."""
+    c = C()
+    c.ellipse(8, 8.5, 5.6, 4.6, 'pedra')
+    for p in ((5, 6), (6, 6), (5, 7)):
+        c.put(p[0], p[1], 'pedra', 3)
+    for p in ((7, 8), (8, 8), (9, 8), (8, 9), (10, 10), (6, 10), (9, 6)):
+        c.put(p[0], p[1], mat, 2)
+    for p in ((8, 8), (10, 10)):
+        c.put(p[0], p[1], mat, 3)
+    return c.render()
+
+
+def lingote(mat):
+    c = C()
+    c.rows({5: (5, 14), 6: (4, 13)}, mat, 3)  # topo
+    c.rect(2, 7, 12, 11, mat)  # frente
+    c.rect(13, 6, 14, 10, mat, 0)  # lateral
+    c.put(14, 5, mat, 2)
+    c.rect(3, 7, 11, 7, mat, 3)  # brilho do topo da frente
+    c.rect(3, 11, 12, 11, mat, 0)  # sombra da base
+    return c.render()
+
+
 def todos():
-    d = {'maca': maca(), 'haste_madeira': haste(), 'bola_argila': bola_argila(), 'tijolo': tijolo(), 'trigo': trigo(), 'cenoura': cenoura(), 'batata': batata(), 'tomate': tomate(), 'fogueira': fogueira(), 'tocha': tocha(), 'balde_madeira': balde_madeira(False), 'balde_madeira_agua': balde_madeira(True), 'balde_madeira_leite': balde_madeira(False, True)}
+    d = {'cobre_bruto': bruto('cobre'), 'ferro_bruto': bruto('ferro'), 'lingote_cobre': lingote('cobre'), 'lingote_ferro': lingote('ferro'), 'maca': maca(), 'haste_madeira': haste(), 'bola_argila': bola_argila(), 'tijolo': tijolo(), 'trigo': trigo(), 'cenoura': cenoura(), 'batata': batata(), 'tomate': tomate(), 'fogueira': fogueira(), 'tocha': tocha(), 'balde_madeira': balde_madeira(False), 'balde_madeira_agua': balde_madeira(True), 'balde_madeira_leite': balde_madeira(False, True)}
     for e in MUDAS:
         d[f'muda_{e}'] = muda(e)
     for w in WOODS:

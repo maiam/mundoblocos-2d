@@ -23,7 +23,8 @@ import type { FaunaKind } from '../fauna';
  * v4 (ADR 0124): a fauna de fazenda passa à **probabilidade de grupo da Wiki** (0,1 por chunk; a v3 usava 0,4); terreno e blocos iguais.
  * v3 (ADR 0124): **fauna de fazenda** (`titan/fauna.ts`, `faunaSpecs`): o relevo, os blocos e os veios são os da v2; a versão só liga os grupos de porco, vaca, ovelha e galinha em grama.
  */
-export const ORVALIS_GENERATOR_VERSION = 7;
+export const ORVALIS_GENERATOR_VERSION = 8;
+/** v8 (ADR 0226): **veios de cobre e de ferro** (`ORVALIS_METAL_RULES`; na Costa, a partir da v114). Terreno, grutas e blocos fora dos veios novos são os da v7. */
 /**
  * v7 (ADR 0209): **grutas** — até 1 por quadrante da ilha, uma câmara oval (raio 5–8, altura 3–4 sobre um piso plano) dentro de colina ou penhasco (topo ≥ 75) ligada à superfície por um túnel de 3 × 3
  * que sobe 1 bloco a cada 2; só ar escavado na pedra (sem água, lava nem minério novo). A Wiki ("Cave") tem cavernas com minérios, água e lava: aqui é uma adaptação de mundo pequeno, e a escuridão
@@ -49,6 +50,18 @@ const PURPOSE = { recife: 11, relevo: 1, colinas: 2, mar: 3, rio: 4, montanha: 5
  * Veios do Orvalis (v2, ADR 0122), do Minecraft 1.18 adaptados: 20 tentativas por chunk, veios de 4 a 30 blocos (a Wiki fala em 0–37), altura triangular com pico no meio da pedra (Y 40; a Wiki pica em 96 num mundo
  * de 192 de pedra) e descarte de metade dos blocos expostos ao ar. Só substituem a pedra (abaixo do subsolo de 3 blocos).
  */
+/**
+ * Cobre e ferro (ADR 0226), com os números da Wiki (Java) que cabem no terreno do Orvalis (Y até ~100): cobre 16 tentativas por chunk, Y −16 a 112 com pico em 48, veio de 3 a 16;
+ * ferro nos dois lotes baixos, 10 tentativas em Y −24 a 56 (pico 16, veio de 2 a 13) e 10 em Y −64 a 72 uniforme (veio de 1 a 5). O lote alto do ferro (Y 80 a 384) fica de fora: o mundo é mais baixo.
+ * Mesma densidade por chunk da Wiki (o mapa, de 64 chunks, é que é menor); o descarte de metade dos blocos expostos ao ar é o do carvão. A ordem é fixa: o sorteio de cada regra usa o seu índice (o carvão, índice 0, não muda).
+ */
+export const ORVALIS_METAL_RULES: readonly OreRule[] = [
+  { blockId: T.COPPER_ORE, veinsPerChunk: 16, veinSize: 3, veinSizeMax: 16, minY: -16, maxY: 112, peakY: 48, airDiscardChance: 0.5 },
+  { blockId: T.IRON_ORE, veinsPerChunk: 10, veinSize: 2, veinSizeMax: 13, minY: -24, maxY: 56, peakY: 16, airDiscardChance: 0.5 },
+  { blockId: T.IRON_ORE, veinsPerChunk: 10, veinSize: 1, veinSizeMax: 5, minY: -64, maxY: 72, airDiscardChance: 0.5 },
+];
+/** Os veios de cobre e ferro existem na partida individual a partir da v8 e na Costa a partir da v114. */
+export const hasMetalOres = (version: number): boolean => (version >= 100 ? version >= 114 : version >= 8);
 export const ORVALIS_ORE_RULES: readonly OreRule[] = [
   { blockId: T.COAL_ORE, veinsPerChunk: 20, veinSize: 4, veinSizeMax: 30, minY: -60, maxY: 90, peakY: 40, airDiscardChance: 0.5 },
 ];
@@ -363,7 +376,7 @@ export class OrvalisGenerator implements TerrainGen {
     if (!this.inRegion(cx * 16 + 8, cz * 16 + 8) && !this.inRegion(cx * 16, cz * 16) && !this.inRegion(cx * 16 + 15, cz * 16 + 15)) return;
     const replaceable = (x: number, y: number, z: number): boolean => y > Y_MIN && this.inRegion(x, z) && y < this.column(x, z).top - 3;
     const exposed = (x: number, y: number, z: number): boolean => [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].some(([dx, dy, dz]) => y + dy > this.column(x + dx, z + dz).top && y + dy > LAKE_LAST_Y);
-    ORVALIS_ORE_RULES.forEach((rule, ri) => {
+    (hasMetalOres(this.version) ? [...ORVALIS_ORE_RULES, ...ORVALIS_METAL_RULES] : ORVALIS_ORE_RULES).forEach((rule, ri) => {
       const rng = mulberry32((derive(this.seed, PURPOSE.mina) ^ Math.imul(ck + 1, 0x9e3779b1) ^ Math.imul(ri + 1, 0x85ebca6b)) >>> 0);
       const n = attemptsFor(rng, rule.veinsPerChunk);
       for (let k = 0; k < n; k++) {
@@ -383,7 +396,7 @@ export class OrvalisGenerator implements TerrainGen {
  * com o relevo por ruído (`ORVALIS_GENERATOR_VERSION`). Herda do `OrvalisGenerator` o que continua valendo — flora marinha, recifes e veios de carvão (regras v6) — e a fauna espalhada de `faunaSpecs`; soma os animais dos
  * cercados (`farmFauna`). Muda o mapa, o muro ou a regra → versão nova.
  */
-export const COSTA_GENERATOR_VERSION = 113; // 113 (ADR 0225): as portas das casas são de carvalho, não de junco (o junco é só do Titã); 112 (ADR 0213): Tomé e Gaspar entram no encontro do meio-dia (nas pontas da rua, x 4,5 e 10,5); 111 (ADR 0211): as tarefas dos NPCs seguem as trilhas e a Casa 3 entra nelas (nós T3s/T3out/T3in/T3a/T3t, porta oeste); 110 (ADR 0209): uma gruta na montanha ao norte, fora do muro (câmara + túnel de 3 × 3); 109 (ADR 0204): 109 (ADR 0204): o Tomé e o Gaspar dormem na Casa 1 (camas de x −11 e −9; trilha nova da rua até a porta norte, nós `V1`/`D1out`/`D1in`/`N1`/`N2`) e seguem o roteiro do dia; a sala ainda abre arquivo da v108; 108 (ADR 0203): o Tomé e o Gaspar Barrodoce na rua principal (só rota e fala; não mexe nos blocos); a sala ainda abre arquivo da v107; 107 (ADR 0160, Fase 4): a Amélia alimenta os cercados por GOAP (`NpcSpec.feed`; nós `Cm`/`Cn`/`Co` do corredor entre os cercados nas trilhas); a sala ainda abre arquivo da v106;  // 106 (ADR 0160): o Bento mantém a lavoura por GOAP (`NpcSpec.farm`, nó `Bau` das trilhas) e o rebanho inicial tem pelo menos 2 de cada espécie; a sala ainda abre arquivo da v105; 105 (ADR 0158): um Baú de Carvalho em cada casa e 2 tochas de parede em cada casa e no Celeiro; a sala ainda abre arquivo da v104, v103 e v102; 104 (ADR 0156): mobília das casas (camas, mesas com cadeiras, Mesa de Carpintaria e Fornalha); a sala ainda abre arquivo da v102 e da v103; 103 (ADR 0155): duas camas na Casa 2 (dos NPCs); a sala ainda abre arquivo da v102 (sem camas, os NPCs só trabalham); 102 (ADR 0149): Casa 1, 2, 3 e Celeiro (paredes de carvalho, telhado de degraus, alçapões nas janelas, portas na entrada); um arquivo salvo da v101 é recusado (a sala recomeça; o antigo fica na cópia `.bak` do servidor); 101 (ADR 0147): 4 acampamentos de goblins fora do muro; 100 era a aldeia sem eles (um arquivo salvo da sala 100 é recusado: a sala começa de novo, o antigo fica numa cópia `.bak` do servidor)
+export const COSTA_GENERATOR_VERSION = 114; // 114 (ADR 0226): veios de cobre e de ferro; 113 (ADR 0225): as portas das casas são de carvalho, não de junco (o junco é só do Titã); 112 (ADR 0213): Tomé e Gaspar entram no encontro do meio-dia (nas pontas da rua, x 4,5 e 10,5); 111 (ADR 0211): as tarefas dos NPCs seguem as trilhas e a Casa 3 entra nelas (nós T3s/T3out/T3in/T3a/T3t, porta oeste); 110 (ADR 0209): uma gruta na montanha ao norte, fora do muro (câmara + túnel de 3 × 3); 109 (ADR 0204): 109 (ADR 0204): o Tomé e o Gaspar dormem na Casa 1 (camas de x −11 e −9; trilha nova da rua até a porta norte, nós `V1`/`D1out`/`D1in`/`N1`/`N2`) e seguem o roteiro do dia; a sala ainda abre arquivo da v108; 108 (ADR 0203): o Tomé e o Gaspar Barrodoce na rua principal (só rota e fala; não mexe nos blocos); a sala ainda abre arquivo da v107; 107 (ADR 0160, Fase 4): a Amélia alimenta os cercados por GOAP (`NpcSpec.feed`; nós `Cm`/`Cn`/`Co` do corredor entre os cercados nas trilhas); a sala ainda abre arquivo da v106;  // 106 (ADR 0160): o Bento mantém a lavoura por GOAP (`NpcSpec.farm`, nó `Bau` das trilhas) e o rebanho inicial tem pelo menos 2 de cada espécie; a sala ainda abre arquivo da v105; 105 (ADR 0158): um Baú de Carvalho em cada casa e 2 tochas de parede em cada casa e no Celeiro; a sala ainda abre arquivo da v104, v103 e v102; 104 (ADR 0156): mobília das casas (camas, mesas com cadeiras, Mesa de Carpintaria e Fornalha); a sala ainda abre arquivo da v102 e da v103; 103 (ADR 0155): duas camas na Casa 2 (dos NPCs); a sala ainda abre arquivo da v102 (sem camas, os NPCs só trabalham); 102 (ADR 0149): Casa 1, 2, 3 e Celeiro (paredes de carvalho, telhado de degraus, alçapões nas janelas, portas na entrada); um arquivo salvo da v101 é recusado (a sala recomeça; o antigo fica na cópia `.bak` do servidor); 101 (ADR 0147): 4 acampamentos de goblins fora do muro; 100 era a aldeia sem eles (um arquivo salvo da sala 100 é recusado: a sala começa de novo, o antigo fica numa cópia `.bak` do servidor)
 export const COSTA_LEGACY_VERSION = 100;
 /** As construções da aldeia (ADR 0149), na ordem das bases do pacote; só a partir da v102. */
 const COSTA_BUILDS: readonly Building[] = COSTA_PLAN.bases.map((b, i) => ({ ...COSTA_BUILDINGS[i], caixa: b.caixa }));

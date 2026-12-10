@@ -352,6 +352,28 @@ def minerio_carvao():
     return im
 
 
+COBRE_MINERIO = [(120, 62, 40), (176, 96, 58), (214, 134, 84), (110, 190, 150)]  # sombra, miolo, luz, patina
+FERRO_MINERIO = [(150, 112, 92), (200, 158, 130), (232, 196, 170)]  # manchas cor de ferrugem/rosado
+
+
+def minerio_metal(cores, pontos):
+    im = Image.open(PEDRA_BRUTA).convert('RGBA').resize((W, W), Image.NEAREST)
+    for cx, cy in pontos:
+        for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1), (-1, 0), (0, -1)):
+            put(im, (cx + dx) % W, (cy + dy) % W, cores[1])
+        put(im, cx, cy, cores[0]); put(im, (cx + 1) % W, cy, cores[2])
+        put(im, cx, (cy + 1) % W, cores[2 if len(cores) < 4 else 3] if cy % 2 else cores[0])
+    return im
+
+
+def minerio_cobre():
+    return minerio_metal(COBRE_MINERIO, ((3, 3), (11, 5), (6, 10), (13, 12)))
+
+
+def minerio_ferro():
+    return minerio_metal(FERRO_MINERIO, ((4, 4), (10, 2), (5, 11), (12, 10)))
+
+
 def bloco_carvao():
     f = mix([(field(211, 2, 2), 3), (field(212, 1, 1), 2), (field(213, 4, 4), 2)])
     im = painted(quant(f, [0.22, 0.44, 0.26, 0.08]), CARVAO)
@@ -480,7 +502,7 @@ def todos():
         'bloco-argila': bloco_argila(), 'bloco-tijolos': bloco_tijolos(),
         'fornalha-topo': fornalha_base(201), 'fornalha-lateral': fornalha_base(202),
         'fornalha-frente-apagada': fornalha_frente(False), 'fornalha-frente-acesa': fornalha_frente(True),
-        'minerio-carvao': minerio_carvao(), 'bloco-carvao': bloco_carvao(),
+        'minerio-carvao': minerio_carvao(), 'minerio-cobre': minerio_cobre(), 'minerio-ferro': minerio_ferro(), 'bloco-carvao': bloco_carvao(),
         'abobora-topo': abobora_topo(), 'abobora-lateral': abobora_lateral(), 'melancia-topo': melancia_topo(), 'melancia-lateral': melancia_lateral(),
         'alga-seca': alga_seca(),
     }

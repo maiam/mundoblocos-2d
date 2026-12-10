@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { breakTotalMs, blockToolOf } from '../breaking';
+import { WEAPON_DAMAGE } from '../combat';
+import { blockOfItem, isItem, Item, itemOfBlock, TIER_LEVEL, toolOf } from '../items';
+import { oreDropFor } from '../oreDrops';
+import { recipeById } from '../recipes';
+import { MAX_DURABILITY } from '../wear';
+import { T, tileFor, tileIndex } from '../voxel';
+import { COSTA_GENERATOR_VERSION, hasMetalOres, ORVALIS_GENERATOR_VERSION, ORVALIS_METAL_RULES, OrvalisGenerator } from './generator';
+
+/** Cobre e ferro do Orvalis (ADR 0226): blocos, itens, ferramentas, fundição e veios pela Minecraft Wiki. */
+describe('metais: blocos, itens e ferramentas', () => {
+  it('minérios 489/490: tile próprio, picareta, solta o bruto (nunca o bloco)', () => {
+    expect(T.COPPER_ORE).toBe(489); expect(T.IRON_ORE).toBe(490);
+    expect(tileFor(T.COPPER_ORE, 'top')).toBe(tileIndex('orvalis/minerio-cobre')); expect(tileFor(T.IRON_ORE, 'side')).toBe(tileIndex('orvalis/minerio-ferro'));
+    for (const b of [T.COPPER_ORE, T.IRON_ORE]) expect(blockToolOf(b)).toBe('pick');
+    expect(itemOfBlock(T.COPPER_ORE)).toBe(Item.COBRE_BRUTO); expect(itemOfBlock(T.IRON_ORE)).toBe(Item.FERRO_BRUTO);
+    expect(blockOfItem(Item.COBRE_BRUTO)).toBeNull();
+    for (let i = 197; i <= 210; i++) expect(isItem(i)).toBe(true); expect(isItem(211)).toBe(false);
+  });
+  it('dureza 3 como o carvão: picareta de pedra 1,15 s, de cobre (vel. 5) menos, de ferro (vel. 6) menos ainda', () => {
+    const rock = breakTotalMs('block', T.IRON_ORE, 'rock')!, cu = breakTotalMs('block', T.IRON_ORE, 'copper')!, fe = breakTotalMs('block', T.IRON_ORE, 'iron')!;
+    expect(cu).toBeLessThan(rock); expect(fe).toBeLessThan(cu);
+  });
+  it('ferramentas: níveis, durabilidade e dano da Wiki', () => {
+    expect(TIER_LEVEL).toEqual({ wood: 0, rock: 1, copper: 1, iron: 2 });
+    expect(MAX_DURABILITY[Item.PICARETA_COBRE]).toBe(190); expect(MAX_DURABILITY[Item.PICARETA_FERRO]).toBe(250);
+    expect(toolOf(Item.ESPADA_FERRO)).toMatchObject({ kind: 'sword', tier: 'iron' }); expect(toolOf(Item.MACHADO_COBRE)).toMatchObject({ kind: 'axe', tier: 'copper' });
+    expect(WEAPON_DAMAGE[Item.ESPADA_COBRE]).toBe(5); expect(WEAPON_DAMAGE[Item.ESPADA_FERRO]).toBe(6); expect(WEAPON_DAMAGE[Item.MACHADO_FERRO]).toBe(9);
+  });
+  it('o que o minério solta: cobre 2–5 e ferro 1, só com picareta de pedra ou melhor; carvão com qualquer uma', () => {
+    expect(oreDropFor(T.IRON_ORE, null, 1, 2, 3)).toBeNull(); expect(oreDropFor(T.IRON_ORE, Item.PICARETA_MADEIRA, 1, 2, 3)).toBeNull();
+    expect(oreDropFor(T.IRON_ORE, Item.PICARETA_PEDRA, 1, 2, 3)).toEqual({ item: Item.FERRO_BRUTO, count: 1 });
+    expect(oreDropFor(T.COAL_ORE, Item.PICARETA_MADEIRA, 1, 2, 3)).toEqual({ item: Item.CARVAO, count: 1 });
+    const seen = new Set<number>(); for (let i = 0; i < 80; i++) { const d = oreDropFor(T.COPPER_ORE, Item.PICARETA_COBRE, i, i * 3, -i)!; expect(d.item).toBe(Item.COBRE_BRUTO); seen.add(d.count); }
+    expect([...seen].sort()).toEqual([2, 3, 4, 5]); expect(oreDropFor(T.STONE, Item.PICARETA_FERRO, 0, 0, 0)).toBeUndefined();
+  });
+  it('receitas: fundição na fornalha e ferramentas na bancada, só do Orvalis', () => {
+    const r = (id: string) => recipeById(id)!;
+    for (const [id, bruto, lingote] of [['lingote-cobre-orvalis', Item.COBRE_BRUTO, Item.LINGOTE_COBRE], ['lingote-ferro', Item.FERRO_BRUTO, Item.LINGOTE_FERRO]] as const) {
+      expect(r(id).station).toBe('furnace'); expect(r(id).world).toBe('orvalis'); expect(r(id).ingredients).toEqual([{ item: bruto, count: 1 }]); expect(r(id).result).toEqual({ item: lingote, count: 1 });
+    }
+    expect(r('picareta-ferro').ingredients).toEqual([{ item: Item.LINGOTE_FERRO, count: 3 }, { item: Item.HASTE, count: 2 }]); expect(r('picareta-ferro').result.item).toBe(Item.PICARETA_FERRO);
+    expect(r('espada-ferro').ingredients).toEqual([{ item: Item.LINGOTE_FERRO, count: 2 }, { item: Item.HASTE, count: 1 }]);
+  });
+});
+
+describe('metais: geração', () => {
+  const count = (g: OrvalisGenerator, id: number) => {
+    let n = 0, minY = 999, maxY = -999, shallow = 0;
+    for (let x = -60; x < 60; x += 2) for (let z = -60; z < 60; z += 2) { const top = g.column(x, z).top; for (let y = -64; y <= 100; y++) if (g.blockAt(x, y, z) === id) { n++; minY = Math.min(minY, y); maxY = Math.max(maxY, y); if (y >= top - 3) shallow++; } }
+    return { n, minY, maxY, shallow };
+  };
+  it('versões: solo v8 e Costa v114 têm metais; as anteriores, não, e o carvão fica igual', () => {
+    expect(ORVALIS_GENERATOR_VERSION).toBe(8); expect(COSTA_GENERATOR_VERSION).toBe(114);
+    expect(hasMetalOres(7)).toBe(false); expect(hasMetalOres(8)).toBe(true); expect(hasMetalOres(113)).toBe(false); expect(hasMetalOres(114)).toBe(true);
+    expect(ORVALIS_METAL_RULES.map((r) => r.blockId)).toEqual([T.COPPER_ORE, T.IRON_ORE, T.IRON_ORE]);
+    const novo = new OrvalisGenerator(42, 8), velho = new OrvalisGenerator(42, 7);
+    expect(count(velho, T.COPPER_ORE).n + count(velho, T.IRON_ORE).n).toBe(0);
+    for (let i = 0; i < 300; i++) { const x = (i * 37) % 120 - 60, y = (i * 11) % 100 - 40, z = (i * 71) % 120 - 60; if (velho.blockAt(x, y, z) === T.COAL_ORE) expect(novo.blockAt(x, y, z)).toBe(T.COAL_ORE); }
+  });
+  it('cobre e ferro só dentro da pedra, nas faixas da Wiki', () => {
+    const g = new OrvalisGenerator(42, 8), cu = count(g, T.COPPER_ORE), fe = count(g, T.IRON_ORE);
+    expect(cu.n).toBeGreaterThan(200); expect(fe.n).toBeGreaterThan(200);
+    expect(cu.shallow + fe.shallow).toBe(0); expect(cu.minY).toBeGreaterThanOrEqual(-16); expect(fe.minY).toBeGreaterThanOrEqual(-64);
+  });
+});
