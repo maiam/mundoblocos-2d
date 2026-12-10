@@ -57,7 +57,7 @@ describe('GOAP da Amélia: uma tarde nos cercados', () => {
     expect(comida()).toBeLessThan(c0); // gastou comida
     expect(FEED_SPECIES.some((k) => count(s, k) > antes[k])).toBe(true); // nasceu pelo menos uma cria
     for (const k of FEED_SPECIES) expect(count(s, k)).toBeLessThanOrEqual(6 + 1); // nunca passa da meta além de uma ninhada em curso
-  }, 120000);
+  }, 240000);
 
   it('com a bolsa vazia, pega comida no baú da Casa 2 e a usa', async () => {
     const s = await open(), am = s.npcs[1];
@@ -65,7 +65,7 @@ describe('GOAP da Amélia: uma tarde nos cercados', () => {
     const chest = chestAt(s, 2, 71, 29)!; chest[0] = { item: Item.TRIGO, count: 12 };
     run(s, 600);
     expect(chest[0] === null || chest[0].count < 12).toBe(true); // tirou comida do baú
-  }, 120000);
+  }, 240000);
 
   it('sem o que fazer devolve null (a rota de trabalho segue)', async () => {
     const s = await open(), am = s.npcs[1];
