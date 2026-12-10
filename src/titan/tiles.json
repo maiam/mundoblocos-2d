@@ -119,6 +119,7 @@
     "orvalis/vidro",
     "orvalis/minerio-cobre",
     "orvalis/minerio-ferro",
-    "orvalis/minerio-ouro"
+    "orvalis/minerio-ouro",
+    "orvalis/minerio-diamante"
  ]
 }

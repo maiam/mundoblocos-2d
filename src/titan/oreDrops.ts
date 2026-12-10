@@ -10,6 +10,7 @@ export const ORE_DROPS: Readonly<Record<number, { item: number; min: number; max
   [T.COAL_ORE]: { item: Item.CARVAO, min: 1, max: 1, level: 0 },
   [T.COPPER_ORE]: { item: Item.COBRE_BRUTO, min: 2, max: 5, level: 1 }, // Wiki: 2 a 5 cobre bruto, pedra ou melhor
   [T.GOLD_ORE]: { item: Item.OURO_BRUTO, min: 1, max: 1, level: 2 }, // Wiki: 1 ouro bruto, só com picareta de ferro ou melhor (ADR 0227)
+  [T.DIAMOND_ORE]: { item: Item.DIAMANTE, min: 1, max: 1, level: 2 }, // Wiki: 1 diamante, só com picareta de ferro ou melhor (ADR 0228)
   [T.IRON_ORE]: { item: Item.FERRO_BRUTO, min: 1, max: 1, level: 1 }, // Wiki: 1 ferro bruto, pedra ou melhor
 };
 export const isOre = (block: number): boolean => block in ORE_DROPS;

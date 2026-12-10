@@ -28,7 +28,7 @@ const hold = (s: S, item: number): void => { s.inventory.add(item, 2); s.selecte
 
 describe('madeiras das camas e dos baús do Orvalis (ADR 0187)', () => {
   it('ids: camas 446–477 e baús 478–485 com a madeira, a cor e o giro no id; carvalho intacto', () => {
-    expect(T_MAX).toBe(491); expect(T.OBED_CHERRY).toBe(446); expect(T.OBED_BIRCH).toBe(462); expect(T.OCHEST_CHERRY).toBe(478); expect(T.OCHEST_BIRCH).toBe(482);
+    expect(T_MAX).toBe(492); expect(T.OBED_CHERRY).toBe(446); expect(T.OBED_BIRCH).toBe(462); expect(T.OCHEST_CHERRY).toBe(478); expect(T.OCHEST_BIRCH).toBe(482);
     for (let wood = 0; wood < 3; wood++) {
       for (let color = 0; color < 2; color++) for (let t = 0; t < 4; t++) {
         const foot = bedFootId(t, color, wood), head = bedHeadId(t, color, wood);
@@ -45,7 +45,7 @@ describe('madeiras das camas e dos baús do Orvalis (ADR 0187)', () => {
   });
 
   it('itens 182–187: nomes, ida e volta com o bloco e só do Orvalis; receitas com a tábua da madeira', () => {
-    expect(isItem(187) && !isItem(213)).toBe(true);
+    expect(isItem(187) && !isItem(214)).toBe(true);
     const names = ['Cama de Palha de Cerejeira', 'Cama Branca de Cerejeira', 'Cama de Palha de Bétula', 'Cama Branca de Bétula', 'Baú de Cerejeira', 'Baú de Bétula'];
     names.forEach((n, i) => expect(ITEM_NAMES[182 + i]).toBe(n));
     for (const item of [182, 183, 184, 185, 186, 187]) expect(itemOfBlock(blockOfItem(item)!)).toBe(item);

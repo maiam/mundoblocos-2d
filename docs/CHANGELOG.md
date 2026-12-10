@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.324.0 — Diamante (10/12/2026)
+- **ADR 0228.** Minério de diamante (492) e Diamante (213), picareta de ferro, 4 lotes da Wiki; solo v10 e **Costa v116**; atlas de itens 4 × 54. Esmeralda não entra (só em montanhas). Servidor precisa do pacote novo.
+
 ## Orvalis v0.323.0 — Ouro (10/12/2026)
 - **ADR 0227.** Minério de ouro (491), Ouro Bruto (211) e Lingote de Ouro (212); só com picareta de ferro; veios no solo v9 e na **Costa v115**. Lápis-lazúli e redstone ficam fora até decisão do dono. Servidor precisa do pacote novo.
 

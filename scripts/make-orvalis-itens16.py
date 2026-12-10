@@ -20,6 +20,7 @@ _spec.loader.exec_module(F)
 N = F.N
 
 F.MAT.update({
+    'diamante': [(30, 120, 140), (70, 190, 205), (130, 235, 240), (220, 255, 255)],
     'cere': [(150, 84, 84), (196, 118, 112), (224, 152, 144), (244, 190, 182)],
     'cereE': [(100, 52, 56), (140, 76, 76), (172, 104, 100), (204, 140, 134)],
     'betu': [(170, 160, 138), (214, 204, 178), (238, 230, 208), (252, 248, 236)],
@@ -321,8 +322,19 @@ def lingote(mat):
     return c.render()
 
 
+def diamante():
+    c = C()
+    c.rows({3: (6, 9), 4: (4, 11), 5: (3, 12)}, 'diamante', 2)  # coroa
+    c.rows({6: (3, 12), 7: (4, 11), 8: (5, 10), 9: (6, 9), 10: (7, 8)}, 'diamante')
+    for p in ((5, 4), (6, 4), (4, 5), (5, 5), (5, 6)):
+        c.put(p[0], p[1], 'diamante', 3)
+    for p in ((10, 7), (9, 8), (8, 9), (9, 6)):
+        c.put(p[0], p[1], 'diamante', 0)
+    return c.render()
+
+
 def todos():
-    d = {'cobre_bruto': bruto('cobre'), 'ferro_bruto': bruto('ferro'), 'lingote_cobre': lingote('cobre'), 'lingote_ferro': lingote('ferro'), 'ouro_bruto': bruto('ouro'), 'lingote_ouro': lingote('ouro'), 'maca': maca(), 'haste_madeira': haste(), 'bola_argila': bola_argila(), 'tijolo': tijolo(), 'trigo': trigo(), 'cenoura': cenoura(), 'batata': batata(), 'tomate': tomate(), 'fogueira': fogueira(), 'tocha': tocha(), 'balde_madeira': balde_madeira(False), 'balde_madeira_agua': balde_madeira(True), 'balde_madeira_leite': balde_madeira(False, True)}
+    d = {'diamante': diamante(), 'cobre_bruto': bruto('cobre'), 'ferro_bruto': bruto('ferro'), 'lingote_cobre': lingote('cobre'), 'lingote_ferro': lingote('ferro'), 'ouro_bruto': bruto('ouro'), 'lingote_ouro': lingote('ouro'), 'maca': maca(), 'haste_madeira': haste(), 'bola_argila': bola_argila(), 'tijolo': tijolo(), 'trigo': trigo(), 'cenoura': cenoura(), 'batata': batata(), 'tomate': tomate(), 'fogueira': fogueira(), 'tocha': tocha(), 'balde_madeira': balde_madeira(False), 'balde_madeira_agua': balde_madeira(True), 'balde_madeira_leite': balde_madeira(False, True)}
     for e in MUDAS:
         d[f'muda_{e}'] = muda(e)
     for w in WOODS:
