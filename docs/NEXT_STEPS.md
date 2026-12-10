@@ -8,7 +8,7 @@ Para escolher o próximo lote de arte, consulte o [Guia de itens e texturas](GUI
 **Regra do dono do produto:** nenhuma regra de mundo é implementada ou alterada sem consultar a Minecraft Wiki, apresentar o estado atual, formular a proposta e receber a **aprovação**. As 30 regras de [`AUDITORIA_REGRAS.md`](AUDITORIA_REGRAS.md) estão **pendentes** (uma por vez, na ordem que o dono escolher). **Os "próximos passos recomendados" abaixo (Braseiro, cama, minério, fauna…) são regras de mundo: só entram depois do ciclo da regra correspondente.**
 **Pincelada e normais (ADR 0232, v0.328.0):** feitos; medir desempenho em celular (`?fps=1`) e aceite visual; decidir se pincelamos pedra/areia/madeira e se o Titã liga o relevo; normais para modelos, mobs e mão; sem servidor.
 
-**Pincelada como regra (ADR 0235):** entregas 1–2 feitas (v0.337.0); faltam portas e alçapões, baú e cama (vidro e corais de forma ficam como estão) (uma entrega por PR).
+**Pincelada como regra (ADR 0235):** entregas 1–3 feitas (v0.338.0); cama e vidro não se aplicam; **pendente de decisão:** mapa de normais para modelos de atlas próprio (porta, baú, cama), que hoje só valem para o terreno (uma entrega por PR).
 
 **Água (ADR 0234, v0.333.0):** altura por passo e secamento imediato feitos; **pendente:** espelhar o nível do fluxo na sala (mensagem nova, `TITAN_PROTOCOL_VERSION` 19, jogo e servidor juntos) para o aparelho desenhar as alturas; aceite visual no solo.
 

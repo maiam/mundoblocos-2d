@@ -19,10 +19,13 @@ def planks(im,x0,y0,x1,y1,horizontal=True,seed=0):
     if horizontal:
         for y in range(y0,y1):
             tone=[W1,W2,W1,W2][((y-y0)//3)%4] if False else (W2 if ((y-y0)//4)%2 else W1)
+            run=0
             for x in range(x0,x1):
                 c=tone
                 if (y-y0)%4==3: c=W3                     # junta entre tábuas
-                elif r.random()<0.12: c=W3 if tone==W2 else W2  # veio
+                else:
+                    if run==0 and r.random()<0.05: run=r.choice((2,3,3,4,5))  # pincelada (ADR 0233/0235): riscos de 2–5 px, não ruído por pixel
+                    if run>0: c=W3 if tone==W2 else W2; run-=1
                 d[x,y]=c
 def band(im,x0,y0,x1,y1):
     d=im.load()
