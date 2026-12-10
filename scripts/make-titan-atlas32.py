@@ -21,6 +21,7 @@ A32 = 'assets-src/orvalis-voxel/assets32/'
 M32 = json.load(open(A32 + 'tiles.json'))['tiles']  # tile do Orvalis -> arte de 32 px (ADR 0143)
 KRITA = 'assets-src/orvalis-voxel/krita-pixelart-16px/'
 KRITA_TILES = json.load(open(KRITA + 'tiles.json'))
+NORMALS = 'src/assets/titan-normais-32px.webp'  # mesmo desenho do atlas de 32 px (os mesmos UVs servem à variante de 8 px da isométrica)
 VARIANTS = [('src/assets/titan-atlas-32px.webp', CFG['tile'] * 2, CFG['pad'] * 2), ('src/assets/titan-atlas-8px.webp', CFG['iso']['tile'], CFG['iso']['pad'])]
 
 
@@ -48,27 +49,62 @@ def to_tile(im: Image.Image, name: str, tile: int) -> Image.Image:
     return im.resize((tile, h * tile // w), Image.BOX if w % tile == 0 else Image.LANCZOS)
 
 
-def build(out: str, tile: int, pad: int) -> None:
+NORMAL_STRENGTH = 1.5  # inclinação do relevo (ADR 0233); o shader aplica o mesmo clamp de ±0,32 da ADR 0156
+
+
+def normal_tile(src: Image.Image, tile: int) -> Image.Image:
+    """Mapa de normais (espaço da tangente, convenção OpenGL: +X = direita da textura, +Y = para cima) de um tile, pela altura = brilho × alfa.
+    Calculado na resolução nativa (16 px) com Sobel e volta nas bordas (as faces se repetem), depois dobrado por vizinho mais próximo."""
+    w, h = src.size
+    nat_w = 16 if w >= 16 else w
+    nat = src.resize((nat_w, max(1, h * nat_w // w)), Image.NEAREST).convert('RGBA')
+    nw, nh = nat.size
+    px = nat.load()
+    hh = [[(0.299 * px[x, y][0] + 0.587 * px[x, y][1] + 0.114 * px[x, y][2]) / 255 * (px[x, y][3] / 255) for x in range(nw)] for y in range(nh)]
+    g = lambda x, y: hh[y % nh][x % nw]
+    out = Image.new('RGBA', (nw, nh))
+    po = out.load()
+    for y in range(nh):
+        for x in range(nw):
+            dx = (g(x + 1, y - 1) + 2 * g(x + 1, y) + g(x + 1, y + 1)) - (g(x - 1, y - 1) + 2 * g(x - 1, y) + g(x - 1, y + 1))
+            dy = (g(x - 1, y + 1) + 2 * g(x, y + 1) + g(x + 1, y + 1)) - (g(x - 1, y - 1) + 2 * g(x, y - 1) + g(x + 1, y - 1))  # para baixo na imagem
+            nx, ny, nz = -dx * NORMAL_STRENGTH / 4, dy * NORMAL_STRENGTH / 4, 1.0  # a textura tem +v para cima: ny = −∂h/∂v = +∂h/∂y_imagem
+            n = math.sqrt(nx * nx + ny * ny + nz * nz)
+            po[x, y] = tuple(int((c / n * 0.5 + 0.5) * 255 + 0.5) for c in (nx, ny, nz)) + (255,)
+    return out.resize((tile, h), Image.NEAREST)
+
+
+def put_tile(atlas: Image.Image, src: Image.Image, i: int, tile: int, pad: int, pitch: int) -> None:
+    t = Image.new('RGBA', (tile, tile), (0, 0, 0, 0)); t.paste(src, (0, 0))
+    x0, y0 = (i % COLS) * pitch + pad, (i // COLS) * pitch + pad
+    atlas.paste(t, (x0, y0))
+    h = src.size[1]
+    for d in range(1, pad + 1):  # borda duplicada (evita costura no filtro): repete as bordas da arte útil
+        for k in range(tile):
+            atlas.putpixel((x0 - d, y0 + min(k, h - 1)), t.getpixel((0, min(k, h - 1)))); atlas.putpixel((x0 + tile - 1 + d, y0 + min(k, h - 1)), t.getpixel((tile - 1, min(k, h - 1))))
+            atlas.putpixel((x0 + k, y0 - d), t.getpixel((k, 0))); atlas.putpixel((x0 + k, y0 + h - 1 + d), t.getpixel((k, h - 1)))
+
+
+def build(out: str, tile: int, pad: int, normals_out: str | None = None) -> None:
     pitch = tile + 2 * pad
     rows = math.ceil(len(CFG['tiles']) / COLS)
     atlas = Image.new('RGBA', (COLS * pitch, rows * pitch), (0, 0, 0, 0))
+    nat = Image.new('RGBA', (COLS * pitch, rows * pitch), (128, 128, 255, 255)) if normals_out else None  # fora da arte: normal plana
     for i, name in enumerate(CFG['tiles']):
         src = to_tile(load(name), name, tile)
-        t = Image.new('RGBA', (tile, tile), (0, 0, 0, 0)); t.paste(src, (0, 0))
-        x0, y0 = (i % COLS) * pitch + pad, (i // COLS) * pitch + pad
-        atlas.paste(t, (x0, y0))
-        h = src.size[1]
-        for d in range(1, pad + 1):  # borda duplicada (evita costura no filtro): repete as bordas da arte útil
-            for k in range(tile):
-                atlas.putpixel((x0 - d, y0 + min(k, h - 1)), t.getpixel((0, min(k, h - 1)))); atlas.putpixel((x0 + tile - 1 + d, y0 + min(k, h - 1)), t.getpixel((tile - 1, min(k, h - 1))))
-                atlas.putpixel((x0 + k, y0 - d), t.getpixel((k, 0))); atlas.putpixel((x0 + k, y0 + h - 1 + d), t.getpixel((k, h - 1)))
+        put_tile(atlas, src, i, tile, pad, pitch)
+        if nat is not None:
+            put_tile(nat, normal_tile(src, tile), i, tile, pad, pitch)
     atlas.save(out, 'WEBP', lossless=True, method=6)
     print(out, atlas.size, len(CFG['tiles']), 'tiles de', tile, 'px')
+    if nat is not None:
+        nat.save(normals_out, 'WEBP', lossless=True, method=6)
+        print(normals_out, nat.size, 'mapa de normais (ADR 0233)')
 
 
 def main() -> None:
     for out, tile, pad in VARIANTS:
-        build(out, tile, pad)
+        build(out, tile, pad, NORMALS if tile == CFG['tile'] * 2 else None)
 
 
 if __name__ == '__main__':

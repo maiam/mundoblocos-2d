@@ -1,5 +1,6 @@
 import atlas from '../../assets/titan-atlas-32px.webp';
 import atlas8 from '../../assets/titan-atlas-8px.webp';
+import normals from '../../assets/titan-normais-32px.webp';
 
 /**
  * Arte do Titã (ADR 0010/0039): o atlas de terreno dos mundos voxel em **32 px por face** (ADR 0143: arte de 32 px quando houver, a de 16 px como alternativa padrão; 320 × 560 px, 8 colunas com 4 px de borda duplicada; era 16 px, ADR 0106); a arte-fonte pode ser maior (`scripts/make-titan-atlas32.py`).
@@ -9,6 +10,8 @@ import atlas8 from '../../assets/titan-atlas-8px.webp';
  */
 export const titanAtlasUrl: string = atlas;
 export const titanAtlas8Url: string = atlas8;
+/** Mapa de normais do terreno (ADR 0233): o mesmo desenho do atlas de 32 px, lido pelo relevo do `opaqueMat` (os mesmos UVs servem à variante de 8 px). */
+export const titanNormalsUrl: string = normals;
 
 import hotbar from '../../assets/titan-itens-32px.webp';
 /**

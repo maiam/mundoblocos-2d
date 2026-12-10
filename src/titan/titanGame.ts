@@ -1,7 +1,7 @@
 import { flashStrength, newLightning, stepLightning, thunderDelay, thunderGain, type Strike } from './lightning';
 import { crackleGain, crackleGap, CRACKLE_RANGE } from './fireFx';
 import './titan.css';
-import { titanAtlasUrl, titanCracksUrl, titanHotbarUrl, titanLanternAtlasUrl, titanReedUrl, titanCultivoUrl, titanWorkbenchAtlasUrl, titanBasaltUrl, titanLakeUrl, titanLake8Url, orvalisWaterUrl, orvalisWater8Url, titanAtlas8Url, titanMargemAtlasUrl, titanEscadaAtlasUrl, titanBauAtlasUrl, titanBraseiroAtlasUrl, titanJuncoTileUrl, titanDegrauPedraUrl, titanDegrauMadeiraUrl, titanCercaMadeiraUrl, titanPortaMadeiraUrl, titanMuretaPedraUrl, orvalisHortaUrl, titanPortaUrl, titanCamaAtlasUrl, titanHudUrl, titanNozAtlasUrl, titanFarejadorAtlasUrl, orvalisFazendaUrls, orvalisGrunhoUrl, orvalisBentoUrl, orvalisAmeliaUrl, orvalisTomeUrl, orvalisGasparUrl, orvalisCamasUrl, orvalisBauUrl, orvalisFogoUrl, orvalisAstrosUrl, orvalisNuvensUrl } from '../render/art/titan';
+import { titanAtlasUrl, titanCracksUrl, titanHotbarUrl, titanLanternAtlasUrl, titanReedUrl, titanCultivoUrl, titanWorkbenchAtlasUrl, titanBasaltUrl, titanLakeUrl, titanLake8Url, orvalisWaterUrl, orvalisWater8Url, titanAtlas8Url, titanNormalsUrl, titanMargemAtlasUrl, titanEscadaAtlasUrl, titanBauAtlasUrl, titanBraseiroAtlasUrl, titanJuncoTileUrl, titanDegrauPedraUrl, titanDegrauMadeiraUrl, titanCercaMadeiraUrl, titanPortaMadeiraUrl, titanMuretaPedraUrl, orvalisHortaUrl, titanPortaUrl, titanCamaAtlasUrl, titanHudUrl, titanNozAtlasUrl, titanFarejadorAtlasUrl, orvalisFazendaUrls, orvalisGrunhoUrl, orvalisBentoUrl, orvalisAmeliaUrl, orvalisTomeUrl, orvalisGasparUrl, orvalisCamasUrl, orvalisBauUrl, orvalisFogoUrl, orvalisAstrosUrl, orvalisNuvensUrl } from '../render/art/titan';
 import { TitanRenderer } from '../render/titanRenderer';
 import { seedFromString } from '../world/random';
 import { COOK_TIME_S, type FurnaceSlot, prepsLeft } from './furnace';
@@ -173,15 +173,16 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   const gasparImg = orvalis ? await loadImage(orvalisGasparUrl) : undefined; // o NPC guardião (ADR 0203)
   const camasImg = orvalis ? await loadImage(orvalisCamasUrl) : undefined; // as camas do Orvalis (ADR 0153)
   const bauOImg = orvalis ? await loadImage(orvalisBauUrl) : undefined; // o Baú de Carvalho do Orvalis (ADR 0158)
+  const normalsImg = await loadImage(titanNormalsUrl); // mapa de normais do terreno (ADR 0233)
   const fogoImg = orvalis ? await loadImage(orvalisFogoUrl) : undefined; // as tochas e a fogueira em 3D (ADR 0199)
   const astrosImg = orvalis ? await loadImage(orvalisAstrosUrl) : undefined; // sol e luas com arte (ADR 0220)
   const nuvensImg = orvalis ? await loadImage(orvalisNuvensUrl) : undefined; // máscara das nuvens (ADR 0220)
   const models = orvalis ? undefined : (await import('../render/art/titanModelos')).titaModels; // ~2 MB de JSON só do Titã: import dinâmico (ADR 0163)
-  const view = new TitanRenderer(canvas, vol, atlas, hotbarAtlas, cracksAtlas, lanternAtlas, { models, workbenchAtlas, escadaAtlas: escadaImg, bauAtlas: bauImg, camaAtlas: camaImg, braseiroAtlas: braseiroImg, juncoTile: juncoImg, degrauPedra: degrauPedraImg, degrauMadeira: degrauMadeiraImg, cercaMadeira: cercaMadeiraImg, portaMadeira: portaMadeiraImg, muretaPedra: muretaPedraImg, horta: hortaImg, porta: portaImg, reed: reedImg, cultivo: cultivoImg, lake: lakeImg, margemAtlas: margemImg, nozAtlas: nozImg, farejadorAtlas: farejadorImg, fazenda, grunho: grunhoImg, bento: bentoImg, amelia: ameliaImg, tome: tomeImg, gaspar: gasparImg, camas: camasImg, bauO: bauOImg, fogo: fogoImg, astros: astrosImg, nuvens: nuvensImg, iso: { atlas: atlas8Img, lake: lake8Img } }, perf);
+  const view = new TitanRenderer(canvas, vol, atlas, hotbarAtlas, cracksAtlas, lanternAtlas, { normals: normalsImg, models, workbenchAtlas, escadaAtlas: escadaImg, bauAtlas: bauImg, camaAtlas: camaImg, braseiroAtlas: braseiroImg, juncoTile: juncoImg, degrauPedra: degrauPedraImg, degrauMadeira: degrauMadeiraImg, cercaMadeira: cercaMadeiraImg, portaMadeira: portaMadeiraImg, muretaPedra: muretaPedraImg, horta: hortaImg, porta: portaImg, reed: reedImg, cultivo: cultivoImg, lake: lakeImg, margemAtlas: margemImg, nozAtlas: nozImg, farejadorAtlas: farejadorImg, fazenda, grunho: grunhoImg, bento: bentoImg, amelia: ameliaImg, tome: tomeImg, gaspar: gasparImg, camas: camasImg, bauO: bauOImg, fogo: fogoImg, astros: astrosImg, nuvens: nuvensImg, iso: { atlas: atlas8Img, lake: lake8Img } }, perf);
   view.setCharacter(loadPersonagem()); // personagem escolhido na landing (ADR 0184): corpo da vista isométrica
   if (import.meta.env.DEV) (window as unknown as { __titan: unknown }).__titan = { session, view }; // só no dev (como o window.__game do mundo 2.5D): testes de navegador
   if (orvalis) view.setPalette('orvalis');
-  view.setRelief(q.get('relevo') === '1'); // relevo do terreno (ADR 0156): experimento, ligado só por ?relevo=1
+  view.setRelief(q.get('relevo') === '1' || (orvalis && q.get('relevo') !== '0')); // relevo do terreno por mapa de normais (ADR 0233): padrão no Orvalis, `?relevo=0` desliga; no Titã só com `?relevo=1`
   const forcedStorm = q.get('trovao') === '1'; // teste: força a tempestade (chuva + raios; só visual e som; não grava)
   const forcedRain = q.get('chuva') === '1' || forcedStorm; // teste: força a chuva (só visual e som; não grava)
   const lightning = newLightning(Math.random); // só o jogo solo: na sala os raios vêm do servidor (ADR 0222)

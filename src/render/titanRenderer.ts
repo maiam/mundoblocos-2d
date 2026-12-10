@@ -113,6 +113,7 @@ export class TitanRenderer {
   /** Relevo do terreno (ADR 0156): direção do sol (mundo) e força; força 0 = desligado. */
   private readonly reliefSun = { value: new THREE.Vector3(0.6, 0.7, -0.35) };
   private readonly reliefK = { value: 0 };
+  private readonly reliefNormals: { value: THREE.Texture | null } = { value: null };
   /** Luz do dia sem a atenuação submersa (a `ambient` é esta × o fator de profundidade). */
   private readonly ambientBase = new THREE.Vector3(1, 1, 1);
   private under: UnderwaterState = { mix: 0, adapt: 0 };
@@ -218,7 +219,7 @@ export class TitanRenderer {
   private avatarAmp = 0; private avatarPhase = 0; // balanço de braços e pernas ao andar
   private readonly itemMats: Record<number, THREE.SpriteMaterial> = {};
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly volume: TitanVolume, atlas: HTMLImageElement, hotbarAtlas: HTMLImageElement, cracksAtlas: HTMLImageElement, lanternAtlas: HTMLImageElement, extra: { workbenchAtlas: HTMLImageElement; escadaAtlas: HTMLImageElement; bauAtlas: HTMLImageElement; camaAtlas: HTMLImageElement; braseiroAtlas: HTMLImageElement; juncoTile: HTMLImageElement; degrauPedra: HTMLImageElement; degrauMadeira: HTMLImageElement; cercaMadeira: HTMLImageElement; portaMadeira: HTMLImageElement; muretaPedra: HTMLImageElement; horta: HTMLImageElement; porta: HTMLImageElement; reed: HTMLImageElement; cultivo: HTMLImageElement; lake: HTMLImageElement; margemAtlas: HTMLImageElement; nozAtlas: HTMLImageElement; farejadorAtlas: HTMLImageElement; /** Fauna de fazenda do Orvalis (ADR 0124): um atlas UV de 64 × 64 por animal. */ /** Sol + 8 luas (144 × 16) e máscara das nuvens (64 × 64) do Orvalis (ADR 0220); sem eles (Titã) o céu é o de antes. */ astros?: HTMLImageElement; nuvens?: HTMLImageElement; fazenda?: Record<FazendaKey, HTMLImageElement>; grunho?: HTMLImageElement; bento?: HTMLImageElement; amelia?: HTMLImageElement; tome?: HTMLImageElement; gaspar?: HTMLImageElement; camas?: HTMLImageElement; bauO?: HTMLImageElement; fogo?: HTMLImageElement; /** Texturas de 8 px da vista isométrica (atlas de terreno e água; ADR 0106). */ iso?: { atlas: HTMLImageElement; lake: HTMLImageElement }; /** Modelos só do Titã (ADR 0163); ausentes no Orvalis. */ models?: TitaModels }, private readonly perf: TitanPerf | null = null) {
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly volume: TitanVolume, atlas: HTMLImageElement, hotbarAtlas: HTMLImageElement, cracksAtlas: HTMLImageElement, lanternAtlas: HTMLImageElement, extra: { /** Mapa de normais do terreno (ADR 0233); sem ele não há relevo. */ normals?: HTMLImageElement; workbenchAtlas: HTMLImageElement; escadaAtlas: HTMLImageElement; bauAtlas: HTMLImageElement; camaAtlas: HTMLImageElement; braseiroAtlas: HTMLImageElement; juncoTile: HTMLImageElement; degrauPedra: HTMLImageElement; degrauMadeira: HTMLImageElement; cercaMadeira: HTMLImageElement; portaMadeira: HTMLImageElement; muretaPedra: HTMLImageElement; horta: HTMLImageElement; porta: HTMLImageElement; reed: HTMLImageElement; cultivo: HTMLImageElement; lake: HTMLImageElement; margemAtlas: HTMLImageElement; nozAtlas: HTMLImageElement; farejadorAtlas: HTMLImageElement; /** Fauna de fazenda do Orvalis (ADR 0124): um atlas UV de 64 × 64 por animal. */ /** Sol + 8 luas (144 × 16) e máscara das nuvens (64 × 64) do Orvalis (ADR 0220); sem eles (Titã) o céu é o de antes. */ astros?: HTMLImageElement; nuvens?: HTMLImageElement; fazenda?: Record<FazendaKey, HTMLImageElement>; grunho?: HTMLImageElement; bento?: HTMLImageElement; amelia?: HTMLImageElement; tome?: HTMLImageElement; gaspar?: HTMLImageElement; camas?: HTMLImageElement; bauO?: HTMLImageElement; fogo?: HTMLImageElement; /** Texturas de 8 px da vista isométrica (atlas de terreno e água; ADR 0106). */ iso?: { atlas: HTMLImageElement; lake: HTMLImageElement }; /** Modelos só do Titã (ADR 0163); ausentes no Orvalis. */ models?: TitaModels }, private readonly perf: TitanPerf | null = null) {
     this.tm = extra.models ?? EMPTY_TITA_MODELS;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -234,9 +235,10 @@ export class TitanRenderer {
     tex.generateMipmaps = false;
     tex.needsUpdate = true;
     this.atlasTex = tex;
+    if (extra.normals) { const nt = pixelTexture(extra.normals); nt.colorSpace = THREE.NoColorSpace; this.reliefNormals.value = nt; } // dado, não cor (ADR 0233)
     if (extra.iso) { this.atlasTexIso = pixelTexture(extra.iso.atlas); this.liquidTexIso = pixelTexture(extra.iso.lake); this.liquidTexIso.repeat.y = 1 / liquidRowsOf(extra.iso.lake); }
     this.opaqueMat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, fog: true, alphaTest: 0.5 }); // recorte (ADR 0174): as folhas têm 30 % de furos; o resto do terreno é opaco
-    patchDayLight(this.opaqueMat, this.ambient, { sky: true, relief: { sun: this.reliefSun, k: this.reliefK } });
+    patchDayLight(this.opaqueMat, this.ambient, { sky: true, relief: { sun: this.reliefSun, k: this.reliefK, normals: this.reliefNormals } });
     this.glassMat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, fog: true, transparent: true, depthWrite: false });
     patchDayLight(this.glassMat, this.ambient, { sky: true });
     // o líquido tem atlas próprio de 16 px (Lago Escuro V2, ADR 0057, reduzido na ADR 0106: topo 1, topo 2, lateral, lateral) e alterna o quadro deslocando o UV em 1 célula (0,25); a face de cima aparece também por baixo
@@ -1312,7 +1314,7 @@ export class TitanRenderer {
   private palette: SkyPalette = 'titan';
   private reliefOn = false; private reliefAlpha = 1;
   /** Liga/desliga o relevo do terreno (ADR 0156, `?relevo=1`). */
-  setRelief(on: boolean): void { this.reliefOn = on; this.applyRelief(); }
+  setRelief(on: boolean): void { this.reliefOn = on && this.reliefNormals.value !== null; this.applyRelief(); } // sem mapa de normais não há relevo (ADR 0233)
   private applyRelief(): void { this.reliefK.value = this.reliefOn ? this.reliefAlpha : 0; }
   setPalette(p: SkyPalette): void { this.palette = p; this.lastSky = -1; }
   /** `rain` 0–1 (intensidade já suavizada pelo jogo) e `days` (fase da lua) entram no mesmo recálculo do céu (ADR 0118). */
@@ -1685,10 +1687,7 @@ function shadeHeld(geo: THREE.BufferGeometry, shade: (nx: number, ny: number, nz
 const RELIEF_GLSL = `
 #ifdef USE_MAP
 if (uRelief > 0.0) {
-  vec2 st = 1.0 / vec2(textureSize(map, 0));
-  vec3 lw = vec3(0.299, 0.587, 0.114);
-  float hl = dot(texture2D(map, vMapUv - vec2(st.x, 0.0)).rgb, lw), hr = dot(texture2D(map, vMapUv + vec2(st.x, 0.0)).rgb, lw);
-  float hd = dot(texture2D(map, vMapUv - vec2(0.0, st.y)).rgb, lw), hu = dot(texture2D(map, vMapUv + vec2(0.0, st.y)).rgb, lw);
+  vec3 nt = texture2D(uNormals, vMapUv).xyz * 2.0 - 1.0; // normal pintada (espaço da tangente, +Y = para cima na textura; ADR 0233)
   vec3 dp1 = dFdx(vRelPos), dp2 = dFdy(vRelPos);
   vec2 du1 = dFdx(vMapUv), du2 = dFdy(vMapUv);
   vec3 Nf = normalize(cross(dp1, dp2));
@@ -1696,7 +1695,7 @@ if (uRelief > 0.0) {
   vec3 Tt = p2 * du1.x + p1 * du2.x, Bt = p2 * du1.y + p1 * du2.y;
   float im = inversesqrt(max(max(dot(Tt, Tt), dot(Bt, Bt)), 1e-12));
   Tt *= im; Bt *= im;
-  vec3 Np = normalize(Nf - 1.4 * ((hr - hl) * Tt + (hu - hd) * Bt));
+  vec3 Np = normalize(Nf * nt.z + nt.x * Tt + nt.y * Bt);
   vec3 Ls = normalize(mat3(viewMatrix) * normalize(uSunDir));
   float rel = clamp((dot(Np, Ls) - dot(Nf, Ls)) * uRelief, -0.32, 0.32);
   diffuseColor.rgb *= 1.0 + rel;
@@ -1704,10 +1703,10 @@ if (uRelief > 0.0) {
 #endif
 `;
 
-function patchDayLight(mat: THREE.MeshBasicMaterial, ambient: { value: THREE.Vector3 }, opts: { instGlow?: boolean; time?: { value: number }; fire?: boolean; sky?: boolean; instSky?: boolean; relief?: { sun: { value: THREE.Vector3 }; k: { value: number } } } = {}): void {
+function patchDayLight(mat: THREE.MeshBasicMaterial, ambient: { value: THREE.Vector3 }, opts: { instGlow?: boolean; time?: { value: number }; fire?: boolean; sky?: boolean; instSky?: boolean; relief?: { sun: { value: THREE.Vector3 }; k: { value: number }; normals: { value: THREE.Texture | null } } } = {}): void {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uAmbient = ambient;
-    if (opts.relief) { sh.uniforms.uSunDir = opts.relief.sun; sh.uniforms.uRelief = opts.relief.k; }
+    if (opts.relief) { sh.uniforms.uSunDir = opts.relief.sun; sh.uniforms.uRelief = opts.relief.k; sh.uniforms.uNormals = opts.relief.normals; }
     if (opts.time) sh.uniforms.uTime = opts.time;
     // chama animada (ADR 0199): nos vértices de `u ≥ FIRE_U0` o quadro do atlas muda com o tempo (um defasamento por instância) e o brilho da instância tremula levemente
     const fireUv = opts.fire ? `\n#ifdef USE_INSTANCING\nfloat fPh = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.53;\n#else\nfloat fPh = 0.0;\n#endif\nvMapUv.x += step(${FIRE_U0.toFixed(4)}, vMapUv.x) * floor(mod(uTime * 9.0 + fPh * 7.0, ${FIRE_FRAMES}.0)) * ${FIRE_FRAME_U.toFixed(5)};` : '';
@@ -1718,7 +1717,7 @@ function patchDayLight(mat: THREE.MeshBasicMaterial, ambient: { value: THREE.Vec
       .replace('#include <uv_vertex>', `#include <uv_vertex>${fireUv}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>${opts.relief ? '\nvRelPos = (modelViewMatrix * vec4(transformed, 1.0)).xyz;' : ''}\nvGlow = glow${opts.instGlow ? ' + iGlow' : ''};${fireGlow}${opts.sky ? '\nvSky = sky;' : opts.instSky ? '\nvSky = iSky;' : ''}${sway}`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform vec3 uAmbient;\nvarying vec3 vGlow;${opts.sky || opts.instSky ? '\nvarying float vSky;' : ''}${opts.relief ? '\nvarying vec3 vRelPos;\nuniform vec3 uSunDir;\nuniform float uRelief;' : ''}`)
+      .replace('#include <common>', `#include <common>\nuniform vec3 uAmbient;\nvarying vec3 vGlow;${opts.sky || opts.instSky ? '\nvarying float vSky;' : ''}${opts.relief ? '\nvarying vec3 vRelPos;\nuniform vec3 uSunDir;\nuniform float uRelief;\nuniform sampler2D uNormals;' : ''}`)
       // luz do céu (ADR 0123): a luz do dia vale só onde o céu chega (curva suave) e nunca cai de ~5 % (o escuro total da Wiki); a luz de bloco (`vGlow`) soma por cima
       .replace('#include <color_fragment>', (opts.relief ? RELIEF_GLSL : '') + (opts.sky || opts.instSky ? 'diffuseColor.rgb *= vColor.rgb * max(uAmbient * pow(clamp(vSky, 0.0, 1.0), 1.4), vec3(0.05)) + vGlow;' : 'diffuseColor.rgb *= vColor.rgb * uAmbient + vGlow;'));
   };
