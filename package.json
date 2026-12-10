@@ -1,7 +1,7 @@
 {
   "name": "mundoblocos-2d",
   "private": true,
-  "version": "0.323.0",
+  "version": "0.324.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

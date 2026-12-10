@@ -6,7 +6,7 @@ import { oreDropFor } from '../oreDrops';
 import { recipeById } from '../recipes';
 import { MAX_DURABILITY } from '../wear';
 import { T, tileFor, tileIndex } from '../voxel';
-import { COSTA_GENERATOR_VERSION, hasGoldOre, hasMetalOres, ORVALIS_GENERATOR_VERSION, ORVALIS_METAL_RULES, OrvalisGenerator } from './generator';
+import { COSTA_GENERATOR_VERSION, hasDiamondOre, hasGoldOre, hasMetalOres, ORVALIS_GENERATOR_VERSION, ORVALIS_METAL_RULES, OrvalisGenerator } from './generator';
 
 /** Cobre e ferro do Orvalis (ADR 0226): blocos, itens, ferramentas, fundição e veios pela Minecraft Wiki. */
 describe('metais: blocos, itens e ferramentas', () => {
@@ -16,7 +16,7 @@ describe('metais: blocos, itens e ferramentas', () => {
     for (const b of [T.COPPER_ORE, T.IRON_ORE]) expect(blockToolOf(b)).toBe('pick');
     expect(itemOfBlock(T.COPPER_ORE)).toBe(Item.COBRE_BRUTO); expect(itemOfBlock(T.IRON_ORE)).toBe(Item.FERRO_BRUTO);
     expect(blockOfItem(Item.COBRE_BRUTO)).toBeNull();
-    for (let i = 197; i <= 212; i++) expect(isItem(i)).toBe(true); expect(isItem(213)).toBe(false);
+    for (let i = 197; i <= 213; i++) expect(isItem(i)).toBe(true); expect(isItem(214)).toBe(false);
   });
   it('dureza 3 como o carvão: picareta de pedra 1,15 s, de cobre (vel. 5) menos, de ferro (vel. 6) menos ainda', () => {
     const rock = breakTotalMs('block', T.IRON_ORE, 'rock')!, cu = breakTotalMs('block', T.IRON_ORE, 'copper')!, fe = breakTotalMs('block', T.IRON_ORE, 'iron')!;
@@ -52,7 +52,7 @@ describe('metais: geração', () => {
     return { n, minY, maxY, shallow };
   };
   it('versões: solo v8 e Costa v114 têm metais; as anteriores, não, e o carvão fica igual', () => {
-    expect(ORVALIS_GENERATOR_VERSION).toBe(9); expect(COSTA_GENERATOR_VERSION).toBe(115);
+    expect(ORVALIS_GENERATOR_VERSION).toBe(10); expect(COSTA_GENERATOR_VERSION).toBe(116);
     expect(hasMetalOres(7)).toBe(false); expect(hasMetalOres(8)).toBe(true); expect(hasMetalOres(113)).toBe(false); expect(hasMetalOres(114)).toBe(true);
     expect(ORVALIS_METAL_RULES.map((r) => r.blockId)).toEqual([T.COPPER_ORE, T.IRON_ORE, T.IRON_ORE]);
     const novo = new OrvalisGenerator(42, 8), velho = new OrvalisGenerator(42, 7);
@@ -80,5 +80,21 @@ describe('ouro', () => {
     const c = (g: OrvalisGenerator) => { let n = 0, lo = 999, hi = -999, sh = 0; for (let x = -60; x < 60; x += 2) for (let z = -60; z < 60; z += 2) { const top = g.column(x, z).top; for (let y = -64; y <= 100; y++) if (g.blockAt(x, y, z) === T.GOLD_ORE) { n++; lo = Math.min(lo, y); hi = Math.max(hi, y); if (y >= top - 3) sh++; } } return { n, lo, hi, sh }; };
     expect(c(new OrvalisGenerator(42, 8)).n).toBe(0);
     const r = c(new OrvalisGenerator(42, 9)); expect(r.n).toBeGreaterThan(20); expect(r.sh).toBe(0); expect(r.lo).toBeGreaterThanOrEqual(-64); expect(r.hi).toBeLessThanOrEqual(32 + 13);
+  });
+});
+
+/** Diamante do Orvalis (ADR 0228): minério e o item; ferramentas de diamante ainda não. */
+describe('diamante', () => {
+  it('bloco 492, item 213, solta 1 diamante só com picareta de ferro', () => {
+    expect(T.DIAMOND_ORE).toBe(492); expect(Item.DIAMANTE).toBe(213); expect(blockToolOf(T.DIAMOND_ORE)).toBe('pick'); expect(tileFor(T.DIAMOND_ORE, 'side')).toBe(tileIndex('orvalis/minerio-diamante'));
+    expect(itemOfBlock(T.DIAMOND_ORE)).toBe(Item.DIAMANTE);
+    for (const h of [null, Item.PICARETA_PEDRA, Item.PICARETA_COBRE]) expect(oreDropFor(T.DIAMOND_ORE, h, 1, 2, 3)).toBeNull();
+    expect(oreDropFor(T.DIAMOND_ORE, Item.PICARETA_FERRO, 1, 2, 3)).toEqual({ item: Item.DIAMANTE, count: 1 });
+  });
+  it('veios só no solo v10 e na Costa v116, em Y −63 a 16, dentro da pedra', () => {
+    expect(hasDiamondOre(9)).toBe(false); expect(hasDiamondOre(10)).toBe(true); expect(hasDiamondOre(115)).toBe(false); expect(hasDiamondOre(116)).toBe(true);
+    const c = (g: OrvalisGenerator) => { let n = 0, lo = 999, hi = -999, sh = 0; for (let x = -60; x < 60; x += 2) for (let z = -60; z < 60; z += 2) { const top = g.column(x, z).top; for (let y = -64; y <= 100; y++) if (g.blockAt(x, y, z) === T.DIAMOND_ORE) { n++; lo = Math.min(lo, y); hi = Math.max(hi, y); if (y >= top - 3) sh++; } } return { n, lo, hi, sh }; };
+    expect(c(new OrvalisGenerator(42, 9)).n).toBe(0);
+    const r = c(new OrvalisGenerator(42, 10)); expect(r.n).toBeGreaterThan(30); expect(r.sh).toBe(0); expect(r.lo).toBeGreaterThanOrEqual(-64); expect(r.hi).toBeLessThanOrEqual(16 + 23);
   });
 });
