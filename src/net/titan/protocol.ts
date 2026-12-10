@@ -1,6 +1,7 @@
 import { ORVALIS_CHEST_SLOTS } from '../../titan/chest';
 import type { Drop, ChunkRecord, TitanHeader } from '../../titan/save';
 import { BENCH_OUT, HOTBAR, OUTPUT, type InventoryData } from '../../titan/inventory';
+import { ARMOR_END, isArmorSlot } from '../../titan/armor';
 import type { VitalsData } from '../../titan/vitals';
 import type { VoxelWorld } from '../../titan/terrain';
 
@@ -177,7 +178,7 @@ export function parseTitanAction(v: unknown): TitanAction | null {
   if (a.k === 'strikeFauna' || a.k === 'feedFauna' || a.k === 'strikeGrunho') return typeof o.id === 'string' && o.id.length > 0 && o.id.length <= 40 ? { k: a.k, id: o.id, ...(a.k !== 'feedFauna' && o.c === 1 ? { c: 1 as const } : {}) } : null;
   if (a.k === 'die' || a.k === 'closeCraft') return { k: a.k };
   const inv = v as { from?: unknown; to?: unknown; recipe?: unknown; station?: Partial<CraftCell> };
-  const slot = (i: unknown): i is number => int(i, BENCH_OUT - 1) && (i as number) >= 0 && i !== OUTPUT;
+  const slot = (i: unknown): i is number => (int(i, BENCH_OUT - 1) && (i as number) >= 0 && i !== OUTPUT) || (int(i, ARMOR_END - 1) && isArmorSlot(i as number));
   if (a.k === 'moveItem') return slot(inv.from) && slot(inv.to) ? { k: 'moveItem', from: inv.from, to: inv.to } : null;
   if (a.k === 'eat') return slot(a.slot) && a.slot < HOTBAR ? { k: 'eat', slot: a.slot } : null;
   if (a.k === 'craft' || a.k === 'takeBench') {

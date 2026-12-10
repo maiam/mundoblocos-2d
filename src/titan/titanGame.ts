@@ -34,6 +34,7 @@ import { isoCamera, isoQuarterOf, isoRay, isoYawOf, ISO_RAY_MAX, ISO_REACH, ISO_
 import { type GestureTarget, InteractionGesture } from './gesture';
 import { loadPersonagem } from '../landing/personagens';
 import { BENCH_OUT, BENCH_SLOTS, BENCH_START, HOTBAR, SLOTS } from './inventory';
+import { applyArmor, ARMOR_SLOTS, ARMOR_START, armorSlotFor, isArmor, isArmorSlot, PIECE_NAMES } from './armor';
 import { CHEST_SLOTS, ORVALIS_CHEST_SLOTS } from './chest';
 import { burstFxOf, fxOf, type FxKind } from './toolFx';
 import { aimsLiquid, isBoatItem, isBow, blockOfItem, foodOf, DRINK_S, isBucket, isBucketEmpty, isMilkBucket, Item, ITEM_NAMES } from './items';
@@ -271,6 +272,8 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   const closeBtn = el('button', 'titan-btn titan-x', phead, '✕');
   closeBtn.type = 'button'; closeBtn.setAttribute('aria-label', 'Fechar');
   const invView = el('div', 'titan-invview', panel);
+  const armorCol = el('div', 'titan-armorcol', invView); // 4 espaços de armadura (ADR 0231): capacete, peitoral, calças, botas; tocar na peça da bolsa a veste, tocar na vestida a tira
+  const armorSlots = Array.from({ length: ARMOR_SLOTS }, (_, i) => { const b = mkSlot(armorCol, ARMOR_START + i); b.title = PIECE_NAMES[i]!; return b; });
   const invCol = el('div', 'titan-invcol', invView);
   const invGrid = el('div', 'titan-invgrid', invCol); // 36 espaços em 6 × 6: os 9 primeiros são a hotbar
   const panelHot = Array.from({ length: HOTBAR }, (_, i) => mkSlot(invGrid, i, String(i + 1)));
@@ -378,6 +381,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     hotSlots.forEach((b, i) => { draw(b, i); b.setAttribute('aria-pressed', String(i === session.selected)); });
     panelHot.forEach((b, i) => { draw(b, i); b.setAttribute('aria-pressed', String(i === session.selected)); });
     bagSlots.forEach((b, i) => draw(b, HOTBAR + i));
+    armorSlots.forEach((b, i) => draw(b, ARMOR_START + i));
     benchSlots.forEach((b, i) => draw(b, BENCH_START + i));
     const chestNow = stationAt?.kind === 'chest' ? chestAt(session, stationAt.x, stationAt.y, stationAt.z) : null;
     chestTitle.textContent = stationAt?.kind === 'chest' && isOrvalisChest(session.volume.get(stationAt.x, stationAt.y, stationAt.z)) ? 'Baú de Carvalho' : 'Baú de Rocha e Junco'; // o título segue o baú (ADR 0158)
@@ -644,7 +648,17 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   function tapSlot(i: number): void {
     if (i === BENCH_OUT) { takeBench(); return; }
     if (!bagOpen || bookOpen) { if (i < HOTBAR) { if (i === session.selected && !bagOpen && (foodOf(inv.get(i)?.item ?? 0) || isMilkBucket(inv.get(i)?.item))) eatSelected(); else select(i); } return; } // tocar de novo no espaço de comida escolhido: come // só em "Bolsa" os toques movem itens
-    if (sel === null) { if (inv.get(i)) sel = i; }
+    if (sel === null && isArmorSlot(i) && inv.get(i)) { // tocar na peça vestida a tira para o primeiro espaço livre
+      let to = -1; for (let k = 0; k < SLOTS; k++) if (!inv.get(k)) { to = k; break; }
+      if (to < 0) notice('Bolsa cheia');
+      else if (client) void client.act({ k: 'moveItem', from: i, to }).then((res) => { if (!res.ok) notice(res.msg ?? 'Não dá para tirar'); });
+      else inv.unequip(i);
+    } else if (sel === null && isArmor(inv.get(i)?.item)) { // tocar na peça da bolsa a veste (troca com a que estiver lá)
+      const to = armorSlotFor(inv.get(i)!.item);
+      if (client) void client.act({ k: 'moveItem', from: i, to }).then((res) => { if (!res.ok) notice(res.msg ?? 'Não dá para vestir'); });
+      else inv.equip(i);
+    }
+    else if (sel === null) { if (inv.get(i)) sel = i; }
     else if (sel === i) sel = null;
     else {
       if (client) void client.act({ k: 'moveItem', from: sel, to: i }).then((res) => { if (!res.ok) notice(res.msg ?? 'Não dá para mover para lá'); });
@@ -1063,13 +1077,15 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   }
   let hurtAtMs = -1e9, lastHurtDmg = 0; // janela de invulnerabilidade do jogador (ADR 0188)
   /** Dano levado com invulnerabilidade de 0,5 s e recuo para longe de `from`; devolve se algo foi aplicado. */
-  function takeHit(d: number, fromX?: number, fromZ?: number, knock = 1): boolean {
+  function takeHit(d: number, fromX?: number, fromZ?: number, knock = 1, armored = false): boolean {
     const now = performance.now();
     if (dashActive(dash, now)) return false; // a esquiva desvia o golpe (ADR 0189)
     const dealt = invulnDamage((now - hurtAtMs) / 1000, lastHurtDmg, d);
     if (dealt <= 0) return false;
     hurtAtMs = now; lastHurtDmg = d;
-    const absorbed = hurtVitals(vitals, dealt); onHurt(absorbed >= dealt); view.shake(absorbed >= dealt ? 0.015 : 0.03); // escudo que segura tudo: flash azul e tremor menor (ADR 0191)
+    let taken = dealt; // armadura (ADR 0231): só golpe de criatura no jogo solo; na sala o servidor já reduziu ao mandar `hurt`; queda não passa por ela
+    if (armored) { const ar = applyArmor(session.inventory, dealt); taken = ar.damage; if (ar.broken.length) notice('Uma peça de armadura quebrou.'); }
+    const absorbed = hurtVitals(vitals, taken); onHurt(absorbed >= taken); view.shake(absorbed >= taken ? 0.015 : 0.03); // escudo que segura tudo: flash azul e tremor menor (ADR 0191)
     if (fromX !== undefined && fromZ !== undefined) { const rel = Math.atan2(-(fromX - session.body.x), -(fromZ - session.body.z)) - session.yaw; hurtDir.style.transform = `rotate(${-rel}rad)`; hurtDir.classList.remove('on'); void hurtDir.offsetWidth; hurtDir.classList.add('on'); }
     if (fromX !== undefined && fromZ !== undefined) { const k = knockFrom(fromX, fromZ, session.body.x, session.body.z, KNOCK_SPEED * knock); session.body.kx = k.kx; session.body.kz = k.kz; if (session.body.onGround) { session.body.vy = Math.max(session.body.vy, 3.2); session.body.onGround = false; } }
     return true;
@@ -1389,7 +1405,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
         if (fj.phase === 'wander' && Math.hypot(fj.body.x - b.x, fj.body.z - b.z) > SIM_RADIUS) continue; // animal longe e sossegado: não gasta tempo de simulação
         if (client) continue; // na sala os bichos são da sala (mensagem `creatures`); aqui só se desenha
         const ev = stepFarejador(fj, vol, { x: b.x, y: b.y, z: b.z }, dt);
-        if (ev.hit && takeHit(ev.damage, fj.body.x, fj.body.z)) { notice(fj.kind === 'grande' ? 'O Farejador grande te acertou: 2 corações.' : 'O Farejador pequeno te acertou.'); }
+        if (ev.hit && takeHit(ev.damage, fj.body.x, fj.body.z, 1, true)) { notice(fj.kind === 'grande' ? 'O Farejador grande te acertou: 2 corações.' : 'O Farejador pequeno te acertou.'); }
         if (ev.phase === 'charge' || (fj.phase === 'charge' && now >= nextScrape)) { nextScrape = now + 520; gameAudio.playScrape(); }
       }
       const shown = session.creatures.filter((fj) => Math.hypot(fj.body.x - b.x, fj.body.z - b.z) <= SHOW_RADIUS).sort((p, q) => Math.hypot(p.body.x - b.x, p.body.z - b.z) - Math.hypot(q.body.x - b.x, q.body.z - b.z)).slice(0, SHOW_MAX); // só os mais próximos vão para o desenho (cada rig tem ~24 mil triângulos)
@@ -1418,7 +1434,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       if (active && !client) for (const g of near) {
         const ev = stepGrunho(g, vol, dt, [{ id: 'eu', x: b.x, y: b.y, z: b.z }]);
         gmoving.set(g.id, ev.moving);
-        for (const h of ev.hits) { if (takeHit(h.damage, g.body.x, g.body.z, h.knock)) notice('O Grunho te acertou com a clava.'); }
+        for (const h of ev.hits) { if (takeHit(h.damage, g.body.x, g.body.z, h.knock, true)) notice('O Grunho te acertou com a clava.'); }
       }
       const drawn = near.filter(grunhoAlive).slice(0, 40); grunhosShown = drawn.length > 0;
       view.setGrunhos(drawn.map((g) => ({ x: g.body.x, y: g.body.y, z: g.body.z, yaw: g.yaw, pose: grunhoPose(g, gmoving.get(g.id) ?? Math.hypot(g.body.vx, g.body.vz) > 0.05) })));
@@ -1443,7 +1459,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
           if (fa.phase === 'wander' && Math.hypot(fa.body.x - b.x, fa.body.z - b.z) > FAUNA_SIM_RADIUS) continue;
           const ev = stepFauna(fa, vol, dt, isFlyer(fa.kind) ? { night: flyNight, player: { x: b.x, y: b.y, z: b.z } } : undefined);
           fauna.moving.set(fa.id, ev.moving);
-          if (ev.bite && takeHit(FLYER.morcego.damage, fa.body.x, fa.body.z)) notice('O morcego te mordeu.'); // o morcego ferido revida (ADR 0206)
+          if (ev.bite && takeHit(FLYER.morcego.damage, fa.body.x, fa.body.z, 1, true)) notice('O morcego te mordeu.'); // o morcego ferido revida (ADR 0206)
         }
         if (active && orvalis) tickAmbient(session.fauna, [{ x: b.x, y: b.y, z: b.z }], vol, flyNight, Math.random, ambient.counter, dt, ambient.state); // passarinhos e morcegos nascem perto do viajante (ADR 0206)
         if (active) { const born = tickBreeding(session.fauna, fauna.counter); if (born.length) { session.metaRev++; notice('Nasceu um filhote'); } }

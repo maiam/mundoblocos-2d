@@ -1,3 +1,4 @@
+import { ARMOR_DURABILITY } from './armor';
 import { isCollectBlock } from './voxel';
 import { Item, toolOf } from './items';
 
@@ -7,6 +8,7 @@ import { Item, toolOf } from './items';
  */
 /** Durabilidade máxima por item (provisório: rocha como a pedra do Minecraft, cobre entre a pedra e o ferro). */
 export const MAX_DURABILITY: Readonly<Record<number, number>> = {
+  ...ARMOR_DURABILITY, // armaduras do Orvalis (ADR 0231)
   [Item.STONE_PICK]: 131, [Item.STONE_DAGGER]: 131,
   [Item.COPPER_PICK]: 190, [Item.COPPER_DAGGER]: 190,
   // Orvalis (ADR 0112), como o Minecraft: madeira 59, pedra 131

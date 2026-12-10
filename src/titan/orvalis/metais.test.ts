@@ -16,7 +16,7 @@ describe('metais: blocos, itens e ferramentas', () => {
     for (const b of [T.COPPER_ORE, T.IRON_ORE]) expect(blockToolOf(b)).toBe('pick');
     expect(itemOfBlock(T.COPPER_ORE)).toBe(Item.COBRE_BRUTO); expect(itemOfBlock(T.IRON_ORE)).toBe(Item.FERRO_BRUTO);
     expect(blockOfItem(Item.COBRE_BRUTO)).toBeNull();
-    for (let i = 197; i <= 213; i++) expect(isItem(i)).toBe(true); expect(isItem(231)).toBe(false);
+    for (let i = 197; i <= 213; i++) expect(isItem(i)).toBe(true); expect(isItem(247)).toBe(false);
   });
   it('dureza 3 como o carvão: picareta de pedra 1,15 s, de cobre (vel. 5) menos, de ferro (vel. 6) menos ainda', () => {
     const rock = breakTotalMs('block', T.IRON_ORE, 'rock')!, cu = breakTotalMs('block', T.IRON_ORE, 'copper')!, fe = breakTotalMs('block', T.IRON_ORE, 'iron')!;

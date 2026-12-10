@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.327.0 — Armadura (10/12/2026)
+- **ADR 0231.** 16 peças (itens 231–246: capacete, peitoral, calças e botas de cobre, ferro, ouro e diamante), 4 espaços de armadura na bolsa (toque veste/tira), redução de dano e desgaste pela Wiki (jogo solo em `takeHit`, sala no servidor ao mandar `hurt`), no save e na morte; sem visual no corpo; atlas de itens 4 × 62. Protocolo segue 18; servidor precisa do pacote novo.
+
 ## Orvalis v0.326.0 — Blocos de metal e de bruto (10/12/2026)
 - **ADR 0230.** 7 blocos (493–499) e itens 224–230 (ferro, ouro, cobre, diamante e os 3 brutos), receitas 9 ↔ 1, só soltam com a picareta do nível da Wiki; atlas de itens 4 × 58. Servidor precisa do pacote novo.
 

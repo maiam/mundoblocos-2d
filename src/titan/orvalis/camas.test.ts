@@ -41,7 +41,7 @@ describe('camas do Orvalis (ADR 0153)', () => {
 
   it('itens 179 e 180: nomes, ida e volta com o bloco e só do Orvalis', () => {
     expect(Item.CAMA_PALHA).toBe(179); expect(Item.CAMA_BRANCA).toBe(180);
-    expect(isItem(180) && !isItem(231)).toBe(true); expect(ITEM_NAMES[179]).toBe('Cama de Palha'); expect(ITEM_NAMES[180]).toBe('Cama Branca');
+    expect(isItem(180) && !isItem(247)).toBe(true); expect(ITEM_NAMES[179]).toBe('Cama de Palha'); expect(ITEM_NAMES[180]).toBe('Cama Branca');
     expect(blockOfItem(Item.CAMA_PALHA)).toBe(T.OBED); expect(blockOfItem(Item.CAMA_BRANCA)).toBe(T.OBED + 8);
     for (let id = T.OBED; id <= T.OBED_LAST; id++) expect(itemOfBlock(id)).toBe(Item.CAMA_PALHA + ((id - T.OBED) >> 3));
     for (const r of ['cama-palha', 'cama-branca']) expect(recipeById(r)!.world).toBe('orvalis');

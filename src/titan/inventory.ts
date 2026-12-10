@@ -1,3 +1,4 @@
+import { ARMOR_END, ARMOR_SLOTS, ARMOR_START, armorSlotFor, isArmorSlot } from './armor';
 import { isItem, maxStack } from './items';
 import { maxDurability } from './wear';
 import { matchBench, type Recipe, type Stackable, type Station, stationMet } from './recipes';
@@ -23,11 +24,11 @@ const isGrid = (i: number): boolean => (i >= CRAFT_START && i < OUTPUT) || (i >=
 /** `wear` = pontos de desgaste da ferramenta (ADR 0067); ausente = intacta. Só ferramentas (pilha de 1) o têm. */
 export interface Stack { item: number; count: number; wear?: number }
 type Packed = [number, number] | [number, number, number];
-export interface InventoryData { v: 1 | 2 | 3; slots: Array<Packed | null>; craft: Array<Packed | null>; /** v3: grade 3 × 3 da mesa (ausente nos saves anteriores = vazia). */ bench?: Array<Packed | null> }
+export interface InventoryData { v: 1 | 2 | 3; slots: Array<Packed | null>; craft: Array<Packed | null>; /** v3: grade 3 × 3 da mesa (ausente nos saves anteriores = vazia). */ bench?: Array<Packed | null>; /** Armadura vestida (ADR 0231): capacete, peitoral, calças, botas; ausente = nada vestido. */ armor?: Array<Packed | null> }
 
 export class Inventory {
   /** hotbar + mochila + grade 2 × 2 + (40 sem uso) + grade 3 × 3 da mesa (índices 0–49). */
-  private readonly s: Array<Stack | null> = new Array(BENCH_OUT).fill(null);
+  private readonly s: Array<Stack | null> = new Array(ARMOR_END).fill(null);
   /** Sobe a cada mudança (o save compara com a revisão gravada). */
   rev = 0;
 
@@ -75,7 +76,7 @@ export class Inventory {
   /** Esvazia tudo (hotbar, mochila e as grades) e devolve as pilhas: usado ao morrer, quando os itens caem no chão (ADR 0059). */
   takeAll(): Stack[] {
     const out: Stack[] = [];
-    for (let i = 0; i < BENCH_OUT; i++) { const c = this.s[i]; if (i === OUTPUT || !c) continue; out.push({ ...c }); this.s[i] = null; }
+    for (let i = 0; i < ARMOR_END; i++) { const c = this.s[i]; if (i === OUTPUT || i === BENCH_OUT || !c) continue; out.push({ ...c }); this.s[i] = null; }
     if (out.length) this.rev++;
     return out;
   }
@@ -117,9 +118,13 @@ export class Inventory {
    * item diferente → troca. Devolve se algo mudou.
    */
   move(from: number, to: number): boolean {
-    if (from === to || from < 0 || from >= BENCH_OUT || from === OUTPUT || to < 0 || to >= BENCH_OUT || to === OUTPUT) return false;
+    if (from === to || from < 0 || from >= ARMOR_END || from === OUTPUT || from === BENCH_OUT || to < 0 || to >= ARMOR_END || to === OUTPUT || to === BENCH_OUT) return false;
     const a = this.s[from], b = this.s[to];
     if (!a) return false;
+    // espaços de armadura (ADR 0231): só recebem a peça do próprio tipo, e a que sai da troca também precisa caber no espaço de onde veio
+    if (isArmorSlot(to) && armorSlotFor(a.item) !== to) return false;
+    if (isArmorSlot(from) && b && armorSlotFor(b.item) !== from) return false; // a troca devolveria ao espaço de armadura algo que não é a peça dele
+    if (isArmorSlot(to) && isArmorSlot(from)) return false;
     if (isGrid(to) && a.count > 1) {
       // nas grades de fabricação (pessoal e da mesa) entra 1 por vez
       if (b && (b.item !== a.item || b.count >= maxStack(a.item))) return false;
@@ -176,6 +181,19 @@ export class Inventory {
     for (let i = 0; i < SLOTS; i++) this.s[i] = d[i];
     this.add(result.item, result.count); // cabe: conferido acima (sobe a revisão)
     return 'ok';
+  }
+
+  /** Veste a peça do espaço `from` (troca com a que já estiver no espaço de armadura dela, que volta para `from`). Devolve se algo mudou (ADR 0231). */
+  equip(from: number): boolean {
+    const c = this.s[from];
+    const to = c ? armorSlotFor(c.item) : -1;
+    return to >= 0 && from !== to && !isArmorSlot(from) && this.move(from, to);
+  }
+  /** Tira a peça vestida para o primeiro espaço livre da hotbar/mochila; devolve o espaço escolhido (ou -1 se a bolsa está cheia ou o espaço está vazio). */
+  unequip(armorSlot: number): number {
+    if (!isArmorSlot(armorSlot) || !this.s[armorSlot]) return -1;
+    for (let i = 0; i < SLOTS; i++) if (!this.s[i]) return this.move(armorSlot, i) ? i : -1;
+    return -1;
   }
 
   /** Troca todas as pilhas de `from` por `to` (hotbar, mochila e grade), uma a uma e com a mesma quantidade. Devolve quantas unidades trocou. Usado na migração da cápsula (ADR 0045). */
@@ -245,7 +263,8 @@ export class Inventory {
   toData(): InventoryData {
     const pack = (c: Stack | null): Packed | null => (c ? (c.wear ? [c.item, c.count, c.wear] : [c.item, c.count]) : null);
     const bench = this.s.slice(BENCH_START, BENCH_OUT).map(pack);
-    return { v: 3, slots: this.s.slice(0, SLOTS).map(pack), craft: this.s.slice(SLOTS, SLOTS + CRAFT_SLOTS).map(pack), ...(bench.some(Boolean) ? { bench } : {}) };
+    const armor = this.s.slice(ARMOR_START, ARMOR_END).map(pack);
+    return { v: 3, slots: this.s.slice(0, SLOTS).map(pack), craft: this.s.slice(SLOTS, SLOTS + CRAFT_SLOTS).map(pack), ...(bench.some(Boolean) ? { bench } : {}), ...(armor.some(Boolean) ? { armor } : {}) };
   }
 
   /** Lê um registro gravado, descartando o que não for válido (item desconhecido, contagem fora do limite). */
@@ -269,6 +288,7 @@ export class Inventory {
     } else read(o?.slots, SLOTS, 0);
     read(o?.craft, CRAFT_SLOTS, SLOTS);
     read(o?.bench, BENCH_SLOTS, BENCH_START); // saves anteriores: sem grade da mesa = vazia
+    if (Array.isArray(o?.armor)) for (let p = 0; p < ARMOR_SLOTS; p++) { const e = (o!.armor as unknown[])[p] as Packed | null; if (Array.isArray(e) && armorSlotFor(e[0]) === ARMOR_START + p) read([e], 1, ARMOR_START + p); } // cada peça só no espaço certo
     return inv;
   }
 }
