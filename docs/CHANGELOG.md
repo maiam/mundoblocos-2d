@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.351.0 — Entrada da mina na montanha (10/12/2026, Costa v118)
+- **ADR 0247 (entrega 1 de 4 da grande caverna da sala 102).** Trilha do Portão norte, portal de pedra, túnel de 5 × 4 com tochas e antecâmara na montanha ao norte da vila (`titan/orvalis/mina.ts`); sem árvore nem gruta na área (a gruta da sala 102 fica onde estava, só o túnel dela contorna a mina). Gerador da Costa v118: **o servidor precisa do pacote novo**; protocolo segue 21. Próximas: grande caverna (mapa de altura com água), aranhas e morcegos, labirinto com a Rainha.
+
 ## Orvalis v0.350.0 — Nível dos mobs (10/12/2026)
 - **ADR 0246 (proposta A aprovada).** O rótulo da mira mostra "Nv N" do mob (o `level` de `KILL_XP`) e muda de cor pela diferença para o seu nível (cinza, branco, amarelo, vermelho). Só informativo: vida e dano não mudam; sem rede nem save.
 
