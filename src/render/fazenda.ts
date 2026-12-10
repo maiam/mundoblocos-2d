@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { tintMeshes } from './entityLight';
 import type { FaunaKind, FaunaPose } from '../titan/fauna';
 
 /**
@@ -40,6 +41,8 @@ export function partGeometry(p: FazendaPart, order: readonly string[], size: rea
 }
 
 export class FazendaView {
+  /** Nível de céu (0–15) de uma posição; ligado pelo renderer (ADR 0245). Sem ele os animais ficam com a luz do dia inteira. */
+  light: ((x: number, y: number, z: number) => number) | null = null;
   private readonly mats = {} as Record<FazendaKey, THREE.MeshBasicMaterial>;
   /** Cópia avermelhada de cada material, para o clarão de dano (ADR 0192). */
   private readonly flashMats = {} as Record<FazendaKey, THREE.MeshBasicMaterial>;
@@ -88,6 +91,7 @@ export class FazendaView {
       rig.group.rotation.set(it.pose.hang ? Math.PI : 0, it.yaw, 0, 'YXZ'); // o morcego pendurado fica de cabeça para baixo, preso ao teto (ADR 0206)
       rig.group.scale.setScalar(it.scale ?? 1);
       this.pose(key, rig, it.pose);
+      if (this.light) tintMeshes(rig.meshes, this.light(Math.floor(it.x), Math.floor(it.y + 0.5), Math.floor(it.z)));
       const fl = (it.pose.flash ?? 0) > 0;
       if (fl !== rig.flashed) { rig.flashed = fl; for (const m of rig.meshes) m.material = fl ? this.flashMats[key] : this.mats[key]; }
     }

@@ -47,6 +47,7 @@
 | 0095 | **Ficha do personagem e atributos: entrega 2 (10/12/2026, ADR 0240).** |
 | 0096 | **Herói na sala: XP, nível e atributos online, protocolo 20 (10/12/2026, ADR 0241).** |
 | 0097 | **Profissões e títulos (10/12/2026, ADR 0242).** |
+| 0100 | **Luz do céu nas entidades (10/12/2026, ADR 0245).** |
 | 0099 | **Skin e água na sala (10/12/2026, ADR 0244).** |
 | 0098 | **Bônus de profissão (10/12/2026, ADR 0243).** |
 | 0094 | **Experiência, nível e ficha do personagem: entrega 1 (10/12/2026, ADR 0239).** |
@@ -142,6 +143,7 @@
 | 0095 | **Aceita** — Ficha do personagem e atributos (entrega 2): tela Ficha (tecla P), 35 pontos (1 por nível + 1 por marco), Vigor/Força/Destreza com teto 10 e bônus por tabela, vida em 2 fileiras, XP da primeira fabricação; sala só leitura | [adr/0240](adr/0240-ficha-atributos-entrega-2.md) |
 | 0096 | **Aceita** — Herói na sala (entrega 3): servidor autoritativo de XP/nível/atributos, mensagem `hero`, ação `spend`, `lv` nos jogadores, `SavedPlayer.hero`, protocolo 20; corrige vida >20 ao reabrir (`MAX_HEALTH_CAP`). Ver ADR 0241. |
 | 0097 | **Aceita** — Profissões e títulos (entrega 4): Mineração/Colheita/Pesca/Combate derivadas dos contadores da ficha (`PROFESSIONS`), evento `title`, só prestígio, sem bônus; nível dos mobs adiado. Ver ADR 0242. |
+| 0100 | **Aceita** — Luz do céu nas entidades (animais, NPCs, Grunho, remotos, itens soltos, mão): `entityLight.ts` (`skyFactor`, `tintMeshes`), só visual. Ver ADR 0245. |
 | 0099 | **Aceita** — Skin do personagem (`hello.skin` → `sk`) e altura da água (`flow`, 0,5 s, welcome completo) espelhadas na sala; protocolo 21. Ver ADR 0244. |
 | 0098 | **Aceita** — Bônus de profissão: `PROF_BONUS` por posição do título (minério −2 %, colheita +5 % de item extra, pesca −3 % de espera, dano +1 %), derivados dos contadores; mobs sem nível. Ver ADR 0243. |
 | 0094 | **Aceita** — Experiência, nível 1–30 e ficha do personagem (entrega 1): `titan/progress.ts` (curva, tabelas de XP, queda por nível), XP de abate/minério/colheita/pesca, save `header.hero` (versão 10), barra de XP e aviso de nível; atributos e ficha na entrega 2, sala na 3 | [adr/0239](adr/0239-experiencia-nivel-ficha-entrega-1.md) |
