@@ -10,5 +10,8 @@
 2. **v0.331.0 — madeira e folhas:** lateral das toras de cerejeira e bétula em riscos verticais de fibra (`make-orvalis-toras.py`); folhas de carvalho, cerejeira e bétula com o ruído por pixel trocado por riscos de 2–4 px (`make-orvalis-folhas.py`; continuam 30 % de furos e a contagem fixa de cada tom, ADR 0174). Tábuas e topo das toras já eram faixas/anéis chapados e ficam; a tora de carvalho e o vidro não vêm de script de pincelada e ficam.
 3. **v0.332.0 — abóbora, melancia e corais:** o ruído por pixel dessas texturas virou `stroke_field` (riscos de 2–6 px no sentido do padrão: gomos e listras na vertical, línguas do coral de fogo na vertical, anéis do chifre na horizontal). Fornalha, minérios, blocos de metal/bruto, tijolos e portas já são estrutura desenhada (juntas, veios, pepitas, rebites) sobre fundo chapado ou sobre o Pedregulho e **ficam como estão**; o coral de tubo, cérebro e bolha também (formas, não ruído).
 
-## Fora do escopo (decisão do dono pendente)
+## Entrega 4 — Pedregulho (v0.334.0, autorizada pelo dono)
+O dono liberou a pincelada do Pedregulho: `pedregulho()` em `make-orvalis-blocos16.py` mantém os 4 tons da arte dele e pincela (fundo liso + riscos), gera `orvalis_pedra_lateral/topo_v2_16x16.png` no pacote Krita (precedência sobre o `orvalis_pedra_bruta_v2_32x32.png`, que fica sem uso) e os minérios e blocos brutos passam a usá-lo de fundo (sem pedra diferente por baixo).
+
+## Fora do escopo (superado pela entrega 4)
 O **Pedregulho** (tile `orvalis/pedra`, bloco 92) é arte do dono (ADR 0200) e **não é refeito**; os minérios o usam de fundo. O Titã segue com a arte dele.

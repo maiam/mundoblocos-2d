@@ -69,5 +69,7 @@
   "bloco-diamante": "orvalis_bloco_diamante_v2_16x16.png",
   "bloco-ferro-bruto": "orvalis_bloco_ferro_bruto_v2_16x16.png",
   "bloco-ouro-bruto": "orvalis_bloco_ouro_bruto_v2_16x16.png",
-  "bloco-cobre-bruto": "orvalis_bloco_cobre_bruto_v2_16x16.png"
+  "bloco-cobre-bruto": "orvalis_bloco_cobre_bruto_v2_16x16.png",
+  "pedra-lateral": "orvalis_pedra_lateral_v2_16x16.png",
+  "pedra-topo": "orvalis_pedra_topo_v2_16x16.png"
 }
