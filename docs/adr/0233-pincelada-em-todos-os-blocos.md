@@ -13,5 +13,8 @@
 ## Entrega 4 — Pedregulho (v0.334.0, autorizada pelo dono)
 O dono liberou a pincelada do Pedregulho: `pedregulho()` em `make-orvalis-blocos16.py` mantém os 4 tons da arte dele e pincela (fundo liso + riscos), gera `orvalis_pedra_lateral/topo_v2_16x16.png` no pacote Krita (precedência sobre o `orvalis_pedra_bruta_v2_32x32.png`, que fica sem uso) e os minérios e blocos brutos passam a usá-lo de fundo (sem pedra diferente por baixo).
 
+## Entrega 5 — lateral da tora de carvalho (v0.335.0, pedido do dono)
+`make-orvalis-toras.py` ganhou `carvalho`: a lateral (`orvalis_tora_carvalho_v2_16x16.png`) é refeita no mesmo método da cerejeira e da bétula (colunas alternadas + riscos verticais, 4 tons do carvalho original); o topo do carvalho segue a arte original.
+
 ## Fora do escopo (superado pela entrega 4)
 O **Pedregulho** (tile `orvalis/pedra`, bloco 92) é arte do dono (ADR 0200) e **não é refeito**; os minérios o usam de fundo. O Titã segue com a arte dele.

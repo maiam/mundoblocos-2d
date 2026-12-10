@@ -16,9 +16,10 @@ from PIL import Image
 # (mais escuro, escuro, médio, claro): o topo usa só os três últimos; o carvalho é (72,46,39) (116,80,58) (161,116,78) (198,155,105).
 PALETTES = {
     'cerejeira': [(66, 43, 53), (112, 68, 80), (159, 98, 101), (206, 136, 114)],
+    'carvalho': [(72, 46, 39), (116, 80, 58), (161, 116, 78), (198, 155, 105)],  # só a lateral é refeita aqui (ADR 0233); o topo do carvalho segue a arte original
     'betula': [(113, 96, 82), (166, 147, 121), (213, 200, 173), (242, 231, 208)],
 }
-SEEDS = {'cerejeira': 41, 'betula': 43}
+SEEDS = {'cerejeira': 41, 'betula': 43, 'carvalho': 47}
 
 
 def topo(name: str) -> Image.Image:
@@ -60,6 +61,9 @@ def main() -> None:
     ap = argparse.ArgumentParser(); ap.add_argument('--out', default='assets-src/orvalis-voxel/krita-pixelart-16px/')
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     for name in PALETTES:
+        if name == 'carvalho':  # a lateral mantém o nome do arquivo do manifesto; o topo é a arte original
+            lateral(name).save(f'{a.out}orvalis_tora_carvalho_v2_16x16.png')
+            continue
         topo(name).save(f'{a.out}orvalis_tora_{name}_topo_v2_16x16.png')
         lateral(name).save(f'{a.out}orvalis_tora_{name}_lateral_v2_16x16.png')
 

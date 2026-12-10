@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.335.0 — Lateral da tora de carvalho pincelada (10/12/2026)
+- **ADR 0233, entrega 5.** Lateral da tora de carvalho refeita em `make-orvalis-toras.py` (pincelada vertical, mesma paleta); normais acompanham. Só arte.
+
 ## Orvalis v0.334.0 — Pedregulho pincelado (10/12/2026)
 - **ADR 0233, entrega 4.** Pedregulho (bloco 92) pincelado a pedido do dono, com os 4 tons da arte original; minérios e blocos brutos usam o mesmo fundo; normais acompanham. Só arte.
 
