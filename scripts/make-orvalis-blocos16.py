@@ -82,9 +82,32 @@ def painted(idx, ramp, h=W, w=W):
     return im
 
 
+DIRS_H = [(1, 0), (1, 0), (1, 0), (1, -1), (1, 1)]  # pinceladas: horizontais, com diagonais ocasionais (ADR 0233 e 0234)
+
+
+def brush_idx(seed, shares, h=W, w=W, dirs=None, lens=(2, 3, 3, 4), density=0.10):
+    """Índices de rampa em pinceladas: fundo liso no tom mais frequente e riscos curtos dos demais tons (sorteados pela fatia de cada um), com volta nas bordas."""
+    r = random.Random(seed)
+    dirs = dirs or DIRS_H
+    base = max(range(len(shares)), key=lambda k: shares[k])
+    idx = [[base] * w for _ in range(h)]
+    others = [k for k in range(len(shares)) if k != base]
+    weights = [shares[k] for k in others]
+    for _ in range(max(3, int(w * h * density))):
+        x, y = r.randrange(w), r.randrange(h)
+        dx, dy = r.choice(dirs); n = r.choice(lens); t = r.choices(others, weights)[0]
+        for i in range(n):
+            idx[(y + dy * i) % h][(x + dx * i) % w] = t
+    return idx
+
+
+def brush(seed, ramp, shares, h=W, w=W, dirs=None, lens=(2, 3, 3, 4), density=0.10):
+    return painted(brush_idx(seed, shares, h, w, dirs, lens, density), ramp, h, w)
+
+
 def noisy(seed, ramp, shares, h=W, w=W, sx=(1, 2, 4), wt=(5, 3, 2)):
-    f = mix([(field(seed + i, s, s, w, h), k) for i, (s, k) in enumerate(zip(sx, wt))], w, h)
-    return painted(quant(f, shares), ramp, h, w)
+    """Preenchimento de material: agora em pinceladas (ADR 0234); `sx`/`wt` ficaram só por compatibilidade."""
+    return brush(seed, ramp, shares, h, w, density=0.12 if h * w > 64 else 0.08)
 
 
 def put(im, x, y, c):
@@ -192,7 +215,7 @@ def areia():
 
 def pedra_lisa():
     f = mix([(field(141, 2, 2), 3), (field(142, 4, 4), 3), (field(143, 1, 1), 1)])
-    im = painted(quant(f, [0.12, 0.38, 0.32, 0.14, 0.04]), PEDRA)
+    im = brush(141, PEDRA, [0.12, 0.38, 0.32, 0.14, 0.04])
     r = random.Random(17)
     for _ in range(2):  # uma rachadura curta, só um traço
         x, y = r.randrange(2, W - 6), r.randrange(2, W - 3)
@@ -236,7 +259,7 @@ def bloco_tijolos():
 
 def laje_topo():
     f = mix([(field(145, 2, 2), 3), (field(146, 4, 4), 3), (field(147, 1, 1), 1)])
-    im = painted(quant(f, [0.10, 0.36, 0.32, 0.16, 0.06]), PEDRA)
+    im = brush(145, PEDRA, [0.10, 0.36, 0.32, 0.16, 0.06])
     for i in range(W):  # moldura de 1 px: a laje é uma peça lavrada
         put(im, i, 0, PEDRA[3]); put(im, 0, i, PEDRA[3]); put(im, i, W - 1, PEDRA[1]); put(im, W - 1, i, PEDRA[1])
     return im
@@ -307,7 +330,7 @@ def terra_infertil():
 
 def bloco_argila():
     f = mix([(field(191, 1, 4), 3), (field(192, 4, 2), 2), (field(193, 1, 1), 1)])
-    return painted(quant(f, [0.14, 0.36, 0.34, 0.16]), ARGILA)
+    return brush(191, ARGILA, [0.14, 0.36, 0.34, 0.16], dirs=[(1, 0), (1, 0), (1, -1)], lens=(3, 4, 4, 5))
 
 
 def cobble(seed, ramp, mortar):
@@ -439,7 +462,7 @@ def bloco_bruto(m):
 
 def bloco_carvao():
     f = mix([(field(211, 2, 2), 3), (field(212, 1, 1), 2), (field(213, 4, 4), 2)])
-    im = painted(quant(f, [0.22, 0.44, 0.26, 0.08]), CARVAO)
+    im = brush(211, CARVAO, [0.22, 0.44, 0.26, 0.08])
     r = random.Random(29)
     for _ in range(5):
         put(im, r.randrange(W), r.randrange(W), (112, 114, 132))
@@ -495,7 +518,7 @@ def melancia_topo():
 
 def alga_seca():
     f = mix([(field(241, 8, 1), 4), (field(242, 2, 1), 3), (field(243, 1, 1), 2)])
-    im = painted(quant(f, [0.2, 0.36, 0.28, 0.16]), ALGA)
+    im = brush(241, ALGA, [0.2, 0.36, 0.28, 0.16], dirs=[(1, 0), (1, 0), (1, 1)], lens=(3, 4, 5))
     for y in (3, 11):  # duas cintas de fibra trançada
         for x in range(W):
             put(im, x, y, scale(ALGA[0], 0.85) if x % 2 else ALGA[1])

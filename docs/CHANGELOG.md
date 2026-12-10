@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.330.0 — Pincelada: terrenos, solo e pedra de obra (10/12/2026)
+- **ADR 0233, entrega 1.** `noisy` do `make-orvalis-blocos16.py` passa a pincelar (areia, caminho, terra infértil, pedra lisa, laje, argila, carvão, alga seca e fundos de lateral); o mapa de normais acompanha. O Pedregulho (arte do dono) não muda.
+
 ## Orvalis v0.329.0 — Pedregulho (10/12/2026)
 - Correção de nome pedida pelo dono: o bloco 92 ("Pedra"/"pedra bruta") passa a se chamar **Pedregulho** no jogo e nos documentos. Sem mudança de id, arte, save ou protocolo.
 
