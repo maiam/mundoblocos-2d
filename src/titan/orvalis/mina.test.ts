@@ -29,8 +29,8 @@ describe('a mina no gerador da Costa v118', () => {
     const y = m.floorAt(-20) + 1;
     expect(g.blockAt(7, y, -20)).not.toBe(T.AIR);
   });
-  for (const seed of SEEDS) it(`seed ${seed}: o túnel é percorrível da boca até a antecâmara`, () => {
-    const g = gen(seed), top = g.column(7, MINE.zMouth).top, m = buildMine(top);
+  for (const seed of SEEDS) it(`seed ${seed}: o túnel é percorrível da boca até a antecâmara (v118; a v119 a liga à escada da caverna)`, () => {
+    const g = gen(seed, 118), top = g.column(7, MINE.zMouth).top, m = buildMine(top);
     // caminha pelo piso: a cada Z, 4 blocos livres sobre piso sólido (terra batida), em todo X do túnel
     for (let z = MINE.zMouth; z >= MINE.zRampEnd; z--) for (let x = MINE.x0; x <= MINE.x1; x++) {
       const f = m.floorAt(z);
@@ -46,7 +46,7 @@ describe('a mina no gerador da Costa v118', () => {
     expect(l.length).toBeGreaterThan(8);
     const m = buildMine(g.column(7, MINE.zMouth).top);
     for (const t of m.torches) { expect(l.some((e) => e.x === t.x && e.y === t.y && e.z === t.z && e.id === t.id)).toBe(true); expect(g.blockAt(t.x, t.y, t.z)).toBe(t.id); }
-    expect(gen(42, 117).lights!.length).toBe(l.length - m.torches.length);
+    expect(gen(42, 118).lights!.length).toBe(gen(42, 117).lights!.length + m.torches.length); // (a v119 soma ainda as da caverna)
   });
   for (const seed of SEEDS) it(`seed ${seed}: sem árvore nem gruta na área da mina, e a trilha é de terra batida`, () => {
     const g = gen(seed), m = buildMine(g.column(7, MINE.zMouth).top);
@@ -55,7 +55,7 @@ describe('a mina no gerador da Costa v118', () => {
     expect(g.column(7, -5).surface).toBe(T.PATH);
   });
   it('o mapa fora da área da mina não mudou (comparação com a v117)', () => {
-    const a = gen(128064, 117), b = gen(128064);
+    const a = gen(128064, 117), b = gen(128064, 118);
     let diff = 0;
     // só o que está longe da mina e da gruta (o túnel da gruta contorna a mina)
     for (let z = -50; z <= 40; z += 3) for (let x = -20; x <= 40; x += 3) {
