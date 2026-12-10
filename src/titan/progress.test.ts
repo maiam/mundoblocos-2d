@@ -90,3 +90,16 @@ describe('progresso (ADR 0239)', () => {
     expect(heroFromData(JSON.parse(JSON.stringify(heroToData(s.hero)))).crafted).toEqual(new Set(['mesa', 'tocha']));
   });
 });
+
+describe('profissões e títulos (ADR 0242)', () => {
+  it('título por contagem, falta para o próximo e aviso ao subir', async () => {
+    const m = await import('./progress');
+    expect(m.titleOf('ores', 0)).toBe('Garimpeiro'); expect(m.titleOf('ores', 10)).toBe('Minerador'); expect(m.titleOf('ores', 9999)).toBe('Senhor da Rocha');
+    expect(m.toNextRank('ores', 4)).toBe(6); expect(m.toNextRank('ores', 300)).toBe(0); expect(m.titleOf('crafts', 5)).toBe('');
+    const s = { hero: m.newHero(), heroFx: [] as import('./progress').HeroEvent[] };
+    for (let i = 0; i < 10; i++) m.awardOre(s, T.COAL_ORE, 'x');
+    const t = s.heroFx.filter((e) => e.t === 'title');
+    expect(t).toEqual([{ t: 'title', label: 'Minerador' }]);
+    expect(m.heroEventsFromWire([{ t: 'title', label: 'Minerador' }, { t: 'title', label: '' }])).toEqual([{ t: 'title', label: 'Minerador' }]);
+  });
+});

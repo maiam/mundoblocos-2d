@@ -1,5 +1,5 @@
 import { flashStrength, newLightning, stepLightning, thunderDelay, thunderGain, type Strike } from './lightning';
-import { MAX_LEVEL, ATTR_CAP, ATTR_NAMES, ATTRS, applyHeroBonuses, attrEffect, bonusOf, MILESTONE_EVERY, MILESTONE_POINTS, pointsAt, spendPoint, xpToNext } from './progress';
+import { MAX_LEVEL, ATTR_CAP, ATTR_NAMES, ATTRS, applyHeroBonuses, attrEffect, bonusOf, MILESTONE_EVERY, MILESTONE_POINTS, PROFESSIONS, pointsAt, spendPoint, titleOf, toNextRank, xpToNext } from './progress';
 import { crackleGain, crackleGap, CRACKLE_RANGE } from './fireFx';
 import './titan.css';
 import { titanAtlasUrl, titanCracksUrl, titanHotbarUrl, titanLanternAtlasUrl, titanReedUrl, titanCultivoUrl, titanWorkbenchAtlasUrl, titanBasaltUrl, titanLakeUrl, titanLake8Url, orvalisWaterUrl, orvalisWater8Url, titanAtlas8Url, titanNormalsUrl, titanMargemAtlasUrl, titanEscadaAtlasUrl, titanBauAtlasUrl, titanBraseiroAtlasUrl, titanJuncoTileUrl, titanDegrauPedraUrl, titanDegrauMadeiraUrl, titanCercaMadeiraUrl, titanPortaMadeiraUrl, titanMuretaPedraUrl, orvalisHortaUrl, titanPortaUrl, titanCamaAtlasUrl, titanHudUrl, titanNozAtlasUrl, titanFarejadorAtlasUrl, orvalisFazendaUrls, orvalisGrunhoUrl, orvalisBentoUrl, orvalisAmeliaUrl, orvalisTomeUrl, orvalisGasparUrl, orvalisCamasUrl, orvalisBauUrl, orvalisFogoUrl, orvalisAstrosUrl, orvalisNuvensUrl } from '../render/art/titan';
@@ -249,6 +249,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     if (!session.heroFx.length) return;
     for (const e of session.heroFx.splice(0)) {
       if (e.t === 'xp') { xpGain.textContent = `+${e.amount} XP · ${e.label}`; xpGain.classList.remove('on'); void xpGain.offsetWidth; xpGain.classList.add('on'); window.clearTimeout(xpGainTimer); xpGainTimer = window.setTimeout(() => xpGain.classList.remove('on'), 2200); }
+      else if (e.t === 'title') toast(`Novo título: ${e.label}`, 4500);
       else { toast(`Nível ${e.level}! +${pointsAt(e.level)} ponto${pointsAt(e.level) > 1 ? 's' : ''} de atributo${e.level % MILESTONE_EVERY === 0 ? ' · marco alcançado' : ''}`, 4500); gameAudio.playLevelUp(); xpBar.classList.remove('up'); void xpBar.offsetWidth; xpBar.classList.add('up'); }
     }
     playerDirty = true; // o XP vai ao save
@@ -477,7 +478,8 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       el('small', '', row, attrEffect(h, a));
     }
     el('b', '', colC, 'Estatísticas');
-    for (const [k, v] of [['Abates', h.stats.kills], ['Minérios', h.stats.ores], ['Colheitas', h.stats.crops], ['Peixes', h.stats.fish], ['Receitas feitas', h.crafted.size]] as const) { const r = el('div', 'stat', colC); el('span', '', r, k); el('b', '', r, String(v)); }
+    for (const p of PROFESSIONS) { const v = h.stats[p.stat], nx = toNextRank(p.stat, v), r = el('div', 'stat', colC); el('span', '', r, `${p.name} · ${titleOf(p.stat, v)}`); el('b', '', r, String(v)); if (nx > 0) r.title = `Faltam ${nx} para o próximo título`; }
+    { const r = el('div', 'stat', colC); el('span', '', r, 'Receitas feitas'); el('b', '', r, String(h.crafted.size)); }
     el('b', '', colC, 'Equipamento');
     let def = 0;
     for (let i = 0; i < ARMOR_SLOTS; i++) { const it = inv.get(ARMOR_START + i)?.item; if (it) def += ARMOR[it]?.points ?? 0; const r = el('div', 'stat', colC); el('span', '', r, PIECE_NAMES[i]!); el('b', '', r, it ? (ITEM_NAMES[it] ?? '—') : '—'); }
