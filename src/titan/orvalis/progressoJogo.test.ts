@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { breakOrCollect } from '../actions';
+import { breakOrCollect, dieAndRespawn } from '../actions';
 import { attackFauna, attackGrunho } from '../combat';
 import { newGrunho } from '../grunho';
 import { HOTBAR, BAG } from '../inventory';
 import { Item } from '../items';
-import { xpToNext } from '../progress';
+import { applyHeroBonuses, xpToNext } from '../progress';
+import { craftFor, RECIPES, recipeById } from '../recipes';
 import { MemoryTitanStorage } from '../save';
 import { flush, headerOf, openSession } from '../session';
 import { T } from '../voxel';
@@ -51,5 +52,32 @@ describe('XP nas ações do jogo (ADR 0239)', () => {
     await flush(st, s);
     const back = await open(st);
     expect(back.hero).toEqual(s.hero); expect(back.hero.xp).toBeLessThan(xpToNext(3));
+  });
+  it('Força aumenta o dano corpo a corpo; a flecha (dano dado) não muda', async () => {
+    const s = await open(); hold(s, Item.CLAVA_MADEIRA);
+    const a = newGrunho({ id: 'g:f1', x: 10, y: 70, z: 10, campX: 10, campZ: 10 }, 42); s.grunhos = [a];
+    const base = attackGrunho(s, 0, 'p', { crit: false }).damage;
+    s.hero.attrs.forca = 10;
+    const b = newGrunho({ id: 'g:f2', x: 10, y: 70, z: 10, campX: 10, campZ: 10 }, 42); s.grunhos = [b];
+    const forte = attackGrunho(s, 0, 'p', { crit: false }).damage;
+    expect(forte).toBeGreaterThan(base); expect(forte).toBeCloseTo(base * 1.2, 0);
+    const c = newGrunho({ id: 'g:f3', x: 10, y: 70, z: 10, campX: 10, campZ: 10 }, 42); s.grunhos = [c];
+    expect(attackGrunho(s, 0, 'p', { damage: 3, ranged: true }).damage).toBe(3);
+  });
+  it('Vigor vale ao abrir o save e ao renascer; a primeira fabricação rende XP', async () => {
+    const st = new MemoryTitanStorage(); const s = await open(st);
+    s.hero.level = 6; s.hero.points = 0; s.hero.attrs.vigor = 5; applyHeroBonuses(s);
+    expect(s.vitals.maxHealth).toBe(25);
+    await flush(st, s);
+    const back = await open(st);
+    expect(back.vitals.maxHealth).toBe(25); expect(back.hero.attrs.vigor).toBe(5);
+    dieAndRespawn(back);
+    expect(back.vitals.maxHealth).toBe(25); expect(back.vitals.health).toBe(25);
+    const r = recipeById('tabuas-carvalho') ?? recipeById('tabua-carvalho');
+    const rec = r ?? RECIPES.find((x) => x.world === 'orvalis' && x.station === 'personal')!;
+    for (const i of rec.ingredients) back.inventory.add(i.item, i.count * 2);
+    const x0 = back.hero.xp;
+    expect(craftFor(back, rec, null).ok).toBe(true); expect(back.hero.xp).toBeGreaterThan(x0);
+    const x1 = back.hero.xp; expect(craftFor(back, rec, null).ok).toBe(true); expect(back.hero.xp).toBe(x1); // repetir não rende
   });
 });

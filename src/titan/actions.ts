@@ -1,5 +1,5 @@
 import { tickWater } from './water';
-import { awardCrop, awardFish, awardOre } from './progress';
+import { applyHeroBonuses, awardCrop, awardFish, awardOre } from './progress';
 import { hoeResult, shovelResult } from './soil';
 import { isMilkBucket, bedItemOf, blockOfItem, dropCountOf, foodOf, bucketEmptied, bucketFilled, isBoatItem, isBow, isBucket, isBucketEmpty, isHoe, isPick, isShovel, Item, ITEM_NAMES, itemOfBlock, maxStack } from './items';
 import type { Drop } from './save';
@@ -908,6 +908,7 @@ export function dieAndRespawn(s: TitanSession): number {
   s.body = newBody(a.x, a.y, a.z);
   s.yaw = a.yaw; s.pitch = -0.12;
   revive(s.vitals);
+  applyHeroBonuses(s); s.vitals.health = s.vitals.maxHealth; // renasce com a vida máxima que o Vigor deu (ADR 0240)
   return stacks.length;
 }
 

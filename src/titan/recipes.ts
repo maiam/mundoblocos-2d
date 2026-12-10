@@ -1,4 +1,5 @@
 import type { Inventory } from './inventory';
+import { awardCraft, type HeroHolder } from './progress';
 import { Item } from './items';
 
 /**
@@ -231,6 +232,20 @@ export function craft(inv: Inventory, r: Recipe, at: Station | null): { ok: bool
   if (!stationMet(r, at)) return { ok: false, reason: 'station' };
   const res = inv.tryCraft(r.ingredients, r.result);
   return { ok: res === 'ok', reason: res };
+}
+
+/** `craft` pela sessão: além de fabricar, a primeira vez de cada receita rende XP (ADR 0240). Jogo solo e sala usam esta, nunca `craft` solto. */
+export function craftFor(s: HeroHolder & { inventory: Inventory }, r: Recipe, at: Station | null): { ok: boolean; reason: CraftReason } {
+  const res = craft(s.inventory, r, at);
+  if (res.ok) awardCraft(s, r.id, r.name);
+  return res;
+}
+/** Retirada da saída da grade 3 × 3 pela sessão: idem `craftFor`. */
+export function takeBenchFor(s: HeroHolder & { inventory: Inventory }, at: Station | null): ReturnType<Inventory['takeBenchResult']> {
+  const r = s.inventory.benchRecipe();
+  const res = s.inventory.takeBenchResult(at);
+  if (res === 'ok' && r) awardCraft(s, r.id, r.name);
+  return res;
 }
 
 /** Motivo pelo qual o cartão está indisponível agora (ou `null` se pode fabricar): estação, ingredientes e, depois do débito simulado, espaço. */
