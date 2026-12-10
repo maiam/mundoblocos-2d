@@ -2,6 +2,7 @@ import { ORVALIS_CHEST_SLOTS } from '../../titan/chest';
 import type { Drop, ChunkRecord, TitanHeader } from '../../titan/save';
 import { BENCH_OUT, HOTBAR, OUTPUT, type InventoryData } from '../../titan/inventory';
 import { ARMOR_END, isArmorSlot } from '../../titan/armor';
+import type { HeroData, HeroEvent } from '../../titan/progress';
 import type { VitalsData } from '../../titan/vitals';
 import type { VoxelWorld } from '../../titan/terrain';
 
@@ -9,7 +10,7 @@ import type { VoxelWorld } from '../../titan/terrain';
  * Protocolo das salas do Titã (ADR 0104): paralelo ao do mundo principal (`net/protocol.ts`), porque o Titã tem motor próprio (`TitanVolume`).
  * Compartilhado com o servidor (`build:net`): sem DOM. Mudou uma mensagem de forma incompatível → suba `TITAN_PROTOCOL_VERSION` e o servidor junto.
  */
-export const TITAN_PROTOCOL_VERSION = 19; // 19 (ADR 0238): a cobra entra na fauna (`WireFauna.k` e `hurt.kind` ganham 'cobra') — cliente e servidor juntos; 18 (ADR 0222): `time` leva `thunder` (tempestade = chuva + trovão) e a mensagem `bolt` (raio, a todos) — cliente e servidor juntos; 17 (ADR 0210): `say` (um NPC fala a um jogador: o aviso de obra na vila) — cliente e servidor juntos; 16 (ADR 0206): voadores na fauna (`passaro`, `morcego`; fases `roost`/`chase`; `hurt.kind` `morcego`) — cliente e servidor juntos; 15 (ADR 0190): ação `shoot` (disparo do arco), mensagens `arrows` (flechas em voo, a todos) e `hitmark` (acerto de flecha, ao dono) — cliente e servidor juntos; 14 (ADR 0189): `applied` leva `hit` (dano, crítico e abate do golpe, para o marcador de acerto) — cliente e servidor juntos; 13 (ADR 0188): golpes levam `c` (crítico declarado) e `hurt` leva `fx`/`fz` (de onde veio, para o recuo) — cliente e servidor juntos; 12 (ADR 0161): mensagem `crops` (as plantas da sala mudam ao vivo para todos) — cliente e servidor juntos; 11: o inventário online autoritativo; 10 (ADR 0155): o roteiro do dia dos NPCs (fases `meet`, `talk` e `sleep` em `npcs`) e a Costa v103 (camas na Casa 2) — cliente e servidor juntos; 9 (ADR 0152): os NPCs da aldeia (mensagem `npcs`, o Bento Barrodoce) — cliente e servidor juntos; 8 (ADR 0149): a Costa v102 (casas e celeiro) — o cliente antigo não conhece o gerador 102; 7 (ADR 0147): o Grunho (mob inimigo da sala 102): mensagem `grunhos` (os próximos de cada jogador), ação `strikeGrunho`, `hurt` com `kind: 'grunho'`, e a Costa v101 (acampamentos) — cliente e servidor juntos; 6 (ADR 0142): a sala 102 vira a Aldeia da Costa (gerador `COSTA_GENERATOR_VERSION` 100 no `welcome`): o cliente antigo não a abre; 5 (ADR 0138 C): // 4 (ADR 0138, entrega B): fauna de fazenda do Orvalis pela sala (mensagem `fauna`, ações `strikeFauna` e `feedFauna`); 5 (entrega C): pesca (`bobber`) e botes (`boats`, `boat`, ações `mountBoat` e `dismountBoat`)
+export const TITAN_PROTOCOL_VERSION = 20; // 20 (ADR 0241): XP, nível e atributos são da sala — mensagem `hero` (e `hero` em `welcome`), ação `spend`, `lv` em `TitanPlayerInfo` — cliente e servidor juntos; 19 (ADR 0238): a cobra entra na fauna (`WireFauna.k` e `hurt.kind` ganham 'cobra') — cliente e servidor juntos; 18 (ADR 0222): `time` leva `thunder` (tempestade = chuva + trovão) e a mensagem `bolt` (raio, a todos) — cliente e servidor juntos; 17 (ADR 0210): `say` (um NPC fala a um jogador: o aviso de obra na vila) — cliente e servidor juntos; 16 (ADR 0206): voadores na fauna (`passaro`, `morcego`; fases `roost`/`chase`; `hurt.kind` `morcego`) — cliente e servidor juntos; 15 (ADR 0190): ação `shoot` (disparo do arco), mensagens `arrows` (flechas em voo, a todos) e `hitmark` (acerto de flecha, ao dono) — cliente e servidor juntos; 14 (ADR 0189): `applied` leva `hit` (dano, crítico e abate do golpe, para o marcador de acerto) — cliente e servidor juntos; 13 (ADR 0188): golpes levam `c` (crítico declarado) e `hurt` leva `fx`/`fz` (de onde veio, para o recuo) — cliente e servidor juntos; 12 (ADR 0161): mensagem `crops` (as plantas da sala mudam ao vivo para todos) — cliente e servidor juntos; 11: o inventário online autoritativo; 10 (ADR 0155): o roteiro do dia dos NPCs (fases `meet`, `talk` e `sleep` em `npcs`) e a Costa v103 (camas na Casa 2) — cliente e servidor juntos; 9 (ADR 0152): os NPCs da aldeia (mensagem `npcs`, o Bento Barrodoce) — cliente e servidor juntos; 8 (ADR 0149): a Costa v102 (casas e celeiro) — o cliente antigo não conhece o gerador 102; 7 (ADR 0147): o Grunho (mob inimigo da sala 102): mensagem `grunhos` (os próximos de cada jogador), ação `strikeGrunho`, `hurt` com `kind: 'grunho'`, e a Costa v101 (acampamentos) — cliente e servidor juntos; 6 (ADR 0142): a sala 102 vira a Aldeia da Costa (gerador `COSTA_GENERATOR_VERSION` 100 no `welcome`): o cliente antigo não a abre; 5 (ADR 0138 C): // 4 (ADR 0138, entrega B): fauna de fazenda do Orvalis pela sala (mensagem `fauna`, ações `strikeFauna` e `feedFauna`); 5 (entrega C): pesca (`bobber`) e botes (`boats`, `boat`, ações `mountBoat` e `dismountBoat`)
 export const TITAN_MAX_PLAYERS = 10;
 export const TITAN_NAME_MIN = 2, TITAN_NAME_MAX = 16;
 /** Salas fixas do Titã (ids acima dos do mundo principal, que usam 1…). Cooperativas de sobrevivência: vida, fome, ar e morte valem. */
@@ -49,6 +50,8 @@ export type TitanAction =
   | { k: 'die' }
   | { k: 'moveItem'; from: number; to: number }
   | { k: 'closeCraft' }
+  /** Gastar 1 ponto de atributo (ADR 0241). */
+  | { k: 'spend'; attr: 'vigor' | 'forca' | 'destreza' }
   | { k: 'eat'; slot: number }
   | ({ k: 'craft'; recipe: string } & { station?: CraftCell })
   | ({ k: 'takeBench' } & { station?: CraftCell });
@@ -56,7 +59,7 @@ export type TitanAction =
 type CraftCell = { x: number; y: number; z: number };
 
 export interface TitanPlayerState { x: number; y: number; z: number; yaw: number; pitch: number; sel: number }
-export interface TitanPlayerInfo extends TitanPlayerState { id: number; name: string }
+export interface TitanPlayerInfo extends TitanPlayerState { id: number; name: string; /** Nível do personagem (ADR 0241), para o rótulo sobre o jogador. */ lv?: number }
 
 export type TitanClientMessage =
   | { t: 'hello'; v: number; name: string; room: number }
@@ -79,7 +82,7 @@ export interface WireFauna { id: string; k: 'porco' | 'vaca' | 'ovelha' | 'galin
 export interface WireNpc { id: string; def: string; x: number; y: number; z: number; yaw: number; ph: 'walk' | 'work' | 'meet' | 'talk' | 'sleep'; t: number; m: 0 | 1; c: number; /** Depuração (`?goap=1`, ADR 0160 Fase 5): o que o GOAP faz agora (`kind:espécie` e a fase); ausente = rota de trabalho. Campo opcional, sem versão nova. */ g?: string; /** Objeto na mão (item; `0` = nada); ausente = o padrão da definição (ADR 0160, Fase 5). */ h?: number }
 export interface WireGrunho { id: string; x: number; y: number; z: number; yaw: number; ph: 'wander' | 'chase' | 'return'; hp: number; sw: number; hu: number; m: 0 | 1; c: number; /** Segundos desde o início da investida (ADR 0193); ausente = não investe. */ lu?: number }
 /** Estado completo da sala para quem entra (o formato do cabeçalho do save local: o aparelho abre com `resume`). */
-export interface TitanWelcome { t: 'welcome'; id: number; header: TitanHeader; chunks: ChunkRecord[]; players: TitanPlayerInfo[]; you: TitanPlayerState & { bag: InventoryData; vitals: VitalsData; spawn: { x: number; y: number; z: number } | null } }
+export interface TitanWelcome { t: 'welcome'; id: number; header: TitanHeader; chunks: ChunkRecord[]; players: TitanPlayerInfo[]; you: TitanPlayerState & { bag: InventoryData; vitals: VitalsData; spawn: { x: number; y: number; z: number } | null; /** Nível, XP e atributos de quem entra (ADR 0241). */ hero?: HeroData } }
 export type TitanServerMessage =
   | TitanWelcome
   | { t: 'joined'; p: TitanPlayerInfo }
@@ -114,6 +117,8 @@ export type TitanServerMessage =
   | { t: 'respawn'; x: number; y: number; z: number; yaw: number; vitals: VitalsData }
   /** Bolsa nova (item coletado do chão ou devolvido por uma ação da sala). */
   | { t: 'bag'; bag: InventoryData }
+  /** O personagem de quem recebe mudou (ADR 0241): nível, XP, pontos, atributos e estatísticas, mais os avisos (`fx`) que o aparelho mostra. */
+  | { t: 'hero'; d: HeroData; fx?: HeroEvent[] }
   /** Relógio da sala e se chove (ADR 0118; o clima só existe no Orvalis). */
   | { t: 'time'; time: number; days: number; rain: boolean; thunder: boolean }
   /** Raio da tempestade (ADR 0222): célula do impacto, a todos; cada aparelho calcula clarão e trovão pela própria distância. */
@@ -181,6 +186,7 @@ export function parseTitanAction(v: unknown): TitanAction | null {
   const slot = (i: unknown): i is number => (int(i, BENCH_OUT - 1) && (i as number) >= 0 && i !== OUTPUT) || (int(i, ARMOR_END - 1) && isArmorSlot(i as number));
   if (a.k === 'moveItem') return slot(inv.from) && slot(inv.to) ? { k: 'moveItem', from: inv.from, to: inv.to } : null;
   if (a.k === 'eat') return slot(a.slot) && a.slot < HOTBAR ? { k: 'eat', slot: a.slot } : null;
+  if (a.k === 'spend') { const at = (v as { attr?: unknown }).attr; return at === 'vigor' || at === 'forca' || at === 'destreza' ? { k: 'spend', attr: at } : null; }
   if (a.k === 'craft' || a.k === 'takeBench') {
     const s = inv.station;
     if (s !== undefined && (!s || !int(s.x) || !int(s.y, 1000) || !int(s.z))) return null;

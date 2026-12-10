@@ -35,7 +35,7 @@ import { tickMushrooms } from '../../titan/mushrooms';
 import { cropsToData, fresh, generatorFor, headerOf, columnTop, isRaining, isStorming, resume, tickCrops, tickFurnaces, tickRegrow, tickWeather, type TitanSession } from '../../titan/session';
 import { advanceDay, canSleep, isNightTime } from '../../titan/sky';
 import { tickAmbient } from '../../titan/ambient';
-import { newHero } from '../../titan/progress';
+import { applyHeroBonuses, type HeroData, heroFromData, heroSignature, heroToData, newHero, spendPoint } from '../../titan/progress';
 import { isDead, newVitals, vitalsFromData, vitalsToData, type PlayerVitals, type VitalsData } from '../../titan/vitals';
 import { isBed, isOpenable } from '../../titan/voxel';
 import { sanitizeTitanName, TITAN_MAX_PLAYERS, TITAN_PROTOCOL_VERSION, type Edit, type TitanClientMessage, type TitanPlayerInfo, type TitanServerMessage, type WireBoat, type WireCreature, type WireFauna, type WireGrunho, type WireNpc } from './protocol';
@@ -62,8 +62,8 @@ export const TITAN_FAUNA_SIM_RADIUS = 48, TITAN_FAUNA_SHOW_RADIUS = 64, TITAN_FA
 /** Distância máxima do olho ao centro do animal para um golpe valer (alcance do jogo + folga de rede). */
 export const TITAN_STRIKE_REACH = ATTACK_REACH + 2;
 
-interface Player { id: number; name: string; view: TitanSession; moved: boolean; /** Última vez (relógio da sala) que golpeou um animal. */ struckAt: number; /** Último disparo do arco (relógio da sala, ADR 0190). */ shotAt: number; /** Golpes seguidos do combo (ADR 0189). */ combo: number; /** Cama onde deitou esperando a noite passar (`null` = acordado). */ bed: { x: number; y: number; z: number } | null; /** Última mensagem `boat` de quem pilota (relógio da sala), para conferir a velocidade. */ lastBoatAt: number }
-interface SavedPlayer { x: number; y: number; z: number; yaw: number; pitch: number; sel: number; bag: unknown; vitals: VitalsData; spawn: { x: number; y: number; z: number } | null; known: string[] }
+interface Player { id: number; name: string; view: TitanSession; /** Última assinatura do personagem mandada ao jogador (ADR 0241). */ heroSig: string; moved: boolean; /** Última vez (relógio da sala) que golpeou um animal. */ struckAt: number; /** Último disparo do arco (relógio da sala, ADR 0190). */ shotAt: number; /** Golpes seguidos do combo (ADR 0189). */ combo: number; /** Cama onde deitou esperando a noite passar (`null` = acordado). */ bed: { x: number; y: number; z: number } | null; /** Última mensagem `boat` de quem pilota (relógio da sala), para conferir a velocidade. */ lastBoatAt: number }
+interface SavedPlayer { x: number; y: number; z: number; yaw: number; pitch: number; sel: number; bag: unknown; vitals: VitalsData; spawn: { x: number; y: number; z: number } | null; known: string[]; /** Nível, XP e atributos (ADR 0241); ausente = nível 1. */ hero?: HeroData }
 export interface TitanRoomSnapshot { v: number; header: TitanHeader; chunks: ChunkRecord[]; players: Record<string, SavedPlayer>; /** 1 = a fauna do cabeçalho é a da sala (ADR 0138, entrega B); ausente = arquivo antigo, a fauna volta à da seed. */ fauna?: 1; /** Bolsas dos NPCs por `id` (ADR 0160, Fase 2); ausente = arquivo antigo, cada NPC volta ao `kit`. */ npcBags?: Record<string, InventoryData>; /** Blocos postos por jogadores dentro da vila (ADR 0210), `[x, y, z]`; ausente = nenhum. */ villa?: Array<[number, number, number]> }
 
 /**
@@ -139,7 +139,7 @@ export class TitanRoom {
   playerNames(): string[] { return [...this.players.values()].map((p) => p.name); }
   viewOf(id: number): TitanSession | undefined { return this.players.get(id)?.view; }
 
-  private info(p: Player): TitanPlayerInfo { const b = p.view.body; return { id: p.id, name: p.name, x: b.x, y: b.y, z: b.z, yaw: p.view.yaw, pitch: p.view.pitch, sel: p.view.selected }; }
+  private info(p: Player): TitanPlayerInfo { const b = p.view.body; return { id: p.id, name: p.name, lv: p.view.hero.level, x: b.x, y: b.y, z: b.z, yaw: p.view.yaw, pitch: p.view.pitch, sel: p.view.selected }; }
 
   join(hello: Extract<TitanClientMessage, { t: 'hello' }>): { id: number | null; out: TitanOutgoing[] } {
     const err = (code: 'version' | 'full' | 'name', message: string): { id: null; out: TitanOutgoing[] } => ({ id: null, out: [{ to: 0 as never, msg: { t: 'error', code, message } }] });
@@ -152,16 +152,17 @@ export class TitanRoom {
     const inventory = sv ? Inventory.fromData(sv.bag) : Inventory.starting();
     const view = playerView(this.world, {
       body: newBody(sv?.x ?? a.x, sv?.y ?? a.y, sv?.z ?? a.z), yaw: sv?.yaw ?? a.yaw, pitch: sv?.pitch ?? -0.12, selected: sv?.sel ?? 0, inventory,
-      vitals: sv ? vitalsFromData(sv.vitals) : newVitals(), hero: newHero(), heroFx: [], spawn: sv?.spawn ?? null, known: new Set(sv?.known ?? []), fishing: null, boatRide: null, // a pesca e o bote em que se está são de cada jogador (ADR 0138, entrega C)
+      vitals: sv ? vitalsFromData(sv.vitals) : newVitals(), hero: heroFromData(sv?.hero), heroFx: [], spawn: sv?.spawn ?? null, known: new Set(sv?.known ?? []), fishing: null, boatRide: null, // a pesca e o bote em que se está são de cada jogador (ADR 0138, entrega C)
     });
-    const p: Player = { id: this.nextId++, name, view, moved: false, struckAt: -1e9, shotAt: -1e9, combo: 0, bed: null, lastBoatAt: -1e9 };
+    applyHeroBonuses(view); // Vigor: vida máxima do personagem salvo (ADR 0241)
+    const p: Player = { id: this.nextId++, name, view, heroSig: heroSignature(view.hero), moved: false, struckAt: -1e9, shotAt: -1e9, combo: 0, bed: null, lastBoatAt: -1e9 };
     this.players.set(p.id, p);
     const header = headerOf(this.world);
     delete header.fauna; // a fauna chega pela mensagem `fauna`, só a de perto (ADR 0138)
     const chunks: ChunkRecord[] = this.world.volume.dirtyChunks().map(({ cx, cz, edits }) => ({ cx, cz, edits }));
     const me = this.info(p);
     return { id: p.id, out: [
-      { to: p.id, msg: { t: 'welcome', id: p.id, header, chunks, players: [...this.players.values()].filter((o) => o !== p).map((o) => this.info(o)), you: { x: me.x, y: me.y, z: me.z, yaw: me.yaw, pitch: me.pitch, sel: me.sel, bag: inventory.toData(), vitals: vitalsToData(view.vitals as PlayerVitals), spawn: view.spawn } } },
+      { to: p.id, msg: { t: 'welcome', id: p.id, header, chunks, players: [...this.players.values()].filter((o) => o !== p).map((o) => this.info(o)), you: { x: me.x, y: me.y, z: me.z, yaw: me.yaw, pitch: me.pitch, sel: me.sel, bag: inventory.toData(), vitals: vitalsToData(view.vitals as PlayerVitals), spawn: view.spawn, hero: heroToData(view.hero) } } },
       { to: { except: p.id }, msg: { t: 'joined', p: me } },
     ] };
   }
@@ -180,10 +181,25 @@ export class TitanRoom {
 
   private keep(p: Player): void {
     const b = p.view.body;
-    this.saved.set(p.name.toLowerCase(), { x: b.x, y: b.y, z: b.z, yaw: p.view.yaw, pitch: p.view.pitch, sel: p.view.selected, bag: p.view.inventory.toData(), vitals: vitalsToData(p.view.vitals), spawn: p.view.spawn, known: [...p.view.known] });
+    this.saved.set(p.name.toLowerCase(), { x: b.x, y: b.y, z: b.z, yaw: p.view.yaw, pitch: p.view.pitch, sel: p.view.selected, bag: p.view.inventory.toData(), vitals: vitalsToData(p.view.vitals), spawn: p.view.spawn, known: [...p.view.known], hero: heroToData(p.view.hero) });
   }
 
+  /** Tudo que um jogador manda; depois, se o personagem dele mudou (XP, nível, ponto gasto), a mensagem `hero` vai junto (ADR 0241). */
   handle(id: number, m: TitanClientMessage): TitanOutgoing[] {
+    const out = this.handleCore(id, m), p = this.players.get(id);
+    if (p) out.push(...this.heroMsgs(p));
+    return out;
+  }
+
+  /** `hero` a quem teve o personagem alterado desde a última vez (a assinatura compara o que a ficha mostra) ou tem avisos de XP pendentes. */
+  private heroMsgs(p: Player): TitanOutgoing[] {
+    const h = p.view.hero, sig = heroSignature(h);
+    if (sig === p.heroSig && !p.view.heroFx.length) return [];
+    p.heroSig = sig;
+    return [{ to: p.id, msg: { t: 'hero', d: heroToData(h), ...(p.view.heroFx.length ? { fx: p.view.heroFx.splice(0, 16) } : {}) } }];
+  }
+
+  private handleCore(id: number, m: TitanClientMessage): TitanOutgoing[] {
     const p = this.players.get(id);
     if (!p) return [];
     switch (m.t) {
@@ -219,6 +235,7 @@ export class TitanRoom {
     if (near) {
       r = { ok: false };
       switch (a.k) {
+        case 'spend': r = spendPoint(v.hero, a.attr) ? { ok: true } : { ok: false, msg: 'Sem pontos de atributo' }; if (r.ok) applyHeroBonuses(v); break; // ADR 0241
         case 'place': this.placing = []; r = placeFromSlot(v, a.hit, a.slot); { const placed = this.placing; this.placing = null; if (r.ok) this.afterPlace(p, placed); } break;
         case 'break': r = this.boatRidden(a.hit.item) ? { ok: false, msg: 'Há alguém a bordo' } : breakOrCollect(v, a.hit); if (r.ok && !a.hit.item) this.villa?.clear(a.hit.x, a.hit.y, a.hit.z); break; // o bote com piloto não se recolhe; quebrar a própria obra é livre (ADR 0210)
         case 'use': r = this.useCell(p, a.x, a.y, a.z); break;
@@ -619,6 +636,7 @@ export class TitanRoom {
       if (moved.length) out.push({ to: 'all', msg: { t: 'players', list: moved.map((p) => this.info(p)) } });
     }
     if (this.sinceTime >= TITAN_TIME_EVERY) { this.sinceTime = 0; out.push({ to: 'all', msg: { t: 'time', time: w.time, days: w.days, rain: isRaining(w), thunder: w.weather.thunder } }); }
+    for (const p of this.players.values()) out.push(...this.heroMsgs(p)); // XP de flechas e do que a sala simula (ADR 0241)
     return [...out, ...this.flush()];
   }
 

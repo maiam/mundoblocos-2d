@@ -45,6 +45,7 @@
 | 0088 | **Pincelada em todos os blocos, em entregas curtas (10/12/2026, ADR 0233).** |
 | 0089 | **Água: altura por passo do fluxo (−10 %) e secamento imediato (10/12/2026, ADR 0234).** |
 | 0095 | **Ficha do personagem e atributos: entrega 2 (10/12/2026, ADR 0240).** |
+| 0096 | **Herói na sala: XP, nível e atributos online, protocolo 20 (10/12/2026, ADR 0241).** |
 | 0094 | **Experiência, nível e ficha do personagem: entrega 1 (10/12/2026, ADR 0239).** |
 | 0093 | **Cobra pequena da floresta: entrega C (10/12/2026, ADR 0238, protocolo 19).** |
 | 0092 | **Cogumelos vermelho e azul no mapa: entrega A (10/12/2026, ADR 0237).** |
@@ -136,6 +137,7 @@
 | 0089 | **Aceita** — Água: altura visual por passo do fluxo e secamento imediato ao quebrar a fonte | [adr/0234](adr/0234-agua-altura-e-secamento.md) |
 | 0090 | **Aceita** — Regra: textura de bloco do Orvalis pincelada, 16 px, com mapa de normais | [adr/0235](adr/0235-regra-pincelada-16px-normal.md) |
 | 0095 | **Aceita** — Ficha do personagem e atributos (entrega 2): tela Ficha (tecla P), 35 pontos (1 por nível + 1 por marco), Vigor/Força/Destreza com teto 10 e bônus por tabela, vida em 2 fileiras, XP da primeira fabricação; sala só leitura | [adr/0240](adr/0240-ficha-atributos-entrega-2.md) |
+| 0096 | **Aceita** — Herói na sala (entrega 3): servidor autoritativo de XP/nível/atributos, mensagem `hero`, ação `spend`, `lv` nos jogadores, `SavedPlayer.hero`, protocolo 20; corrige vida >20 ao reabrir (`MAX_HEALTH_CAP`). Ver ADR 0241. |
 | 0094 | **Aceita** — Experiência, nível 1–30 e ficha do personagem (entrega 1): `titan/progress.ts` (curva, tabelas de XP, queda por nível), XP de abate/minério/colheita/pesca, save `header.hero` (versão 10), barra de XP e aviso de nível; atributos e ficha na entrega 2, sala na 3 | [adr/0239](adr/0239-experiencia-nivel-ficha-entrega-1.md) |
 | 0093 | **Aceita** — Cobra pequena da floresta (entrega C): fauna ambiente no chão, só revida com a mordida do morcego, sem veneno nem espólio; protocolo 19 | [adr/0238](adr/0238-cobra-entrega-c.md) |
 | 0092 | **Aceita** — Cogumelos vermelho e azul no mapa (entrega A): blocos 500/501, itens 247/248, comida 2/2,4, gerador v11 e Costa v117 | [adr/0237](adr/0237-cogumelos-entrega-a.md) |

@@ -243,7 +243,9 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   }
   /** Esvazia os avisos que as ações deixaram em `session.heroFx` (ADR 0239). */
   function drainHero(): void {
+    const keyBefore = xpKey;
     paintHero(); // barata (compara a chave): pega também mudanças que não vieram por aviso
+    if (xpKey !== keyBefore && bagOpen && sheetOpen) refresh(); // a ficha aberta acompanha o que a sala mandou (ADR 0241)
     if (!session.heroFx.length) return;
     for (const e of session.heroFx.splice(0)) {
       if (e.t === 'xp') { xpGain.textContent = `+${e.amount} XP · ${e.label}`; xpGain.classList.remove('on'); void xpGain.offsetWidth; xpGain.classList.add('on'); window.clearTimeout(xpGainTimer); xpGainTimer = window.setTimeout(() => xpGain.classList.remove('on'), 2200); }
@@ -467,11 +469,13 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       const row = el('div', 'titan-attr', colB);
       el('span', 'n', row, ATTR_NAMES[a]); el('span', 'v', row, `${h.attrs[a]} / ${ATTR_CAP}`);
       const plus = el('button', 'titan-btn titan-plus', row, '+'); plus.type = 'button'; plus.setAttribute('aria-label', `Gastar um ponto em ${ATTR_NAMES[a]}`);
-      plus.disabled = !!client || h.points < 1 || h.attrs[a] >= ATTR_CAP;
-      plus.addEventListener('click', () => { if (spendPoint(session.hero, a)) { applyHeroBonuses(session); playerDirty = true; paintVitals(false); paintHero(); refresh(); } });
+      plus.disabled = h.points < 1 || h.attrs[a] >= ATTR_CAP;
+      plus.addEventListener('click', () => {
+        if (client) { void client.act({ k: 'spend', attr: a }).then((res) => { if (!res.ok && res.msg) notice(res.msg); }); return; } // na sala o servidor gasta o ponto e manda `hero` (ADR 0241)
+        if (spendPoint(session.hero, a)) { applyHeroBonuses(session); playerDirty = true; paintVitals(false); paintHero(); refresh(); }
+      });
       el('small', '', row, attrEffect(h, a));
     }
-    if (client) el('small', 'dim', colB, 'Na sala a ficha ainda é só de leitura.');
     el('b', '', colC, 'Estatísticas');
     for (const [k, v] of [['Abates', h.stats.kills], ['Minérios', h.stats.ores], ['Colheitas', h.stats.crops], ['Peixes', h.stats.fish], ['Receitas feitas', h.crafted.size]] as const) { const r = el('div', 'stat', colC); el('span', '', r, k); el('b', '', r, String(v)); }
     el('b', '', colC, 'Equipamento');
@@ -1325,11 +1329,12 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   });
 
   // ---- Sala (ADR 0104): o aparelho espelha o mundo da sala; o que muda chega por mensagem ----
+  const remoteLabels = (): Array<{ id: number; name: string; x: number; y: number; z: number; yaw: number }> => (client ? [...client.remotes.values()].map((p) => ({ ...p, name: p.lv ? `Nv ${p.lv} · ${p.name}` : p.name })) : []); // o nível vai no rótulo sobre o jogador (ADR 0241)
   if (client) {
     client.events = {
       onWorld: () => { view.setItems(visibleItems(session)); view.setReeds(standingReeds(session)); view.setNuts(standingNuts(session)); view.setCrops(standingCrops(session)); },
       onBag: () => { if (inited) { gameAudio.playItemPickup(); refresh(); } },
-      onPlayers: () => { view.setRemotePlayers([...client!.remotes.values()]); paintRoomBtn(); },
+      onPlayers: () => { view.setRemotePlayers(remoteLabels()); paintRoomBtn(); },
       onHitmark: (d, c, k) => showHit({ damage: d, crit: c, dead: k }),
       onBolt: onStrike,
       onSay: (npc, text) => notice(`${NPCS[npc]?.name ?? npc}: ${text}`), // o aviso de obra na vila (ADR 0210)
@@ -1339,7 +1344,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       onBoats: () => { view.setBoats(session.boats); },
       onClose: (why) => { roomLost = true; paintRoomBtn(); toast(`Sala: ${why}. Use o ☰ para reconectar.`, 60000); },
     };
-    view.setRemotePlayers([...client.remotes.values()]);
+    view.setRemotePlayers(remoteLabels());
   }
   let inited = true, lastStateAt = 0, dying = false;
   // ---- Gravação ----

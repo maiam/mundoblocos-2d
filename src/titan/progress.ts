@@ -88,6 +88,7 @@ export function awardXp(s: HeroHolder, r: Reward, label: string, stat?: keyof He
   if (h.level >= MAX_LEVEL) return 0;
   const amount = scaledXp(r, h.level);
   const ups = gainXp(h, amount);
+  if (s.heroFx.length > 32) s.heroFx.splice(0, s.heroFx.length - 32); // quem não esvazia a fila (o mundo da sala) não a deixa crescer
   s.heroFx.push({ t: 'xp', amount, label });
   for (const level of ups) s.heroFx.push({ t: 'level', level });
   return amount;
@@ -136,6 +137,20 @@ export function applyHeroBonuses(s: { hero: Hero; vitals: { maxHealth: number; h
   s.vitals.maxHealth = MAX_HEALTH + bonusOf(s.hero).maxHealth;
   if (s.vitals.health > s.vitals.maxHealth) s.vitals.health = s.vitals.maxHealth;
 }
+
+/** Avisos vindos da rede (ADR 0241): só forma conhecida, números finitos e texto curto; o resto é descartado. */
+export function heroEventsFromWire(raw: unknown): HeroEvent[] {
+  if (!Array.isArray(raw)) return [];
+  const out: HeroEvent[] = [];
+  for (const e of raw.slice(0, 16)) {
+    const o = e as { t?: unknown; amount?: unknown; label?: unknown; level?: unknown } | null;
+    if (o?.t === 'xp' && typeof o.amount === 'number' && Number.isFinite(o.amount) && o.amount > 0 && o.amount < 1e6) out.push({ t: 'xp', amount: Math.floor(o.amount), label: typeof o.label === 'string' ? o.label.slice(0, 60) : '' });
+    else if (o?.t === 'level' && typeof o.level === 'number' && Number.isInteger(o.level) && o.level >= 2 && o.level <= MAX_LEVEL) out.push({ t: 'level', level: o.level });
+  }
+  return out;
+}
+/** Assinatura curta do que a ficha mostra: a sala só manda `hero` quando ela muda. */
+export const heroSignature = (h: Hero): string => `${h.level}:${h.xp}:${h.points}:${h.attrs.vigor},${h.attrs.forca},${h.attrs.destreza}:${h.stats.kills},${h.stats.ores},${h.stats.crops},${h.stats.fish},${h.stats.crafts}:${h.crafted.size}`;
 
 // ---- Save (header.hero, opcional): compacto e validado; valor inválido volta ao padrão ----
 export interface HeroData { lv: number; xp: number; pt: number; at: [number, number, number]; st: number[]; /** receitas já fabricadas */ cr?: string[] }
