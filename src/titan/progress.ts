@@ -41,7 +41,7 @@ export const KILL_XP: Readonly<Record<string, Reward>> = {
   grunho: { xp: 24, level: 5 },
   farejador: { xp: 12, level: 3 },
   cobra: { xp: 8, level: 3 },
-  aranha: { xp: 5, level: 3 }, aranhaCaverna: { xp: 5, level: 3 }, // Wiki: 5 de XP (ADR 0249)
+  aranha: { xp: 5, level: 3 }, aranhaCaverna: { xp: 5, level: 3 }, rainha: { xp: 60, level: 8 }, // rainha: ADR 0251; aranhas: Wiki, 5 de XP (ADR 0249)
   morcego: { xp: 6, level: 2 },
   passaro: { xp: 2, level: 1 },
   porco: { xp: 3, level: 1 }, vaca: { xp: 3, level: 1 }, ovelha: { xp: 3, level: 1 }, galinha: { xp: 2, level: 1 },

@@ -16,6 +16,7 @@ import { GRUNHO, grunhoAim, grunhoAlive, grunhoPose, stepGrunho } from './grunho
 import { meetChatter, NPCS, npcAim, npcPose, stepNpc } from './npc';
 import { npcChatLine, npcGreetLine, npcTalkLine } from './npcSpeech';
 import { BABY_SCALE, biteOf, FAUNA_KINDS, faunaAim, faunaPose, isAmbient, isBreedFood, maxHp, stepFauna, tickBreeding } from './fauna';
+import { QUEEN } from './spider';
 import { feedFaunaFromSlot, milkFaunaFromSlot } from './faunaFeed';
 import { tickAmbient } from './ambient';
 import { birdVariant, isFlyer } from './flyers';
@@ -280,6 +281,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
   const onHurt = (shielded = false): void => { hurt.classList.toggle('shield', shielded); hurt.classList.remove('on'); void hurt.offsetWidth; hurt.classList.add('on'); gameAudio.playHurt(); playerDirty = true; };
   let airTop = session.body.y, wasAir = false; // queda: o ponto mais alto desde que saiu do chão (a água amortece)
   const label = el('div', 'titan-label', ui);
+  const boss = el('div', 'titan-boss', ui); boss.hidden = true; const bossName = el('span', '', boss), bossBar = el('i', '', el('div', 'titan-boss-bar', boss)); // barra de vida da Rainha das Aranhas (ADR 0251)
   const hotbar = el('div', 'titan-hotbar', ui);
   /** Espaço da interface: ícone do atlas da hotbar (por id do item), quantidade e tecla. */
   const mkSlot = (parent: HTMLElement, index: number, key?: string, tap: (i: number) => void = (i) => tapSlot(i)): HTMLButtonElement => {
@@ -1341,7 +1343,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       onHitmark: (d, c, k) => showHit({ damage: d, crit: c, dead: k }),
       onBolt: onStrike,
       onSay: (npc, text) => notice(`${NPCS[npc]?.name ?? npc}: ${text}`), // o aviso de obra na vila (ADR 0210)
-      onHurt: (d, kind, fx, fz, kn) => { if (!takeHit(d, fx, fz, kn)) return; notice(kind === 'morcego' ? 'O morcego te mordeu.' : kind === 'cobra' ? 'A cobra te mordeu.' : kind === 'aranha' ? 'A aranha te mordeu.' : kind === 'grunho' ? 'O Grunho te acertou com a clava.' : kind === 'grande' ? 'O Farejador grande te acertou: 2 corações.' : 'O Farejador pequeno te acertou.'); },
+      onHurt: (d, kind, fx, fz, kn) => { if (!takeHit(d, fx, fz, kn)) return; notice(kind === 'morcego' ? 'O morcego te mordeu.' : kind === 'cobra' ? 'A cobra te mordeu.' : kind === 'aranha' ? 'A aranha te mordeu.' : kind === 'rainha' ? 'A Rainha das Aranhas te mordeu.' : kind === 'grunho' ? 'O Grunho te acertou com a clava.' : kind === 'grande' ? 'O Farejador grande te acertou: 2 corações.' : 'O Farejador pequeno te acertou.'); },
       onRespawn: () => { dying = false; airTop = session.body.y; wasAir = false; steps.reset(); view.setItems(visibleItems(session)); paintVitals(false); refresh(); },
       onBobber: (e) => { view.setItems(visibleItems(session)); if (e === 'bite') { notice('Fisgou! Toque para recolher'); gameAudio.playWaterPour(); } else if (e === 'lost') notice('A linha se soltou'); },
       onBoats: () => { view.setBoats(session.boats); },
@@ -1548,6 +1550,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
         if (active) { const born = tickBreeding(session.fauna, fauna.counter); if (born.length) { session.metaRev++; notice('Nasceu um filhote'); } }
       }
       const near = session.fauna.filter((fa) => Math.hypot(fa.body.x - b.x, fa.body.z - b.z) <= FAUNA_SHOW_RADIUS).sort((p, q) => Math.hypot(p.body.x - b.x, p.body.z - b.z) - Math.hypot(q.body.x - b.x, q.body.z - b.z)).slice(0, FAUNA_SHOW_MAX);
+      { const q = near.find((fa) => fa.kind === 'rainha' && Math.hypot(fa.body.x - b.x, fa.body.z - b.z) <= QUEEN.sight), on = !!q && q.hp > 0; if (boss.hidden === on) boss.hidden = !on; if (q && on) { bossName.textContent = `${FAUNA_KINDS.rainha.name} · ${q.hp}/${QUEEN.hp}`; bossBar.style.width = `${Math.max(0, Math.min(1, q.hp / QUEEN.hp)) * 100}%`; } }
       if (active) for (const fa of near) { // sons dos voadores (ADR 0207): pio, guincho, farfalhar e dor, pela distância
         if (!isFlyer(fa.kind)) continue;
         const d = Math.hypot(fa.body.x - b.x, fa.body.y - b.y, fa.body.z - b.z), kind = fa.kind as 'passaro' | 'morcego', range = kind === 'passaro' ? FLYER_SOUND.bird.range : FLYER_SOUND.bat.range;

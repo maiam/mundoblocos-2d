@@ -11,7 +11,13 @@ import type { FlyEnv } from './flyers';
  * **hostil quando a luz da célula dela é ≤ `darkMax`** (a Wiki: hostil no escuro, neutra no claro, só revida); sem veneno e sem escalada (decisão do dono, ADR 0116). Velocidades e intervalos são adaptações
  * (a Wiki só dá o atributo 0,3 e a perseguição fica abaixo da caminhada do jogador, 4,3 m/s). Puro e sem `Math.random()` (sorteios por `hash2`): testável em Node.
  */
-export const isSpider = (k: FaunaKind): boolean => k === 'aranha' || k === 'aranhaCaverna';
+export const isSpider = (k: FaunaKind): boolean => k === 'aranha' || k === 'aranhaCaverna' || k === 'rainha';
+
+/**
+ * **Rainha das Aranhas** (ADR 0251; chefe da câmara do Labirinto, ADR 0250): vida 100, dano 6 a cada 1,5 s, caixa 2,2 × 1,2 m; hostil mesmo no claro, vê a 20 m, **presa à câmara por uma coleira** (`leash` m do centro: solta o jogador e volta).
+ * O molde é o do Grunho (`grunho.ts`); números adaptados (a Wiki não tem esta criatura). Nasce por `tickAmbient` quando há jogador perto da câmara e volta `respawnS` s depois de abatida.
+ */
+export const QUEEN = { hp: 100, width: 2.2, height: 1.2, biteRange: 2.4, damage: 6, biteGapS: 1.5, chaseSpeed: 3.6, sight: 20, leash: 14, respawnS: 600, awake: 40, minSpawnDist: 12, rageS: 30 } as const;
 
 export const SPIDER = {
   aranha: { hp: 16, width: 1.4, height: 0.9, biteRange: 1.5 },
@@ -45,10 +51,11 @@ export function stepSpider(f: Fauna, vol: TitanVolume, dt: number, env: FlyEnv):
   f.clock += dt; f.t += dt; f.hurt += dt;
   if (f.baby) f.baby = false;
   if (f.bite !== undefined && f.bite > 0) f.bite -= dt;
-  const b = f.body, pl = env.player, K = SPIDER[f.kind as 'aranha' | 'aranhaCaverna'];
-  const dark = spiderLight(vol, Math.floor(b.x), Math.floor(b.y + 0.1), Math.floor(b.z)) <= SPIDER.darkMax;
+  const b = f.body, pl = env.player, queen = f.kind === 'rainha', K = queen ? QUEEN : SPIDER[f.kind as 'aranha' | 'aranhaCaverna'];
+  const dark = queen || spiderLight(vol, Math.floor(b.x), Math.floor(b.y + 0.1), Math.floor(b.z)) <= SPIDER.darkMax;
   const d = pl ? Math.hypot(b.x - pl.x, b.z - pl.z) : Infinity;
-  const sees = !!pl && dark && d <= SPIDER.sight && Math.abs(b.y - pl.y) < 6;
+  const sight = queen ? QUEEN.sight : SPIDER.sight, leashed = queen && Math.hypot(b.x - f.home.x, b.z - f.home.z) > QUEEN.leash;
+  const sees = !!pl && dark && !leashed && d <= sight && Math.abs(b.y - pl.y) < 6;
   if (sees && f.phase !== 'chase') { f.phase = 'chase'; f.rage = SPIDER.keepS; }
   let dirX = 0, dirZ = 0, speed = 0, bite = false, jump = false;
   const walkTo = (tx: number, tz: number, mps: number): void => {
@@ -59,11 +66,11 @@ export function stepSpider(f: Fauna, vol: TitanVolume, dt: number, env: FlyEnv):
   if (f.phase === 'chase') {
     if (sees) f.rage = Math.max(f.rage ?? 0, SPIDER.keepS);
     f.rage = (f.rage ?? 0) - dt;
-    if (!pl || f.rage <= 0 || d > SPIDER.loseRange) { f.phase = 'wander'; f.rage = 0; f.target = undefined; f.home = { x: b.x, z: b.z }; f.pause = 2; f.goal = { x: b.x, z: b.z }; }
+    if (!pl || f.rage <= 0 || d > SPIDER.loseRange || leashed) { f.phase = 'wander'; f.rage = 0; f.target = undefined; if (!queen) f.home = { x: b.x, z: b.z }; f.pause = 0; f.goal = queen ? { x: f.home.x, z: f.home.z } : { x: b.x, z: b.z }; }
     else {
-      walkTo(pl.x, pl.z, SPIDER.chaseSpeed);
+      walkTo(pl.x, pl.z, queen ? QUEEN.chaseSpeed : SPIDER.chaseSpeed);
       jump = b.onGround && Math.hypot(b.vx, b.vz) < 0.3; // parada diante de um degrau: pula
-      if (d < K.biteRange && Math.abs(b.y - pl.y) < 1.4 && (f.bite ?? 0) <= 0) { bite = true; f.bite = SPIDER.biteGapS; }
+      if (d < K.biteRange && Math.abs(b.y - pl.y) < 1.4 && (f.bite ?? 0) <= 0) { bite = true; f.bite = queen ? QUEEN.biteGapS : SPIDER.biteGapS; }
     }
   } else {
     if (f.phase === 'panic') f.phase = 'wander';
