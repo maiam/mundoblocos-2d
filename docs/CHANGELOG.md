@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.322.0 — Cobre e ferro (10/12/2026)
+- **ADR 0226.** Minérios de cobre (489) e ferro (490), itens 197–210 (brutos, lingotes, 10 ferramentas), fundição na Fornalha, `oreDrops.ts`, veios no solo v8 e na **Costa v114**, atlas de itens 4 × 53. Servidor precisa do pacote novo.
+
 ## Orvalis v0.321.0 — Portas em 16 px e junco só no Titã (09/12/2026)
 - **ADR 0225.** Portas e alçapões de madeira redesenhados em 16 px por script (porta 16 × 32). As casas da Costa deixam de usar a Porta de Junco (**Costa v113**, portas de carvalho); os atlas só do Titã não baixam mais no Orvalis. **Servidor: pacote novo** (`build:net` + `sync-net`).
 

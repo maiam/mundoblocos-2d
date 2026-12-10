@@ -22,6 +22,7 @@ import { maxDurability, wearCost, type WearAction } from './wear';
 import { type Inventory, SLOTS } from './inventory';
 import { applyDisplace, planDisplace, settleDrops, stepDrops } from './drops';
 import { type ChestState, chestPut, chestRoom, chestSlotsOf, newChest } from './chest';
+import { isOre, oreDropFor } from './oreDrops';
 import { isGarden, isStem, STEM_MAX_AGE, type Species, cropKey, gardenSpeciesOf, harvestOf, isRipe, parseCropId, plantableSoil, seedOf, soilKindFor, wildSeedAt } from './crops';
 
 /**
@@ -600,7 +601,7 @@ function breakOrCollectBlock(s: TitanSession, hit: Hit): ActionResult {
   if (direct) s.inventory.add(item, count);
   else if (isLeaves(block)) dropLeafLoot(s, x, y, z, block); // ADR 0216: a folha não solta o bloco; sorteia maçã e graveto (Wiki)
   else if (block === T.GLASS) { /* Wiki: o vidro não solta nada (só com Toque Suave, que o Orvalis não tem; ADR 0150) */ }
-  else if (block === T.COAL_ORE && !isPick(s.inventory.get(s.selected)?.item)) { /* Wiki: o minério de carvão só dropa com picareta (qualquer uma, ADR 0122) */ }
+  else if (isOre(block)) { const d = oreDropFor(block, s.inventory.get(s.selected)?.item, x, y, z); if (d) spillBlock(s, d.item, d.count, x, y, z); } // Wiki: minério só solta com a picareta certa (carvão qualquer uma; cobre e ferro, pedra ou melhor; ADR 0122 e 0226)
   else spillBlock(s, item, count, x, y, z); // ADR 0082: o bloco comum cai no chão e é recolhido por proximidade
   if (block === T.GRASS) { const seed = wildSeedAt(x, y, z); if (seed !== null) spillBlock(s, seed, 1, x, y, z); } // semente silvestre da grama (ADR 0113)
   if (isBrazier(block) || isFurnace(block)) spillFurnace(s, x, y, z); // o conteúdo do braseiro ou da fornalha cai no chão

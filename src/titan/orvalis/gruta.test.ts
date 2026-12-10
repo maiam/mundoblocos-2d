@@ -27,7 +27,7 @@ function connected(g: OrvalisGenerator, a: { x: number; y: number; z: number }, 
 
 describe('grutas no Orvalis solo (v7)', () => {
   it('v1–v6 não têm gruta; a v7 tem de 1 a 4 por ilha, no máximo 1 por quadrante', () => {
-    expect(ORVALIS_GENERATOR_VERSION).toBe(7);
+    expect(ORVALIS_GENERATOR_VERSION).toBe(8);
     let total = 0;
     for (const seed of SEEDS) {
       expect(new OrvalisGenerator(seed, 6).grutas).toHaveLength(0);
@@ -64,7 +64,7 @@ describe('grutas no Orvalis solo (v7)', () => {
 
 describe('gruta da Aldeia da Costa (v110)', () => {
   it('versão 110; as anteriores abrem sem gruta e a atual tem uma só, fora do muro, ligada ao topo', () => {
-    expect(COSTA_GENERATOR_VERSION).toBe(113); expect(isCostaVersion(112)).toBe(true); expect(isCostaVersion(114)).toBe(false); expect(isCostaVersion(100)).toBe(true);
+    expect(COSTA_GENERATOR_VERSION).toBe(114); expect(isCostaVersion(112)).toBe(true); expect(isCostaVersion(115)).toBe(false); expect(isCostaVersion(100)).toBe(true);
     expect(new CostaGenerator(20261127, 109).grutas).toHaveLength(0);
     const g = new CostaGenerator(20261127, 110); expect(g.grutas).toHaveLength(1);
     const c = g.grutas[0], xs = COSTA_PLAN.muro.celulas.map((p) => p[0]), zs = COSTA_PLAN.muro.celulas.map((p) => p[1]);
