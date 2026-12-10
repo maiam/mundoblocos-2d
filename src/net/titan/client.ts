@@ -75,10 +75,10 @@ export class TitanClient {
   }
 
   /** Entra na sala e resolve com a sessão local (mundo da sala). Rejeita com a mensagem de erro da sala. */
-  connect(name: string, room: number): Promise<TitanSession> {
+  connect(name: string, room: number, skin?: number): Promise<TitanSession> {
     return new Promise((resolve, reject) => {
       this.welcome = resolve; this.failed = (why) => reject(new Error(why)); // rejeita sempre com `Error` (a interface lê `.message`)
-      this.transport.send(JSON.stringify({ t: 'hello', v: TITAN_PROTOCOL_VERSION, name, room }));
+      this.transport.send(JSON.stringify({ t: 'hello', v: TITAN_PROTOCOL_VERSION, name, room, ...(skin !== undefined ? { skin } : {}) }));
     });
   }
 
@@ -238,6 +238,12 @@ export class TitanClient {
     s.creatures = next;
   }
 
+  /** Espelha os níveis da água em fluxo (ADR 0244): só a altura do desenho; a água em si chega pelas edições. */
+  private applyFlow(set: ReadonlyArray<readonly number[]>, del: ReadonlyArray<readonly number[]>): void {
+    const v = this.session?.volume; if (!v) return;
+    for (const c of set.slice(0, 20000)) { const [x, y, z, lv] = c as [number, number, number, number]; if (![x, y, z, lv].every(Number.isFinite) || !(lv >= 1 && lv <= 8)) continue; v.flow.set(`${x},${y},${z}`, lv); v.markSections(x, y, z); }
+    for (const c of del.slice(0, 20000)) { const [x, y, z] = c as [number, number, number]; if (v.flow.delete(`${x},${y},${z}`)) v.markSections(x, y, z); }
+  }
   private receive(m: TitanServerMessage): void {
     switch (m.t) {
       case 'welcome': {
@@ -246,6 +252,7 @@ export class TitanClient {
         const s = resume(gen, { header: m.header, chunks: m.chunks });
         s.body = newBody(m.you.x, m.you.y, m.you.z); s.yaw = m.you.yaw; s.pitch = m.you.pitch; s.selected = m.you.sel;
         s.vitals = vitalsFromData(m.you.vitals); s.spawn = m.you.spawn;
+        if (m.flow) this.applyFlow(m.flow, []); // a água em fluxo no momento da entrada (ADR 0244)
         s.hero = heroFromData(m.you.hero); applyHeroBonuses(s); // o personagem é da sala (ADR 0241): o aparelho só espelha
         Object.assign(s.inventory, Inventory.fromData(m.you.bag));
         s.fauna = []; s.boatRide = null; s.fishing = null; // a fauna chega pela mensagem `fauna`; os botes vêm no cabeçalho e depois por `boats`; a boia, por `bobber` (ADR 0138)
@@ -268,6 +275,7 @@ export class TitanClient {
         this.events.onWorld?.();
         return;
       }
+      case 'flow': { if (this.session) this.applyFlow(m.s, m.d); return; } // a altura da água em fluxo (ADR 0244)
       case 'crops': { if (this.session) { this.session.crops = cropsFromData(m.data, this.session.volume); this.events.onWorld?.(); } return; } // as plantas da sala (ADR 0161)
       case 'drops': {
         const s = this.session;

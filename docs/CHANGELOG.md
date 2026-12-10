@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.348.0 — Skin e água na sala (10/12/2026, protocolo 21)
+- **ADR 0244.** Jogadores da sala aparecem com a skin escolhida na landing (boneco voxel com balanço) e a altura da água em fluxo é espelhada (`flow`, a cada 0,5 s, completo no welcome). **`TITAN_PROTOCOL_VERSION` 21:** o servidor precisa do pacote novo.
+
 ## Orvalis v0.347.0 — Bônus de profissão (10/12/2026)
 - **ADR 0243.** Cada título dá um bônus leve (`PROF_BONUS`): minério −2 % de tempo, colheita +5 % de chance de item extra, pesca −3 % de espera, combate +1 % de dano por posição (teto 8/20/12/4 %). Sem save nem protocolo novos. Nível dos mobs não aprovado.
 
