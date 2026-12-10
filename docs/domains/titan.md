@@ -266,6 +266,8 @@ Regra original do Orvalis (sem equivalente na Wiki), nível 1–30 em `titan/pro
 
 **Profissões e títulos (ADR 0242, v0.346.0):** tabela `PROFESSIONS` em `progress.ts`, título derivado do contador (nunca guardado); evento `title`; só prestígio.
 
+**Aranhas (ADR 0249, v0.353.0, Costa v120, protocolo 22):** `titan/spider.ts` (`SPIDER`, `isSpider`, `stepSpider`, `findSpiderSpot`; puro) — fauna ambiente `aranha`/`aranhaCaverna`, hostil com luz ≤ `darkMax`, nasce só onde `TerrainGen.inHall` (salão da Costa v119+) por `tickAmbient`; espólio em `faunaLoot` (Fio 251, Olho de Aranha 252); poças em `CAVE.pool` (só v120); nunca valor solto.
+
 **Grande caverna da Costa (ADR 0248, v0.352.0, Costa v119):** `titan/orvalis/caverna.ts` (`CAVE`, `buildCave`; puro) escava o salão por mapa de altura (piso/teto por ruído, lagos em Y ≤ `water`, pilares) e a escada em espiral numa torre de rocha ligada à antecâmara; `CostaGenerator.blockAt` consulta `cave.blockAt` (−1 = terreno) e `lights` soma as tochas; nunca valor solto; mexeu nela → versão nova da Costa.
 
 **Mina da Costa (ADR 0247, v0.351.0, Costa v118):** `titan/orvalis/mina.ts` (`MINE`, `buildMine`) descreve trilha, portal, túnel e antecâmara; `CostaGenerator` aplica em `blockAt` (escavação, portal, piso, tochas), `computeColumn` (trilha), `treesNear` (sem árvore) e `grutaAllowed` (sem gruta); `lights` junta as tochas da mina às das casas.

@@ -20,6 +20,8 @@ export const CAVE = {
   pillar: { scale: 11, threshold: 0.55, minMask: 0.4 },
   /** A torre da escada: centro (célula), Y do piso da antecâmara (topo) e do salão (pé), subida por volta, raios interno e externo da rampa, parede da torre, altura livre e raio de calma em volta. */
   tower: { x: 7, z: -36, top: 67, foot: 10, pitch: 14, rIn: 3.5, rOut: 7, rWall: 9, height: 4, calm: 22 },
+  /** Poças em platôs (aquífero, v120): onde o piso fica ≥ `minAbove` acima do nível dos lagos e o ruído de escala `scale` passa de `threshold`, o piso afunda `depth` blocos e a água sobe até 1 abaixo do piso de antes. */
+  pool: { scale: 9, threshold: 0.72, minAbove: 3, depth: 2 },
   /** Fim das tochas: uma a cada 1/`torchTurn` de volta. */
   torchTurn: 5,
 } as const;
@@ -39,10 +41,10 @@ const inGrid = (x: number, z: number): boolean => x >= MIN && x < MIN + N && z >
 const smooth = (t: number): number => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u); };
 const n01 = (n: Noise, x: number, z: number): number => Math.min(1, Math.max(0, 0.5 + 0.5 * n.noise2(x, z) / 0.75));
 
-export function buildCave(seed: number, topAt: (x: number, z: number) => number): Cave {
+export function buildCave(seed: number, topAt: (x: number, z: number) => number, pools = false): Cave {
   const { tower: t } = CAVE;
-  const nF = new Noise((seed ^ 0x51ed270b) >>> 0), nH = new Noise((seed ^ 0x2c1b3c6d) >>> 0), nM = new Noise((seed ^ 0x6a09e667) >>> 0), nP = new Noise((seed ^ 0x3c6ef372) >>> 0);
-  const floor = new Int16Array(N * N).fill(0), ceil = new Int16Array(N * N).fill(-1), has = new Uint8Array(N * N);
+  const nF = new Noise((seed ^ 0x51ed270b) >>> 0), nH = new Noise((seed ^ 0x2c1b3c6d) >>> 0), nM = new Noise((seed ^ 0x6a09e667) >>> 0), nP = new Noise((seed ^ 0x3c6ef372) >>> 0), nQ = new Noise((seed ^ 0x1f83d9ab) >>> 0);
+  const level = new Int16Array(N * N).fill(CAVE.water), floor = new Int16Array(N * N).fill(0), ceil = new Int16Array(N * N).fill(-1), has = new Uint8Array(N * N);
   const cx = t.x + 0.5, cz = t.z + 0.5;
   // 1) a altura do chão natural, erodida: o salão nunca chega perto da costa nem de um penhasco
   const tops = new Int16Array(N * N);
@@ -62,8 +64,10 @@ export function buildCave(seed: number, topAt: (x: number, z: number) => number)
     const w = smooth((r - (t.calm - 10)) / 10); // em volta da torre o piso é o do pé dela e o salão é alto
     f = t.foot * (1 - w) + f * w; h = 18 * (1 - w) + h * w;
     h *= smooth((m - CAVE.edge) / CAVE.soft);
-    const fl = Math.round(f), ce = Math.min(Math.round(f + h), mt - CAVE.roof);
+    let fl = Math.round(f);
+    const ce = Math.min(Math.round(f + h), mt - CAVE.roof);
     if (ce - fl < CAVE.minHeight) continue;
+    if (pools && r > t.calm + 2 && fl >= CAVE.water + CAVE.pool.minAbove && n01(nQ, x / CAVE.pool.scale + 2.1, z / CAVE.pool.scale + 6.7) > CAVE.pool.threshold) { level[idx(x, z)] = fl - 1; fl -= CAVE.pool.depth; } // poça em platô (aquífero)
     // pilares (longe da torre, no miolo do salão)
     if (r > t.calm + 2 && m > CAVE.pillar.minMask && n01(nP, x / CAVE.pillar.scale + 5.5, z / CAVE.pillar.scale + 8.8) > CAVE.pillar.threshold) continue;
     floor[idx(x, z)] = fl; ceil[idx(x, z)] = ce; has[idx(x, z)] = 1;
@@ -104,7 +108,7 @@ export function buildCave(seed: number, topAt: (x: number, z: number) => number)
     torches.push({ x, y, z, id: wallTorchId(xDom ? (dx > 0 ? 3 : 1) : dz > 0 ? 2 : 0) }); // a chama vira para o eixo da torre
   }
   const torchAt = new Map(torches.map((c) => [`${c.x},${c.y},${c.z}`, c.id]));
-  const yLo = CAVE.floorBase - CAVE.floorAmp - 1, yHi = t.top + t.height;
+  const yLo = CAVE.floorBase - CAVE.floorAmp - 1 - CAVE.pool.depth, yHi = t.top + t.height;
   return {
     torches,
     hall: (x, z) => (inGrid(x, z) && has[idx(x, z)] ? { floor: floor[idx(x, z)], ceil: ceil[idx(x, z)] } : null),
@@ -113,7 +117,7 @@ export function buildCave(seed: number, topAt: (x: number, z: number) => number)
       const tc = torchAt.get(`${x},${y},${z}`);
       if (tc) return tc;
       if (Math.abs(x - t.x) <= t.rWall + 2 && Math.abs(z - t.z) <= t.rWall + 2 && carvedHere(x, y, z)) return T.AIR;
-      if (inGrid(x, z) && has[idx(x, z)] && y >= floor[idx(x, z)] && y <= ceil[idx(x, z)]) return y <= CAVE.water ? T.LAKE : T.AIR;
+      if (inGrid(x, z) && has[idx(x, z)] && y >= floor[idx(x, z)] && y <= ceil[idx(x, z)]) return y <= level[idx(x, z)] ? T.LAKE : T.AIR;
       return -1;
     },
   };

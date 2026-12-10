@@ -1,5 +1,7 @@
 # Changelog
 
+## Orvalis v0.353.0 — Aranhas e poças na caverna (10/12/2026, Costa v120, protocolo 22)
+- **ADR 0249 (entrega 3 de 4).** Aranha (16/2) e Aranha-da-caverna (12/2) nascem no escuro do salão, hostis com luz ≤ 7 e neutras no claro (sem veneno nem escalada); espólio Fio e Olho de Aranha (itens 251–252, 1/3 de chance); poças em platôs no salão; modelos de 8 patas. Servidor com pacote novo (protocolo 22).
 ## Orvalis v0.352.0 — A grande caverna da Costa (10/12/2026, Costa v119)
 - **ADR 0248 (entrega 2 de 4).** Salão subterrâneo por mapa de altura sob a montanha (piso e teto por ruído, pilares, lagos), ligado à antecâmara da mina por uma escada em espiral com tochas (`titan/orvalis/caverna.ts`); só a Costa, sem lava. Servidor com pacote novo; protocolo 21 intacto.
 ## Orvalis v0.351.0 — Entrada da mina na montanha (10/12/2026, Costa v118)
