@@ -18,6 +18,9 @@ const FALLING = FLOW_RANGE + 1;
 export const WATER_SOURCE_CONVERSION = true;
 export const SOURCES_TO_CONVERT = 2;
 
+/** Altura visual do líquido (ADR 0234, regra do Orvalis): fonte 100 %, cada passo do fluxo tira `FLOW_HEIGHT_STEP` (1º vizinho 90 %, 2º 80 % … 7º 30 %); água caindo ou sob outra água = 100 %. Só desenho. */
+export const FLOW_HEIGHT_STEP = 0.1;
+
 const DIRS: ReadonlyArray<readonly [number, number]> = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const k = (x: number, y: number, z: number): string => `${x},${y},${z}`;
 
@@ -34,6 +37,14 @@ export interface WaterHooks {
 const isWater = (v: TitanVolume, x: number, y: number, z: number): boolean => v.get(x, y, z) === T.LAKE;
 const isSource = (v: TitanVolume, x: number, y: number, z: number): boolean => isWater(v, x, y, z) && !v.flow.has(k(x, y, z));
 const levelOf = (v: TitanVolume, x: number, y: number, z: number): number => (isSource(v, x, y, z) ? FALLING : v.flow.get(k(x, y, z)) ?? 0);
+
+/** Altura (0–1) do líquido da célula para a malha; 0 se não é água. */
+export function liquidHeight(v: TitanVolume, x: number, y: number, z: number): number {
+  if (!isWater(v, x, y, z)) return 0;
+  if (isWater(v, x, y + 1, z)) return 1;
+  const lv = v.flow.get(k(x, y, z));
+  return lv === undefined || lv >= FALLING ? 1 : 1 - FLOW_HEIGHT_STEP * (FALLING - lv);
+}
 
 /** A água pode ocupar a célula: ar, fluxo, ou algo que ela leva. */
 function open(v: TitanVolume, x: number, y: number, z: number): boolean {
@@ -53,6 +64,45 @@ function supply(v: TitanVolume, x: number, y: number, z: number): number {
     if (lv > 1 && lv - 1 > best && !falls(v, nx, y, nz)) best = lv - 1;
   }
   return best;
+}
+
+/**
+ * Secamento imediato (ADR 0234): a célula de fluxo `(x, y, z)` perdeu suprimento. Junta o fluxo ligado a ela e mantém só o que ainda é alcançado por alguma fonte (a mesma regra de `supply`);
+ * o resto some na mesma hora. Devolve se removeu algo.
+ */
+function purge(v: TitanVolume, x: number, y: number, z: number): boolean {
+  const comp = new Map<string, [number, number, number]>(), todo: Array<[number, number, number]> = [[x, y, z]];
+  while (todo.length && comp.size < 4000) {
+    const [a, b, c] = todo.pop()!, key = k(a, b, c);
+    if (comp.has(key) || !v.flow.has(key) || !isWater(v, a, b, c)) continue;
+    comp.set(key, [a, b, c]);
+    for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]]) todo.push([a + dx, b + dy, c + dz]);
+  }
+  // níveis novos, só a partir das fontes que existem agora (os guardados em `flow` ainda carregam o alcance da fonte que saiu)
+  const fresh = new Map<string, number>(), buckets: Array<Array<[number, number, number]>> = Array.from({ length: FALLING + 1 }, () => []);
+  const give = (a: number, b: number, c: number, lv: number): void => {
+    const key = k(a, b, c);
+    if (lv > 0 && comp.has(key) && (fresh.get(key) ?? 0) < lv) { fresh.set(key, lv); buckets[lv].push([a, b, c]); }
+  };
+  for (const [a, b, c] of comp.values()) {
+    if (isSource(v, a, b + 1, c)) give(a, b, c, FALLING);
+    for (const [dx, dz] of DIRS) if (isSource(v, a + dx, b, c + dz) && !falls(v, a + dx, b, c + dz)) give(a, b, c, FALLING - 1);
+  }
+  for (let lv = FALLING; lv >= 1; lv--) {
+    for (let i = 0; i < buckets[lv].length; i++) {
+      const [a, b, c] = buckets[lv][i];
+      if (fresh.get(k(a, b, c)) !== lv) continue;
+      give(a, b - 1, c, FALLING); // cai
+      if (lv > 1 && !falls(v, a, b, c)) for (const [dx, dz] of DIRS) give(a + dx, b, c + dz, lv - 1);
+    }
+  }
+  let any = false;
+  for (const [key, [a, b, c]] of comp) {
+    const lv = fresh.get(key);
+    if (lv === undefined) { v.set(a, b, c, T.AIR); any = true; }
+    else if (lv !== v.flow.get(key)) { v.flow.set(key, lv); v.markSections(a, b, c); v.queueWater(a, b, c); any = true; }
+  }
+  return any;
 }
 
 function evaluate(v: TitanVolume, x: number, y: number, z: number, h: WaterHooks): boolean {
@@ -76,12 +126,14 @@ function evaluate(v: TitanVolume, x: number, y: number, z: number, h: WaterHooks
     return true;
   }
   if (want === cur) return false;
+  if (cur > 0 && want < cur && purge(v, x, y, z)) { v.queueWater(x, y, z); return true; } // perdeu a fonte: o fluxo que dependia só dela some de uma vez (ADR 0234)
   if (want === 0) { v.set(x, y, z, T.AIR); return true; } // seca (o `set` limpa o nível e acorda os vizinhos)
   if (id !== T.LAKE) { // entra na célula: leva o que houver
     if (isWashable(id)) h.washed?.(x, y, z, id); else if (crop) h.washed?.(x, y, z, 0);
     if (!v.set(x, y, z, T.LAKE)) return false;
   }
   v.flow.set(key, want);
+  if (id === T.LAKE) v.markSections(x, y, z); // só o nível mudou: a altura do desenho (ADR 0234) refaz a malha
   for (const [dx, dz] of DIRS) v.queueWater(x + dx, y, z + dz);
   v.queueWater(x, y - 1, z);
   return true;

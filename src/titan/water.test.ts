@@ -3,7 +3,7 @@ import { placeFromSlot } from './actions';
 import { Item } from './items';
 import { MemoryTitanStorage } from './save';
 import { openSession, type TitanSession } from './session';
-import { FLOW_RANGE, FLOW_STEP_S, tickWater } from './water';
+import { FLOW_RANGE, FLOW_STEP_S, liquidHeight, tickWater } from './water';
 import { T } from './voxel';
 import { OrvalisGenerator, ORVALIS_GENERATOR_VERSION, orvalisGeneratorFor } from './orvalis/generator';
 
@@ -116,5 +116,35 @@ describe('fonte infinita (ADR 0218)', () => {
     const t = await open(); platform(t);
     t.volume.set(X - 1, Y + 2, Z, T.LAKE); t.volume.set(X + 1, Y + 2, Z, T.LAKE); run(t, 10);
     expect(t.volume.flow.has(`${X},${Y + 2},${Z}`) || t.volume.get(X, Y + 2, Z) !== T.LAKE).toBe(true); // no ar: nenhuma fonte nasce
+  });
+
+  it('altura visual: fonte 100 %, −10 % por passo, queda 100 % (ADR 0234)', async () => {
+    const s = await open(); platform(s);
+    s.volume.set(X, Y, Z, T.LAKE);
+    run(s, 30);
+    const h = (dx: number): number => liquidHeight(s.volume, X + dx, Y, Z);
+    expect(h(0)).toBe(1); expect(h(1)).toBeCloseTo(0.9, 6); expect(h(2)).toBeCloseTo(0.8, 6); expect(h(7)).toBeCloseTo(0.3, 6); expect(h(8)).toBe(0);
+    const t = await open(); platform(t);
+    t.volume.set(X, Y + 2, Z, T.LAKE); run(t, 30);
+    expect(liquidHeight(t.volume, X, Y + 1, Z)).toBe(1); // coluna que cai
+    expect(liquidHeight(t.volume, X + 1, Y, Z)).toBeCloseTo(0.9, 6);
+  });
+
+  it('retirar a fonte faz o fluxo dela sumir de uma vez; fluxo de outra fonte fica (ADR 0234)', async () => {
+    const s = await open(); platform(s);
+    s.volume.set(X, Y, Z, T.LAKE);
+    run(s, 30);
+    expect(s.volume.flow.size).toBeGreaterThan(20);
+    s.volume.set(X, Y, Z, T.AIR);
+    tickWater(s.volume, 0.5); // um passo (2 fatias de 0,25 s)
+    tickWater(s.volume, 0.5);
+    expect(s.volume.flow.size).toBe(0);
+    for (let dx = -8; dx <= 8; dx++) expect(s.volume.get(X + dx, Y, Z)).toBe(T.AIR);
+    const t = await open(); platform(t);
+    t.volume.set(X, Y, Z, T.LAKE); t.volume.set(X + 8, Y, Z, T.LAKE); // 2ª fonte a 8 blocos: sobreposição do fluxo
+    run(t, 30);
+    t.volume.set(X, Y, Z, T.AIR); run(t, 3);
+    expect(t.volume.get(X + 8, Y, Z)).toBe(T.LAKE); // ainda alimentada pela outra
+    expect(t.volume.get(X - 5, Y, Z)).toBe(T.AIR); // fora do alcance da outra: secou
   });
 });

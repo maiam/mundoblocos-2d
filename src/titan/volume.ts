@@ -232,7 +232,8 @@ export class TitanVolume {
     return out;
   }
 
-  private markSections(x: number, y: number, z: number): void {
+  /** Marca as seções ao redor para refazer a malha (também quando só o nível do fluxo muda, ADR 0234). */
+  markSections(x: number, y: number, z: number): void {
     for (const k of this.sectionsAround(x, y, z)) {
       this.touched.add(k);
       this.rev.set(k, (this.rev.get(k) ?? 0) + 1);
