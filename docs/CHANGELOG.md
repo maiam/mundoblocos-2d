@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.350.0 — Nível dos mobs (10/12/2026)
+- **ADR 0246 (proposta A aprovada).** O rótulo da mira mostra "Nv N" do mob (o `level` de `KILL_XP`) e muda de cor pela diferença para o seu nível (cinza, branco, amarelo, vermelho). Só informativo: vida e dano não mudam; sem rede nem save.
+
 ## Orvalis v0.349.0 — Luz do céu nas entidades (10/12/2026)
 - **ADR 0245.** Animais, NPCs, Grunho, jogadores da sala, itens soltos e a mão escurecem pelo nível de céu da célula (`render/entityLight.ts`), como o terreno (ADR 0123). Só visual; sem rede nem save.
 
