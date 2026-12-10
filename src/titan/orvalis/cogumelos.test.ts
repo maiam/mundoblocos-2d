@@ -60,7 +60,7 @@ describe('cogumelos', () => {
   });
 
   it('geração: versão 11 (Costa 117) põe cogumelos sob copa; a v10 não', () => {
-    expect(ORVALIS_GENERATOR_VERSION).toBe(11); expect(COSTA_GENERATOR_VERSION).toBe(120);
+    expect(ORVALIS_GENERATOR_VERSION).toBe(11); expect(COSTA_GENERATOR_VERSION).toBe(121);
     expect(hasMushrooms(10)).toBe(false); expect(hasMushrooms(11)).toBe(true); expect(hasMushrooms(116)).toBe(false); expect(hasMushrooms(117)).toBe(true);
     expect(MUSHROOM_GEN.chunkChance).toBeCloseTo(0.125, 5);
     const count = (v: number): { red: number; blue: number } => {

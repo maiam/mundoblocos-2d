@@ -22,6 +22,8 @@ export const CAVE = {
   tower: { x: 7, z: -36, top: 67, foot: 10, pitch: 14, rIn: 3.5, rOut: 7, rWall: 9, height: 4, calm: 22 },
   /** Poças em platôs (aquífero, v120): onde o piso fica ≥ `minAbove` acima do nível dos lagos e o ruído de escala `scale` passa de `threshold`, o piso afunda `depth` blocos e a água sobe até 1 abaixo do piso de antes. */
   pool: { scale: 9, threshold: 0.72, minAbove: 3, depth: 2 },
+  /** Espiral funda (v121, ADR 0250): a mesma escada segue além da porta do salão até `deepBottom` (o piso do labirinto). */
+  deepBottom: -40,
   /** Fim das tochas: uma a cada 1/`torchTurn` de volta. */
   torchTurn: 5,
 } as const;
@@ -41,7 +43,7 @@ const inGrid = (x: number, z: number): boolean => x >= MIN && x < MIN + N && z >
 const smooth = (t: number): number => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u); };
 const n01 = (n: Noise, x: number, z: number): number => Math.min(1, Math.max(0, 0.5 + 0.5 * n.noise2(x, z) / 0.75));
 
-export function buildCave(seed: number, topAt: (x: number, z: number) => number, pools = false): Cave {
+export function buildCave(seed: number, topAt: (x: number, z: number) => number, pools = false, deep = false): Cave {
   const { tower: t } = CAVE;
   const nF = new Noise((seed ^ 0x51ed270b) >>> 0), nH = new Noise((seed ^ 0x2c1b3c6d) >>> 0), nM = new Noise((seed ^ 0x6a09e667) >>> 0), nP = new Noise((seed ^ 0x3c6ef372) >>> 0), nQ = new Noise((seed ^ 0x1f83d9ab) >>> 0);
   const level = new Int16Array(N * N).fill(CAVE.water), floor = new Int16Array(N * N).fill(0), ceil = new Int16Array(N * N).fill(-1), has = new Uint8Array(N * N);
@@ -78,14 +80,14 @@ export function buildCave(seed: number, topAt: (x: number, z: number) => number,
     const dx = x + 0.5 - cx, dz = z + 0.5 - cz;
     return { r: Math.hypot(dx, dz), s: (((Math.atan2(dz, dx) - phi0) / (2 * Math.PI)) % 1 + 1) % 1 };
   };
-  const total = (t.top - t.foot) / t.pitch, endS = total % 1;
+  const bottom = deep ? CAVE.deepBottom : t.foot, total = (t.top - bottom) / t.pitch, endS = ((t.top - t.foot) / t.pitch) % 1; // a porta do salão fica onde a rampa cruza `foot`
   const ramp = (x: number, y: number, z: number): boolean => {
     const { r, s } = turn(x, z);
     if (r < t.rIn || r >= t.rOut) return false;
     const k0 = Math.floor((t.top - y) / t.pitch - s);
     for (let k = Math.max(0, k0 - 1); k <= k0 + 1; k++) {
       const f = Math.round(t.top - (s + k) * t.pitch);
-      if (f < t.foot) continue;
+      if (f < bottom) continue;
       if (y >= f && y < f + t.height) return true;
     }
     return false;
@@ -108,7 +110,7 @@ export function buildCave(seed: number, topAt: (x: number, z: number) => number,
     torches.push({ x, y, z, id: wallTorchId(xDom ? (dx > 0 ? 3 : 1) : dz > 0 ? 2 : 0) }); // a chama vira para o eixo da torre
   }
   const torchAt = new Map(torches.map((c) => [`${c.x},${c.y},${c.z}`, c.id]));
-  const yLo = CAVE.floorBase - CAVE.floorAmp - 1 - CAVE.pool.depth, yHi = t.top + t.height;
+  const yLo = Math.min(CAVE.floorBase - CAVE.floorAmp - 1 - CAVE.pool.depth, bottom), yHi = t.top + t.height;
   return {
     torches,
     hall: (x, z) => (inGrid(x, z) && has[idx(x, z)] ? { floor: floor[idx(x, z)], ceil: ceil[idx(x, z)] } : null),
