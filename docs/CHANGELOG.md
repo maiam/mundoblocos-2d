@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.325.0 — Ferramentas de ouro e de diamante (10/12/2026)
+- **ADR 0229.** 10 ferramentas (itens 214–223), níveis 0 e 3, durabilidade 32 e 1561, dano da Wiki; atlas de itens 4 × 56. Sem mudança de gerador.
+
 ## Orvalis v0.324.0 — Diamante (10/12/2026)
 - **ADR 0228.** Minério de diamante (492) e Diamante (213), picareta de ferro, 4 lotes da Wiki; solo v10 e **Costa v116**; atlas de itens 4 × 54. Esmeralda não entra (só em montanhas). Servidor precisa do pacote novo.
 

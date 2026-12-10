@@ -58,6 +58,7 @@ export const FIST_DAMAGE = 1;
 export const WEAPON_DAMAGE: Readonly<Record<number, number>> = { [Item.STONE_DAGGER]: 4, [Item.COPPER_DAGGER]: 6, [Item.STONE_PICK]: 2, [Item.COPPER_PICK]: 3,
   [Item.PICARETA_MADEIRA]: 2, [Item.PICARETA_PEDRA]: 3, [Item.MACHADO_MADEIRA]: 7, [Item.MACHADO_PEDRA]: 9, [Item.PA_MADEIRA]: 2.5, [Item.PA_PEDRA]: 3.5, [Item.ENXADA_MADEIRA]: 1, [Item.ENXADA_PEDRA]: 1, // Wiki (ADR 0170)
   [Item.PICARETA_COBRE]: 3, [Item.MACHADO_COBRE]: 9, [Item.PA_COBRE]: 3.5, [Item.ENXADA_COBRE]: 1, [Item.ESPADA_COBRE]: 5, // Wiki (ADR 0226): cobre
+  [Item.PICARETA_OURO]: 2, [Item.MACHADO_OURO]: 7, [Item.PA_OURO]: 2.5, [Item.ENXADA_OURO]: 1, [Item.ESPADA_OURO]: 4, [Item.PICARETA_DIAMANTE]: 5, [Item.MACHADO_DIAMANTE]: 9, [Item.PA_DIAMANTE]: 5.5, [Item.ENXADA_DIAMANTE]: 1, [Item.ESPADA_DIAMANTE]: 7, // ouro e diamante (Wiki; pá de ouro 2,5 inferida)
   [Item.PICARETA_FERRO]: 4, [Item.MACHADO_FERRO]: 9, [Item.PA_FERRO]: 4.5, [Item.ENXADA_FERRO]: 1, [Item.ESPADA_FERRO]: 6, // e ferro
   [Item.ESPADA_MADEIRA]: 4, [Item.ESPADA_PEDRA]: 5, [Item.CLAVA_MADEIRA]: 5 }; // Orvalis (ADR 0112); espadas: dano da Java (ADR 0145, Fandom; a Wiki oficial não abriu na consulta)
 export const damageOf = (item: number | undefined | null): number => (item ? WEAPON_DAMAGE[item] ?? FIST_DAMAGE : FIST_DAMAGE);

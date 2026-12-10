@@ -16,14 +16,14 @@ describe('metais: blocos, itens e ferramentas', () => {
     for (const b of [T.COPPER_ORE, T.IRON_ORE]) expect(blockToolOf(b)).toBe('pick');
     expect(itemOfBlock(T.COPPER_ORE)).toBe(Item.COBRE_BRUTO); expect(itemOfBlock(T.IRON_ORE)).toBe(Item.FERRO_BRUTO);
     expect(blockOfItem(Item.COBRE_BRUTO)).toBeNull();
-    for (let i = 197; i <= 213; i++) expect(isItem(i)).toBe(true); expect(isItem(214)).toBe(false);
+    for (let i = 197; i <= 213; i++) expect(isItem(i)).toBe(true); expect(isItem(224)).toBe(false);
   });
   it('dureza 3 como o carvão: picareta de pedra 1,15 s, de cobre (vel. 5) menos, de ferro (vel. 6) menos ainda', () => {
     const rock = breakTotalMs('block', T.IRON_ORE, 'rock')!, cu = breakTotalMs('block', T.IRON_ORE, 'copper')!, fe = breakTotalMs('block', T.IRON_ORE, 'iron')!;
     expect(cu).toBeLessThan(rock); expect(fe).toBeLessThan(cu);
   });
   it('ferramentas: níveis, durabilidade e dano da Wiki', () => {
-    expect(TIER_LEVEL).toEqual({ wood: 0, rock: 1, copper: 1, iron: 2 });
+    expect(TIER_LEVEL).toEqual({ wood: 0, rock: 1, copper: 1, iron: 2, gold: 0, diamond: 3 });
     expect(MAX_DURABILITY[Item.PICARETA_COBRE]).toBe(190); expect(MAX_DURABILITY[Item.PICARETA_FERRO]).toBe(250);
     expect(toolOf(Item.ESPADA_FERRO)).toMatchObject({ kind: 'sword', tier: 'iron' }); expect(toolOf(Item.MACHADO_COBRE)).toMatchObject({ kind: 'axe', tier: 'copper' });
     expect(WEAPON_DAMAGE[Item.ESPADA_COBRE]).toBe(5); expect(WEAPON_DAMAGE[Item.ESPADA_FERRO]).toBe(6); expect(WEAPON_DAMAGE[Item.MACHADO_FERRO]).toBe(9);
@@ -96,5 +96,23 @@ describe('diamante', () => {
     const c = (g: OrvalisGenerator) => { let n = 0, lo = 999, hi = -999, sh = 0; for (let x = -60; x < 60; x += 2) for (let z = -60; z < 60; z += 2) { const top = g.column(x, z).top; for (let y = -64; y <= 100; y++) if (g.blockAt(x, y, z) === T.DIAMOND_ORE) { n++; lo = Math.min(lo, y); hi = Math.max(hi, y); if (y >= top - 3) sh++; } } return { n, lo, hi, sh }; };
     expect(c(new OrvalisGenerator(42, 9)).n).toBe(0);
     const r = c(new OrvalisGenerator(42, 10)); expect(r.n).toBeGreaterThan(30); expect(r.sh).toBe(0); expect(r.lo).toBeGreaterThanOrEqual(-64); expect(r.hi).toBeLessThanOrEqual(16 + 23);
+  });
+});
+
+/** Ferramentas de ouro e de diamante (ADR 0229), Wiki (Java). */
+describe('ferramentas de ouro e de diamante', () => {
+  it('itens 214–223, níveis, durabilidade, dano e receitas', () => {
+    for (let i = 214; i <= 223; i++) expect(isItem(i)).toBe(true);
+    expect(TIER_LEVEL.gold).toBe(0); expect(TIER_LEVEL.diamond).toBe(3);
+    expect(toolOf(Item.PICARETA_OURO)).toMatchObject({ kind: 'pick', tier: 'gold' }); expect(toolOf(Item.ESPADA_DIAMANTE)).toMatchObject({ kind: 'sword', tier: 'diamond' });
+    expect(MAX_DURABILITY[Item.PICARETA_OURO]).toBe(32); expect(MAX_DURABILITY[Item.PA_DIAMANTE]).toBe(1561);
+    expect(WEAPON_DAMAGE[Item.ESPADA_OURO]).toBe(4); expect(WEAPON_DAMAGE[Item.ESPADA_DIAMANTE]).toBe(7); expect(WEAPON_DAMAGE[Item.PICARETA_DIAMANTE]).toBe(5); expect(WEAPON_DAMAGE[Item.MACHADO_OURO]).toBe(7);
+    expect(recipeById('picareta-diamante')!.ingredients).toEqual([{ item: Item.DIAMANTE, count: 3 }, { item: Item.HASTE, count: 2 }]);
+    expect(recipeById('espada-ouro')!.ingredients).toEqual([{ item: Item.LINGOTE_OURO, count: 2 }, { item: Item.HASTE, count: 1 }]);
+  });
+  it('a picareta de ouro minera como a de madeira (nível 0) e não solta ferro; a de diamante solta tudo', () => {
+    expect(oreDropFor(T.IRON_ORE, Item.PICARETA_OURO, 1, 2, 3)).toBeNull(); expect(oreDropFor(T.COAL_ORE, Item.PICARETA_OURO, 1, 2, 3)).toEqual({ item: Item.CARVAO, count: 1 });
+    expect(oreDropFor(T.DIAMOND_ORE, Item.PICARETA_DIAMANTE, 1, 2, 3)).toEqual({ item: Item.DIAMANTE, count: 1 });
+    expect(breakTotalMs('block', T.IRON_ORE, 'diamond')!).toBeLessThan(breakTotalMs('block', T.IRON_ORE, 'iron')!);
   });
 });

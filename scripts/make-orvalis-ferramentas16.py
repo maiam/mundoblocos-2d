@@ -27,6 +27,7 @@ MAT = {
     'cobre': [(120, 56, 30), (176, 88, 44), (222, 132, 68), (250, 190, 120)],
     'ferro': [(86, 92, 104), (140, 148, 160), (190, 198, 208), (232, 238, 244)],
     'ouro': [(150, 100, 16), (214, 164, 30), (250, 214, 70), (255, 244, 160)],
+    'diamante': [(30, 120, 140), (70, 190, 205), (130, 235, 240), (220, 255, 255)],
     'tabua': [(140, 100, 58), (186, 140, 84), (218, 176, 112), (240, 208, 150)],
     'corda': [(170, 160, 135), (214, 205, 176), (240, 234, 212), (255, 252, 240)],
     'pena': [(150, 60, 56), (196, 82, 76), (228, 120, 110), (248, 170, 160)],
@@ -209,6 +210,11 @@ def todos():
     for nome, f in (('picareta', picareta), ('machado', machado), ('pa', pa), ('enxada', enxada)):
         d[f'{nome}_cobre'] = f('cobre')
         d[f'{nome}_ferro'] = f('ferro')
+    for nome, fn in (('picareta', picareta), ('machado', machado), ('pa', pa), ('enxada', enxada)):
+        d[f'{nome}_ouro'] = fn('ouro')
+        d[f'{nome}_diamante'] = fn('diamante')
+    d['espada_ouro'] = espada('ouro')
+    d['espada_diamante'] = espada('diamante')
     d['espada_cobre'] = espada('cobre')
     d['espada_ferro'] = espada('ferro')
     d['espada_madeira'] = espada('tabua')

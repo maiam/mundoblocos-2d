@@ -38,6 +38,7 @@
 | 0081 | **Cobre e ferro no Orvalis (10/12/2026, ADR 0226).** |
 | 0082 | **Ouro no Orvalis (10/12/2026, ADR 0227).** |
 | 0083 | **Diamante no Orvalis (10/12/2026, ADR 0228).** |
+| 0084 | **Ferramentas de ouro e de diamante (10/12/2026, ADR 0229).** |
 | 0077 | **Trovão e raios: só visual e som, protocolo 18 (09/12/2026, ADR 0222).** |
 | 0076 | **Nuvens com espessura (09/12/2026, ADR 0221).** |
 | 0075 | **Céu do Orvalis: nuvens, astros com arte, estrelas e horas de transição (09/12/2026, ADR 0220).** |
@@ -116,6 +117,7 @@
 | 0081 | **Aceita** — Cobre e ferro no Orvalis (solo v8, Costa v114) | [adr/0226](adr/0226-cobre-e-ferro-orvalis.md) |
 | 0082 | **Aceita** — Ouro no Orvalis (solo v9, Costa v115) | [adr/0227](adr/0227-ouro-orvalis.md) |
 | 0083 | **Aceita** — Diamante no Orvalis (solo v10, Costa v116) | [adr/0228](adr/0228-diamante-orvalis.md) |
+| 0084 | **Aceita** — Ferramentas de ouro e de diamante no Orvalis | [adr/0229](adr/0229-ferramentas-ouro-diamante-orvalis.md) |
 | 0077 | **Aceita** — Orvalis: trovão e raios (visual e som) | [adr/0222](adr/0222-trovao-e-raios.md) |
 | 0076 | **Aceita** — Orvalis: nuvens com espessura | [adr/0221](adr/0221-nuvens-com-espessura.md) |
 | 0075 | **Aceita** — Orvalis: céu (nuvens, sol e lua com arte, estrelas, amanhecer e entardecer) | [adr/0220](adr/0220-ceu-do-orvalis.md) |
