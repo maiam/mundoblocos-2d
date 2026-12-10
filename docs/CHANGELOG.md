@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.338.0 — Pincelada: portas, alçapões e baú (10/12/2026)
+- **ADR 0235, entrega 3.** Portas e alçapões de madeira com riscos de pincelada; baú de carvalho/cerejeira/bétula com o ruído por pixel trocado por riscos. Só arte.
+
 ## Orvalis v0.337.0 — Pincelada: tábuas, lajes de madeira e mesa (10/12/2026)
 - **ADR 0235, entrega 2.** Tábuas das três madeiras (e laje, degrau e cerca que derivam delas) e a Mesa de Carpintaria com riscos de pincelada; normais acompanham. Só arte.
 

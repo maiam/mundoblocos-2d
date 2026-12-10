@@ -9,6 +9,7 @@ Uso: python3 scripts/make-orvalis-porta-madeira.py [--preview arquivo.png]   (pr
 """
 import argparse
 import json
+import random
 
 from PIL import Image
 
@@ -39,6 +40,19 @@ def bevel(im, x0, y0, x1, y1, light, dark, fill=None) -> None:
     im.putpixel((x1, y0), dark + (255,)); im.putpixel((x0, y1), dark + (255,))
 
 
+def riscar(im, pal, seed, box, n, vertical, lens=(2, 3, 3, 4, 5)) -> None:
+    """Pincelada (ADR 0233/0235): `n` riscos de 2–5 px (na vertical nas folhas, na horizontal nas tábuas do alçapão) que trocam o tom médio pelo escuro (ou o contrário) só sobre o preenchimento liso, dentro de `box`."""
+    rng = random.Random(seed); x0, y0, x1, y1 = box
+    for _ in range(n):
+        x, y = rng.randrange(x0, x1 + 1), rng.randrange(y0, y1 + 1)
+        c = im.getpixel((x, y))[:3]
+        if c not in (pal[1], pal[2]): continue
+        t = pal[1] if c == pal[2] else pal[2]
+        for i in range(rng.choice(lens)):
+            xx, yy = (x, y + i) if vertical else (x + i, y)
+            if xx <= x1 and yy <= y1 and im.getpixel((xx, yy))[:3] == c: im.putpixel((xx, yy), t + (255,))
+
+
 def door_face(pal) -> Image.Image:
     """Folha 16 × 32: contorno, moldura em relevo, um painel afundado em cima (2 tábuas) e um embaixo (3 tábuas), maçaneta de ferro do lado da folha."""
     im = Image.new('RGBA', (TW, TH), (0, 0, 0, 0))
@@ -48,6 +62,7 @@ def door_face(pal) -> Image.Image:
         bevel(im, 3, y0, 12, y1, pal[1], pal[3], pal[1])
         for x in (7,) if y0 == 3 else (6, 9): rect(im, x, y0 + 1, x, y1 - 1, pal[0])  # juntas das tábuas
     rect(im, 3, 15, 12, 16, pal[2]); rect(im, 3, 14, 12, 14, pal[1]); rect(im, 3, 17, 12, 17, pal[1])  # travessa do meio
+    riscar(im, pal, 61, (3, 3, 12, 28), 22, True)  # pincelada nos painéis e na travessa (a maçaneta vem depois)
     rect(im, 11, 15, 12, 16, IRON[1]); im.putpixel((11, 15), IRON[2] + (255,)); rect(im, 12, 16, 12, 16, IRON[0])  # maçaneta
     return im
 
@@ -70,6 +85,7 @@ def trap_face(pal) -> Image.Image:
     for y in (5, 9): rect(im, 2, y, 13, y, pal[1])  # juntas das tábuas
     for x in (3, 12): bevel(im, x - 1, 2, x, 13, pal[3], pal[0], pal[2])  # travessas verticais
     for x in (3, 12): rect(im, x - 1, 2, x, 3, IRON[1]); rect(im, x - 1, 3, x - 1, 3, IRON[0])  # dobradiças de ferro (lado de cima)
+    riscar(im, pal, 62, (2, 2, 13, 13), 14, False)  # pincelada nas tábuas
     rect(im, 7, 12, 8, 13, IRON[1]); rect(im, 7, 13, 8, 13, IRON[0]); im.putpixel((7, 12), IRON[2] + (255,))  # argola
     for y, c in zip((16, 17, 18), (pal[3], pal[2], pal[1])): rect(im, 0, y, 15, y, c)
     return im
