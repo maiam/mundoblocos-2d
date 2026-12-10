@@ -384,6 +384,43 @@ def minerio_ferro():
     return minerio_metal(FERRO_MINERIO, ((4, 4), (10, 2), (5, 11), (12, 10)))
 
 
+RAMPA_BLOCO = {  # sombra, miolo, luz, brilho
+    'ferro': [(120, 126, 138), (186, 192, 202), (222, 227, 234), (248, 250, 252)],
+    'ferro_bruto': [(150, 112, 92), (200, 158, 130), (232, 196, 170), (250, 226, 208)],
+    'ouro': [(176, 120, 18), (240, 190, 40), (255, 228, 96), (255, 250, 190)],
+    'cobre': [(120, 56, 30), (190, 100, 56), (232, 142, 88), (250, 190, 140)],
+    'diamante': [(30, 130, 150), (70, 200, 214), (140, 240, 244), (225, 255, 255)],
+}
+
+
+def bloco_metal(m):
+    """Chapa de metal: borda biselada (luz em cima e à esquerda), miolo liso com um rebite em cada canto e um brilho diagonal."""
+    c = RAMPA_BLOCO[m]
+    im = Image.new('RGBA', (W, W))
+    for y in range(W):
+        for x in range(W):
+            t = 1
+            if x in (0, W - 1) or y in (0, W - 1):
+                t = 2 if (x == 0 or y == 0) and not (x == W - 1 or y == W - 1) else 0
+            put(im, x, y, c[t])
+    for x, y in ((2, 2), (13, 2), (2, 13), (13, 13)):
+        put(im, x, y, c[0]); put(im, x - 1 if x > 8 else x + 1, y - 1 if y > 8 else y + 1, c[2])
+    for k in range(4, 12):
+        put(im, k, 15 - k, c[2] if k % 2 == 0 else c[3])
+    return im
+
+
+def bloco_bruto(m):
+    """Pedra bruta com grandes pepitas do metal (mais cheia que o minério)."""
+    c = RAMPA_BLOCO[m]
+    im = Image.open(PEDRA_BRUTA).convert('RGBA').resize((W, W), Image.NEAREST)
+    for cx, cy in ((3, 3), (9, 2), (13, 7), (5, 9), (11, 12), (2, 13)):
+        for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1), (-1, 0), (0, -1), (2, 1), (1, 2)):
+            put(im, (cx + dx) % W, (cy + dy) % W, c[1])
+        put(im, cx, cy, c[2]); put(im, (cx + 1) % W, cy, c[3]); put(im, (cx + 2) % W, (cy + 1) % W, c[0]); put(im, (cx + 1) % W, (cy + 2) % W, c[0])
+    return im
+
+
 def bloco_carvao():
     f = mix([(field(211, 2, 2), 3), (field(212, 1, 1), 2), (field(213, 4, 4), 2)])
     im = painted(quant(f, [0.22, 0.44, 0.26, 0.08]), CARVAO)
@@ -512,7 +549,7 @@ def todos():
         'bloco-argila': bloco_argila(), 'bloco-tijolos': bloco_tijolos(),
         'fornalha-topo': fornalha_base(201), 'fornalha-lateral': fornalha_base(202),
         'fornalha-frente-apagada': fornalha_frente(False), 'fornalha-frente-acesa': fornalha_frente(True),
-        'minerio-carvao': minerio_carvao(), 'minerio-cobre': minerio_cobre(), 'minerio-ferro': minerio_ferro(), 'minerio-ouro': minerio_ouro(), 'minerio-diamante': minerio_diamante(), 'bloco-carvao': bloco_carvao(),
+        'minerio-carvao': minerio_carvao(), 'minerio-cobre': minerio_cobre(), 'minerio-ferro': minerio_ferro(), 'minerio-ouro': minerio_ouro(), 'minerio-diamante': minerio_diamante(), 'bloco-ferro': bloco_metal('ferro'), 'bloco-ouro': bloco_metal('ouro'), 'bloco-cobre': bloco_metal('cobre'), 'bloco-diamante': bloco_metal('diamante'), 'bloco-ferro-bruto': bloco_bruto('ferro_bruto'), 'bloco-ouro-bruto': bloco_bruto('ouro'), 'bloco-cobre-bruto': bloco_bruto('cobre'), 'bloco-carvao': bloco_carvao(),
         'abobora-topo': abobora_topo(), 'abobora-lateral': abobora_lateral(), 'melancia-topo': melancia_topo(), 'melancia-lateral': melancia_lateral(),
         'alga-seca': alga_seca(),
     }

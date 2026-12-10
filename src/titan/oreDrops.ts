@@ -13,6 +13,18 @@ export const ORE_DROPS: Readonly<Record<number, { item: number; min: number; max
   [T.DIAMOND_ORE]: { item: Item.DIAMANTE, min: 1, max: 1, level: 2 }, // Wiki: 1 diamante, só com picareta de ferro ou melhor (ADR 0228)
   [T.IRON_ORE]: { item: Item.FERRO_BRUTO, min: 1, max: 1, level: 1 }, // Wiki: 1 ferro bruto, pedra ou melhor
 };
+/** Nível mínimo da picareta para os blocos de metal e de bruto soltarem o próprio bloco (Wiki, ADR 0230): sem ele o bloco quebra e não solta nada. */
+export const BLOCK_NEEDS: Readonly<Record<number, number>> = {
+  [T.IRON_BLOCK]: 1, [T.COPPER_BLOCK]: 1, [T.RAW_IRON_BLOCK]: 1, [T.RAW_COPPER_BLOCK]: 1, // pedra ou melhor
+  [T.GOLD_BLOCK]: 2, [T.DIAMOND_BLOCK]: 2, [T.RAW_GOLD_BLOCK]: 2, // ferro ou melhor
+};
+/** `false` se o bloco exige picareta de nível maior que a da mão (então não solta nada). */
+export function metalBlockDrops(block: number, held: number | undefined | null): boolean {
+  const need = BLOCK_NEEDS[block];
+  if (need === undefined) return true;
+  const t = toolOf(held);
+  return t?.kind === 'pick' && TIER_LEVEL[t.tier] >= need;
+}
 export const isOre = (block: number): boolean => block in ORE_DROPS;
 
 /** O que o minério em `(x, y, z)` solta com `held` na mão: `null` se a ferramenta não serve (sem picareta ou de nível baixo); `undefined` se o bloco não é minério. */

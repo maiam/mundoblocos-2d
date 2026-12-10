@@ -212,7 +212,15 @@ def main() -> None:
         'pedra_lisa': ('pedra-lisa', 'pedra-lisa'), 'tijolo_de_pedra': ('tijolo-pedra', 'tijolo-pedra'), 'laje_de_pedra': ('laje-topo', 'laje-face'), 'laje_de_carvalho': ('laje-carvalho-topo', 'laje-carvalho-face'), 'laje_de_cerejeira': ('laje-cerejeira-topo', 'laje-cerejeira-face'), 'laje_de_betula': ('laje-betula-topo', 'laje-betula-face'),  # itens 156–158 (ADR 0139)
        
         'terra_arada_seca': ('terra-arada-seca-topo', 'terra-arada-seca-lateral'), 'terra_arada_umida': ('terra-arada-umida-topo', 'terra-arada-umida-lateral'), 'caminho_de_terra': ('caminho-topo', 'caminho-lateral'),
-        'bloco_de_carvao': ('bloco-carvao', 'bloco-carvao'),  # item 88 (ADR 0122)
+        'bloco_de_carvao': ('bloco-carvao', 'bloco-carvao'),
+        'bloco_de_ferro': ('bloco-ferro', 'bloco-ferro'),  # itens 224–230 (ADR 0230)
+        'bloco_de_ouro': ('bloco-ouro', 'bloco-ouro'),  # itens 224–230 (ADR 0230)
+        'bloco_de_cobre': ('bloco-cobre', 'bloco-cobre'),  # itens 224–230 (ADR 0230)
+        'bloco_de_diamante': ('bloco-diamante', 'bloco-diamante'),  # itens 224–230 (ADR 0230)
+        'bloco_de_ferro_bruto': ('bloco-ferro-bruto', 'bloco-ferro-bruto'),  # itens 224–230 (ADR 0230)
+        'bloco_de_ouro_bruto': ('bloco-ouro-bruto', 'bloco-ouro-bruto'),  # itens 224–230 (ADR 0230)
+        'bloco_de_cobre_bruto': ('bloco-cobre-bruto', 'bloco-cobre-bruto'),  # itens 224–230 (ADR 0230)
+  # item 88 (ADR 0122)
         'fornalha': ('fornalha-topo', 'fornalha-lateral', 'fornalha-frente-apagada'),  # item 83 (ADR 0120)
         'terra_infertil': ('terra-infertil', 'terra-infertil'), 'bloco_de_argila': ('bloco-argila', 'bloco-argila'), 'bloco_de_tijolos': ('bloco-tijolos', 'bloco-tijolos'),  # ADR 0111
     }

@@ -152,6 +152,7 @@ Os 94 PNGs estão em `assets-src/orvalis-voxel/catalogo/` (mapa em `catalogo/LEI
 **Ouro (ADR 0227, v0.323.0):** feito. Lápis-lazúli e redstone **aguardam decisão do dono (não implementar)**; faltam ferramentas/blocos de ouro, diamante e esmeralda; servidor: `build:net` + `sync-net` (Costa v115).
 **Diamante (ADR 0228, v0.324.0):** feito (minério e item). Faltam ferramentas, bloco e armadura de diamante (ler a Wiki das ferramentas) e de ouro; esmeralda não entra (só montanhas); lápis-lazúli/redstone aguardam o dono; servidor: `build:net` + `sync-net` (Costa v116).
 **Ferramentas de ouro e de diamante (ADR 0229, v0.325.0):** feitas. Faltam blocos de metal/bruto e armadura, conferir a pá de ouro (2,5 inferida) e o aceite no aparelho; lápis-lazúli e redstone ficam como **decisão futura do dono (não fazer)**.
+**Blocos de metal e de bruto (ADR 0230, v0.326.0):** feitos. Falta armadura e o aceite no aparelho; servidor: `build:net` + `sync-net`.
 
 **Porta de Junco (v0.162.0, ADR 0102):** calibrar a receita (provisória); usar a folha de 8 vistas da etapa 2 (frente/verso × 0°, 30°, 60°, 90°) se o dono enviar, em vez do giro em 3D; textura de verso própria; luz atravessando a porta aberta (hoje bloqueia); porta de ferro e acionamento; estado `open` por clique em qualquer metade da dupla já funciona, mas não há som espacial.
 

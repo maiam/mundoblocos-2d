@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.326.0 — Blocos de metal e de bruto (10/12/2026)
+- **ADR 0230.** 7 blocos (493–499) e itens 224–230 (ferro, ouro, cobre, diamante e os 3 brutos), receitas 9 ↔ 1, só soltam com a picareta do nível da Wiki; atlas de itens 4 × 58. Servidor precisa do pacote novo.
+
 ## Orvalis v0.325.0 — Ferramentas de ouro e de diamante (10/12/2026)
 - **ADR 0229.** 10 ferramentas (itens 214–223), níveis 0 e 3, durabilidade 32 e 1561, dano da Wiki; atlas de itens 4 × 56. Sem mudança de gerador.
 
