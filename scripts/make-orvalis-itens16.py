@@ -322,7 +322,7 @@ def lingote(mat):
 
 
 def todos():
-    d = {'cobre_bruto': bruto('cobre'), 'ferro_bruto': bruto('ferro'), 'lingote_cobre': lingote('cobre'), 'lingote_ferro': lingote('ferro'), 'maca': maca(), 'haste_madeira': haste(), 'bola_argila': bola_argila(), 'tijolo': tijolo(), 'trigo': trigo(), 'cenoura': cenoura(), 'batata': batata(), 'tomate': tomate(), 'fogueira': fogueira(), 'tocha': tocha(), 'balde_madeira': balde_madeira(False), 'balde_madeira_agua': balde_madeira(True), 'balde_madeira_leite': balde_madeira(False, True)}
+    d = {'cobre_bruto': bruto('cobre'), 'ferro_bruto': bruto('ferro'), 'lingote_cobre': lingote('cobre'), 'lingote_ferro': lingote('ferro'), 'ouro_bruto': bruto('ouro'), 'lingote_ouro': lingote('ouro'), 'maca': maca(), 'haste_madeira': haste(), 'bola_argila': bola_argila(), 'tijolo': tijolo(), 'trigo': trigo(), 'cenoura': cenoura(), 'batata': batata(), 'tomate': tomate(), 'fogueira': fogueira(), 'tocha': tocha(), 'balde_madeira': balde_madeira(False), 'balde_madeira_agua': balde_madeira(True), 'balde_madeira_leite': balde_madeira(False, True)}
     for e in MUDAS:
         d[f'muda_{e}'] = muda(e)
     for w in WOODS:

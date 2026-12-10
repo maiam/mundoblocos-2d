@@ -6,7 +6,7 @@ import { oreDropFor } from '../oreDrops';
 import { recipeById } from '../recipes';
 import { MAX_DURABILITY } from '../wear';
 import { T, tileFor, tileIndex } from '../voxel';
-import { COSTA_GENERATOR_VERSION, hasMetalOres, ORVALIS_GENERATOR_VERSION, ORVALIS_METAL_RULES, OrvalisGenerator } from './generator';
+import { COSTA_GENERATOR_VERSION, hasGoldOre, hasMetalOres, ORVALIS_GENERATOR_VERSION, ORVALIS_METAL_RULES, OrvalisGenerator } from './generator';
 
 /** Cobre e ferro do Orvalis (ADR 0226): blocos, itens, ferramentas, fundição e veios pela Minecraft Wiki. */
 describe('metais: blocos, itens e ferramentas', () => {
@@ -16,7 +16,7 @@ describe('metais: blocos, itens e ferramentas', () => {
     for (const b of [T.COPPER_ORE, T.IRON_ORE]) expect(blockToolOf(b)).toBe('pick');
     expect(itemOfBlock(T.COPPER_ORE)).toBe(Item.COBRE_BRUTO); expect(itemOfBlock(T.IRON_ORE)).toBe(Item.FERRO_BRUTO);
     expect(blockOfItem(Item.COBRE_BRUTO)).toBeNull();
-    for (let i = 197; i <= 210; i++) expect(isItem(i)).toBe(true); expect(isItem(211)).toBe(false);
+    for (let i = 197; i <= 212; i++) expect(isItem(i)).toBe(true); expect(isItem(213)).toBe(false);
   });
   it('dureza 3 como o carvão: picareta de pedra 1,15 s, de cobre (vel. 5) menos, de ferro (vel. 6) menos ainda', () => {
     const rock = breakTotalMs('block', T.IRON_ORE, 'rock')!, cu = breakTotalMs('block', T.IRON_ORE, 'copper')!, fe = breakTotalMs('block', T.IRON_ORE, 'iron')!;
@@ -52,7 +52,7 @@ describe('metais: geração', () => {
     return { n, minY, maxY, shallow };
   };
   it('versões: solo v8 e Costa v114 têm metais; as anteriores, não, e o carvão fica igual', () => {
-    expect(ORVALIS_GENERATOR_VERSION).toBe(8); expect(COSTA_GENERATOR_VERSION).toBe(114);
+    expect(ORVALIS_GENERATOR_VERSION).toBe(9); expect(COSTA_GENERATOR_VERSION).toBe(115);
     expect(hasMetalOres(7)).toBe(false); expect(hasMetalOres(8)).toBe(true); expect(hasMetalOres(113)).toBe(false); expect(hasMetalOres(114)).toBe(true);
     expect(ORVALIS_METAL_RULES.map((r) => r.blockId)).toEqual([T.COPPER_ORE, T.IRON_ORE, T.IRON_ORE]);
     const novo = new OrvalisGenerator(42, 8), velho = new OrvalisGenerator(42, 7);
@@ -63,5 +63,22 @@ describe('metais: geração', () => {
     const g = new OrvalisGenerator(42, 8), cu = count(g, T.COPPER_ORE), fe = count(g, T.IRON_ORE);
     expect(cu.n).toBeGreaterThan(200); expect(fe.n).toBeGreaterThan(200);
     expect(cu.shallow + fe.shallow).toBe(0); expect(cu.minY).toBeGreaterThanOrEqual(-16); expect(fe.minY).toBeGreaterThanOrEqual(-64);
+  });
+});
+
+/** Ouro do Orvalis (ADR 0227): só minério, ouro bruto e lingote; picareta de ferro ou melhor. */
+describe('ouro', () => {
+  it('bloco 491, itens 211/212, solta 1 ouro bruto só com picareta de ferro, fundição na Fornalha', () => {
+    expect(T.GOLD_ORE).toBe(491); expect(blockToolOf(T.GOLD_ORE)).toBe('pick'); expect(tileFor(T.GOLD_ORE, 'top')).toBe(tileIndex('orvalis/minerio-ouro'));
+    expect(itemOfBlock(T.GOLD_ORE)).toBe(Item.OURO_BRUTO); expect(Item.LINGOTE_OURO).toBe(212);
+    for (const h of [null, Item.PICARETA_MADEIRA, Item.PICARETA_PEDRA, Item.PICARETA_COBRE]) expect(oreDropFor(T.GOLD_ORE, h, 1, 2, 3)).toBeNull();
+    expect(oreDropFor(T.GOLD_ORE, Item.PICARETA_FERRO, 1, 2, 3)).toEqual({ item: Item.OURO_BRUTO, count: 1 });
+    const r = recipeById('lingote-ouro')!; expect(r.station).toBe('furnace'); expect(r.world).toBe('orvalis'); expect(r.result).toEqual({ item: Item.LINGOTE_OURO, count: 1 });
+  });
+  it('veios só no solo v9 e na Costa v115, em Y −64 a 32, dentro da pedra', () => {
+    expect(hasGoldOre(8)).toBe(false); expect(hasGoldOre(9)).toBe(true); expect(hasGoldOre(114)).toBe(false); expect(hasGoldOre(115)).toBe(true);
+    const c = (g: OrvalisGenerator) => { let n = 0, lo = 999, hi = -999, sh = 0; for (let x = -60; x < 60; x += 2) for (let z = -60; z < 60; z += 2) { const top = g.column(x, z).top; for (let y = -64; y <= 100; y++) if (g.blockAt(x, y, z) === T.GOLD_ORE) { n++; lo = Math.min(lo, y); hi = Math.max(hi, y); if (y >= top - 3) sh++; } } return { n, lo, hi, sh }; };
+    expect(c(new OrvalisGenerator(42, 8)).n).toBe(0);
+    const r = c(new OrvalisGenerator(42, 9)); expect(r.n).toBeGreaterThan(20); expect(r.sh).toBe(0); expect(r.lo).toBeGreaterThanOrEqual(-64); expect(r.hi).toBeLessThanOrEqual(32 + 13);
   });
 });
