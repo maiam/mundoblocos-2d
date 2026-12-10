@@ -105,6 +105,17 @@ describe('voadores na sala (ADR 0206)', () => {
     const n = hurts(5);
     expect(n).toBeGreaterThanOrEqual(3); expect(n).toBeLessThanOrEqual(6);
   });
+  it('cobra ferida revida na sala (ADR 0238): `hurt` de tipo `cobra`, 1 de dano, só para quem a feriu; sem golpe, nada; não vai ao snapshot', () => {
+    const r = orv(), { id, f: cow } = stage(r), b = r.viewOf(id)!.body;
+    const c = newFauna({ id: 'a-cobra', kind: 'cobra', x: Math.floor(b.x + 0.5), y: b.y, z: Math.floor(b.z) }, 3); c.body.x = b.x + 0.5; c.body.y = b.y; c.body.z = b.z; c.home = { x: c.body.x, z: c.body.z }; c.goal = { ...c.home }; c.pause = 0; c.hp = 100;
+    r.world.fauna.push(c); r.world.fauna = r.world.fauna.filter((e) => e === c || e === cow);
+    const hurts = (secs: number): number => { let n = 0; for (let t = 0; t < secs; t += 0.1) for (const o of r.tick(0.1)) if (o.msg.t === 'hurt' && o.msg.kind === 'cobra') { n++; expect(o.to).toBe(id); expect(o.msg.damage).toBe(1); } return n; };
+    expect(hurts(4)).toBe(0); // não ataca quem não a feriu
+    r.handle(id, { t: 'act', seq: 1, a: { k: 'strikeFauna', id: c.id } });
+    expect(c.phase).toBe('chase'); expect(c.target).toBe(String(id));
+    const n = hurts(5); expect(n).toBeGreaterThanOrEqual(3); expect(n).toBeLessThanOrEqual(6);
+    expect(JSON.stringify(r.snapshot())).not.toContain('a-cobra');
+  });
   it('a lista de fauna leva o voador com a fase (`roost`/`chase`) e o snapshot não o guarda', () => {
     const r = orv(), { id } = stage(r), b = r.viewOf(id)!.body, m = bat(r, b.x + 2, b.y + 1, b.z);
     m.phase = 'chase'; m.rage = 5;

@@ -44,6 +44,7 @@
 | 0087 | **Textura pincelada e mapa de normais do terreno (10/12/2026, ADR 0232).** |
 | 0088 | **Pincelada em todos os blocos, em entregas curtas (10/12/2026, ADR 0233).** |
 | 0089 | **Água: altura por passo do fluxo (−10 %) e secamento imediato (10/12/2026, ADR 0234).** |
+| 0093 | **Cobra pequena da floresta: entrega C (10/12/2026, ADR 0238, protocolo 19).** |
 | 0092 | **Cogumelos vermelho e azul no mapa: entrega A (10/12/2026, ADR 0237).** |
 | 0091 | **Cogumelos vermelho e azul e cobra pequena: só a arte (10/12/2026, ADR 0236).** |
 | 0090 | **Regra: textura pincelada de 16 px com mapa de normais (10/12/2026, ADR 0235).** |
@@ -132,6 +133,7 @@
 | 0088 | **Aceita** — Pincelada em todos os blocos do Orvalis (exceto o Pedregulho, arte do dono) | [adr/0233](adr/0233-pincelada-em-todos-os-blocos.md) |
 | 0089 | **Aceita** — Água: altura visual por passo do fluxo e secamento imediato ao quebrar a fonte | [adr/0234](adr/0234-agua-altura-e-secamento.md) |
 | 0090 | **Aceita** — Regra: textura de bloco do Orvalis pincelada, 16 px, com mapa de normais | [adr/0235](adr/0235-regra-pincelada-16px-normal.md) |
+| 0093 | **Aceita** — Cobra pequena da floresta (entrega C): fauna ambiente no chão, só revida com a mordida do morcego, sem veneno nem espólio; protocolo 19 | [adr/0238](adr/0238-cobra-entrega-c.md) |
 | 0092 | **Aceita** — Cogumelos vermelho e azul no mapa (entrega A): blocos 500/501, itens 247/248, comida 2/2,4, gerador v11 e Costa v117 | [adr/0237](adr/0237-cogumelos-entrega-a.md) |
 | 0091 | **Aceita** — Cogumelos vermelho e azul e cobra pequena: arte pronta, regras pendentes de aprovação | [adr/0236](adr/0236-cogumelos-e-cobra-arte.md) |
 | 0077 | **Aceita** — Orvalis: trovão e raios (visual e som) | [adr/0222](adr/0222-trovao-e-raios.md) |

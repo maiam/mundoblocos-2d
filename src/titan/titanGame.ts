@@ -14,10 +14,10 @@ import { attackCooldownOf, attackProgress, comboStep, ATTACK_REACH, isFallingStr
 import { GRUNHO, grunhoAim, grunhoAlive, grunhoPose, stepGrunho } from './grunho';
 import { meetChatter, NPCS, npcAim, npcPose, stepNpc } from './npc';
 import { npcChatLine, npcGreetLine, npcTalkLine } from './npcSpeech';
-import { BABY_SCALE, FAUNA_KINDS, faunaAim, faunaPose, isBreedFood, maxHp, stepFauna, tickBreeding } from './fauna';
+import { BABY_SCALE, biteOf, FAUNA_KINDS, faunaAim, faunaPose, isAmbient, isBreedFood, maxHp, stepFauna, tickBreeding } from './fauna';
 import { feedFaunaFromSlot, milkFaunaFromSlot } from './faunaFeed';
 import { tickAmbient } from './ambient';
-import { birdVariant, FLYER, isFlyer } from './flyers';
+import { birdVariant, isFlyer } from './flyers';
 import type { FazendaKey } from '../render/fazenda';
 import { cueGain, flapEdge, FLYER_SOUND, flyerCue } from './sounds';
 import { dashActive, newDash, startDash } from './dash';
@@ -1261,7 +1261,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       onHitmark: (d, c, k) => showHit({ damage: d, crit: c, dead: k }),
       onBolt: onStrike,
       onSay: (npc, text) => notice(`${NPCS[npc]?.name ?? npc}: ${text}`), // o aviso de obra na vila (ADR 0210)
-      onHurt: (d, kind, fx, fz, kn) => { if (!takeHit(d, fx, fz, kn)) return; notice(kind === 'morcego' ? 'O morcego te mordeu.' : kind === 'grunho' ? 'O Grunho te acertou com a clava.' : kind === 'grande' ? 'O Farejador grande te acertou: 2 corações.' : 'O Farejador pequeno te acertou.'); },
+      onHurt: (d, kind, fx, fz, kn) => { if (!takeHit(d, fx, fz, kn)) return; notice(kind === 'morcego' ? 'O morcego te mordeu.' : kind === 'cobra' ? 'A cobra te mordeu.' : kind === 'grunho' ? 'O Grunho te acertou com a clava.' : kind === 'grande' ? 'O Farejador grande te acertou: 2 corações.' : 'O Farejador pequeno te acertou.'); },
       onRespawn: () => { dying = false; airTop = session.body.y; wasAir = false; steps.reset(); view.setItems(visibleItems(session)); paintVitals(false); refresh(); },
       onBobber: (e) => { view.setItems(visibleItems(session)); if (e === 'bite') { notice('Fisgou! Toque para recolher'); gameAudio.playWaterPour(); } else if (e === 'lost') notice('A linha se soltou'); },
       onBoats: () => { view.setBoats(session.boats); },
@@ -1459,9 +1459,9 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
         for (const fa of session.fauna) {
           if (!active) break;
           if (fa.phase === 'wander' && Math.hypot(fa.body.x - b.x, fa.body.z - b.z) > FAUNA_SIM_RADIUS) continue;
-          const ev = stepFauna(fa, vol, dt, isFlyer(fa.kind) ? { night: flyNight, player: { x: b.x, y: b.y, z: b.z } } : undefined);
+          const ev = stepFauna(fa, vol, dt, isAmbient(fa.kind) ? { night: flyNight, player: { x: b.x, y: b.y, z: b.z } } : undefined);
           fauna.moving.set(fa.id, ev.moving);
-          if (ev.bite && takeHit(FLYER.morcego.damage, fa.body.x, fa.body.z, 1, true)) notice('O morcego te mordeu.'); // o morcego ferido revida (ADR 0206)
+          if (ev.bite) { const bt = biteOf(fa.kind); if (takeHit(bt.damage, fa.body.x, fa.body.z, 1, true)) notice(bt.msg); } // o morcego (ADR 0206) e a cobra (ADR 0238) feridos revidam
         }
         if (active && orvalis) tickAmbient(session.fauna, [{ x: b.x, y: b.y, z: b.z }], vol, flyNight, Math.random, ambient.counter, dt, ambient.state); // passarinhos e morcegos nascem perto do viajante (ADR 0206)
         if (active) { const born = tickBreeding(session.fauna, fauna.counter); if (born.length) { session.metaRev++; notice('Nasceu um filhote'); } }

@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.342.0 — Cobra pequena da floresta (10/12/2026, protocolo 19)
+- **ADR 0238 (entrega C).** `titan/snake.ts` + espécie `cobra`: fauna ambiente de floresta (grama com copa por cima), só revida (20 s) com a mordida do morcego (1 de dano a cada 1 s), sem veneno nem espólio, fora do save. `biteOf`/`isAmbient`/`revides` em `fauna.ts`; modelo e atlas em `fazenda-modelos.json`/`orvalis-fazenda-cobra.webp`. **`TITAN_PROTOCOL_VERSION` 19:** o servidor precisa do pacote novo (jogo e servidor juntos).
+
 ## Orvalis v0.341.0 — Espalhamento dos cogumelos (10/12/2026)
 - **ADR 0237 (entrega B).** `titan/mushrooms.ts` (`MUSHROOM`, `tickMushrooms`): 4 % por random tick de pôr uma cópia numa célula vizinha, com menos de 5 do mesmo tipo em 9 × 9 × 3 e luz ≤ 12 (céu e bloco); sem estado novo (usa `modelCells`), chamado pelo jogo solo e pela sala; sem mudança de protocolo.
 
