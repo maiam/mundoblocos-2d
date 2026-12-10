@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { tintMeshes } from './entityLight';
 import { extrudeMask, itemMask } from '../titan/extrude';
 import type { GrunhoPose } from '../titan/grunho';
 
@@ -46,6 +47,8 @@ export interface GrunhoItem { x: number; y: number; z: number; yaw: number; pose
 interface Rig { group: THREE.Group; joints: Map<string, THREE.Group>; meshes: THREE.Mesh[]; flashed: boolean }
 
 export class GrunhoView {
+  /** Nível de céu (0–15) de uma posição; ligado pelo renderer (ADR 0245). */
+  light: ((x: number, y: number, z: number) => number) | null = null;
   private readonly mat: THREE.MeshBasicMaterial;
   /** Cópia avermelhada para o clarão de dano (ADR 0192). */
   private readonly flashMat: THREE.MeshBasicMaterial;
@@ -92,6 +95,7 @@ export class GrunhoView {
       set('perna_e', it.pose.legs[0], 0, 0); set('perna_d', it.pose.legs[1], 0, 0);
       set('braco_e', it.pose.armL, 0, 0); set('braco_d', it.pose.armR, 0, 0);
       set('cabeca', it.pose.headPitch, it.pose.headYaw, 0);
+      if (this.light) tintMeshes(rig.meshes, this.light(Math.floor(it.x), Math.floor(it.y + 0.5), Math.floor(it.z)));
       const fl = (it.pose.flash ?? 0) > 0;
       if (fl !== rig.flashed) { rig.flashed = fl; for (const m of rig.meshes) m.material = fl ? this.flashMat : this.mat; }
       for (const [id, item] of this.hands) { const j = rig.joints.get(id); if (j) j.visible = it.pose.held === item; } // só o objeto da ação do momento

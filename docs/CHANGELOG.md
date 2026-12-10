@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.349.0 — Luz do céu nas entidades (10/12/2026)
+- **ADR 0245.** Animais, NPCs, Grunho, jogadores da sala, itens soltos e a mão escurecem pelo nível de céu da célula (`render/entityLight.ts`), como o terreno (ADR 0123). Só visual; sem rede nem save.
+
 ## Orvalis v0.348.0 — Skin e água na sala (10/12/2026, protocolo 21)
 - **ADR 0244.** Jogadores da sala aparecem com a skin escolhida na landing (boneco voxel com balanço) e a altura da água em fluxo é espelhada (`flow`, a cada 0,5 s, completo no welcome). **`TITAN_PROTOCOL_VERSION` 21:** o servidor precisa do pacote novo.
 

@@ -21,6 +21,7 @@ import { nutTurn } from '../titan/nuts';
 import { loadFarejadorRig, type RigInstance, type RigTemplate } from './farejadorRig';
 import { BoatView, type BoatDraw } from './boatView';
 import { FazendaView, type FazendaItem, type FazendaKey, type FazendaModels } from './fazenda';
+import { skyFactor, tintMeshes } from './entityLight';
 import { GrunhoView, type GrunhoItem, type GrunhoModels } from './grunhoView';
 import { eyeDepth, eyesSubmerged, stepUnderwater, underwaterFar, UNDERWATER_FOG_NEAR, type UnderwaterState } from '../titan/underwater';
 import { fenceModelData, gateModelData } from './cercaModel';
@@ -842,7 +843,7 @@ export class TitanRenderer {
   }
   /** Farejadores de Duna: pés, giro (`rotation.y`), escala, rolagem de costas e pose das partes de cada animal; a lista vazia esconde todos. */
   // ---- Jogadores da sala (ADR 0104): boneco simples (corpo e cabeça) e o nome em cima ----
-  private readonly remotes = new Map<number, { g: THREE.Group; label: string; skin?: number; limbs?: Record<string, THREE.Group>; prev?: { x: number; z: number }; phase: number; amp: number }>();
+  private readonly remotes = new Map<number, { g: THREE.Group; label: string; skin?: number; limbs?: Record<string, THREE.Group>; meshes?: THREE.Mesh[]; prev?: { x: number; z: number }; phase: number; amp: number }>();
   /** Desenha os outros jogadores da sala; quem saiu da lista some. Posição é a dos pés; `yaw` do olhar. */
   setRemotePlayers(list: ReadonlyArray<{ id: number; name: string; x: number; y: number; z: number; yaw: number; /** Skin da landing (ADR 0244); ausente = boneco simples. */ skin?: number }>): void {
     const seen = new Set<number>();
@@ -869,7 +870,8 @@ export class TitanRenderer {
         const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); label.scale.set(1.6, 0.3, 1); label.position.y = 1.95;
         g.add(...parts, label);
         this.scene.add(g);
-        r = { g, label: p.name, skin: p.skin, limbs, phase: 0, amp: 0 };
+        const meshes: THREE.Mesh[] = []; if (limbs) g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.material === this.skinMat) meshes.push(m); });
+        r = { g, label: p.name, skin: p.skin, limbs, meshes, phase: 0, amp: 0 };
         this.remotes.set(p.id, r);
       }
       if (r.limbs) { // balanço ao andar, como o avatar (ADR 0184)
@@ -880,16 +882,20 @@ export class TitanRenderer {
       }
       r.g.position.set(p.x, p.y, p.z);
       r.g.rotation.y = p.yaw;
+      if (r.meshes?.length) tintMeshes(r.meshes, this.skyLevelAt(p.x, p.y + 1, p.z), Math.max(0.35, this.ambient.value.y)); // luz do céu e do dia no corpo (ADR 0245)
     }
     for (const [id, r] of [...this.remotes]) if (!seen.has(id)) { this.scene.remove(r.g); this.remotes.delete(id); }
   }
 
+  /** Nível de céu (0–15) da célula do ponto, para a luz das entidades (ADR 0245). */
+  private skyLevelAt(x: number, y: number, z: number): number { return this.volume.skyLight(Math.floor(x), Math.floor(y), Math.floor(z)); }
+
   /** Fauna de fazenda: pés, giro e pose de cada animal visível (a lista vazia esconde todos). */
-  setFauna(list: readonly FazendaItem[]): void { this.fazenda?.set(list); }
+  setFauna(list: readonly FazendaItem[]): void { if (this.fazenda) { this.fazenda.light ??= (x, y, z) => this.skyLevelAt(x, y, z); this.fazenda.set(list); } }
   /** Grunhos (mob inimigo, ADR 0147): pés, giro e pose de cada um visível (a lista vazia esconde todos). */
-  setGrunhos(list: readonly GrunhoItem[]): void { this.grunho?.set(list); }
+  setGrunhos(list: readonly GrunhoItem[]): void { if (this.grunho) { this.grunho.light ??= (x, y, z) => this.skyLevelAt(x, y, z); this.grunho.set(list); } }
   /** NPCs da aldeia (ADR 0152): pés, giro e pose de cada um visível (a lista vazia esconde todos). */
-  setNpcs(groups: Readonly<Record<string, readonly GrunhoItem[]>>): void { for (const [def, view] of Object.entries(this.npcs)) view.set(groups[def] ?? []); }
+  setNpcs(groups: Readonly<Record<string, readonly GrunhoItem[]>>): void { for (const [def, view] of Object.entries(this.npcs)) { view.light ??= (x, y, z) => this.skyLevelAt(x, y, z); view.set(groups[def] ?? []); } }
   /** Flechas em voo (ADR 0190): uma haste fina por flecha, virada para a velocidade; o conjunto é reaproveitado entre quadros. */
   setArrows(list: ReadonlyArray<{ x: number; y: number; z: number; vx: number; vy: number; vz: number }>): void {
     if (!this.arrowGeo) { this.arrowGeo = new THREE.BoxGeometry(0.05, 0.05, 0.8); this.arrowMat = new THREE.MeshBasicMaterial({ color: 0xd9c9a0, fog: true }); }
@@ -980,8 +986,8 @@ export class TitanRenderer {
   /** Luz da mão: dia (`ambient`) com piso `HAND_MIN_LIGHT` + luz de bloco (lanterna, tocha, braseiro) da célula dos olhos, a mesma curva `warm` da malha (ADR 0175). */
   private updateHandLight(): void {
     const p = this.camera.position, w = warm(this.volume.light(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)));
-    const a = this.ambient.value, m = HAND_MIN_LIGHT;
-    this.handAmbient.value.set(Math.max(a.x, m) + w, Math.max(a.y, m) + w * 0.72, Math.max(a.z, m) + w * 0.38);
+    const a = this.ambient.value, m = HAND_MIN_LIGHT, k = skyFactor(this.skyLevelAt(p.x, p.y, p.z)); // o dia da mão também vale só onde o céu chega (ADR 0245)
+    this.handAmbient.value.set(Math.max(a.x * k, m) + w, Math.max(a.y * k, m) + w * 0.72, Math.max(a.z * k, m) + w * 0.38);
   }
   /** Braço direito da mão vazia (4 × 12 × 4 px da skin: 0,25 × 0,75 × 0,25), com a base na origem para girar a partir do ombro. */
   private buildArm(): THREE.Group {
@@ -1189,7 +1195,7 @@ export class TitanRenderer {
       }
       const mat = this.itemMats[it.item] ??= this.spriteMaterial(it.item - 1);
       mat.color.setScalar(this.itemDim);
-      const sprite = new THREE.Sprite(mat);
+      const sprite = new THREE.Sprite(mat.clone()); // material próprio: a luz do céu escurece cada item pela célula dele (ADR 0245)
       sprite.scale.set(0.6, 0.6, 1);
       const baseY = it.y + 0.32;
       let h = 2166136261; for (let i = 0; i < it.id.length; i++) h = Math.imul(h ^ it.id.charCodeAt(i), 16777619);
@@ -1289,6 +1295,7 @@ export class TitanRenderer {
     for (const e of this.itemSprites.values()) {
       const u = Math.min(1, (time - e.born) / ITEM_HOP_S); // salto de saída ao nascer (ADR 0082)
       e.sprite.position.y = e.baseY + 0.06 * Math.sin(time * 2 + n++) + (u < 1 ? 0.42 * Math.sin(Math.PI * u) + 0.18 * (1 - u) : 0);
+      (e.sprite.material as THREE.SpriteMaterial).color.setScalar(this.itemDim * skyFactor(this.skyLevelAt(e.cx + 0.5, e.baseY, e.cz + 0.5)));
     }
     for (let i = this.flying.length - 1; i >= 0; i--) { // voo curto até a cintura do jogador e some
       const f = this.flying[i], t = Math.min(1, (time - f.t0) / ITEM_FLY_S);
