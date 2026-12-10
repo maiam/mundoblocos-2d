@@ -1,5 +1,5 @@
 import type { TitanVolume } from './volume';
-import { isMat, isSapling, isSolid, isTorch, T } from './voxel';
+import { isMat, isSmallPlant, isSolid, isTorch, T } from './voxel';
 
 /**
  * Fluxo da água (ADR 0218, Minecraft Wiki "Water"): a fonte (`T.LAKE` sem entrada em `volume.flow`) espalha até `FLOW_RANGE` blocos na horizontal, a um bloco a cada `FLOW_STEP_S` (5 ticks),
@@ -25,7 +25,7 @@ const DIRS: ReadonlyArray<readonly [number, number]> = [[1, 0], [-1, 0], [0, 1],
 const k = (x: number, y: number, z: number): string => `${x},${y},${z}`;
 
 /** O que a água leva embora ao entrar (Wiki): tochas, esteira e muda viram item; a planta da horta é arrancada pelo gancho. */
-export const isWashable = (id: number): boolean => isTorch(id) || isMat(id) || isSapling(id);
+export const isWashable = (id: number): boolean => isTorch(id) || isMat(id) || isSmallPlant(id);
 
 export interface WaterHooks {
   /** Há planta cultivada na célula de ar (o jogo a arranca). */

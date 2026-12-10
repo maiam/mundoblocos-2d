@@ -23,7 +23,8 @@ import type { FaunaKind } from '../fauna';
  * v4 (ADR 0124): a fauna de fazenda passa à **probabilidade de grupo da Wiki** (0,1 por chunk; a v3 usava 0,4); terreno e blocos iguais.
  * v3 (ADR 0124): **fauna de fazenda** (`titan/fauna.ts`, `faunaSpecs`): o relevo, os blocos e os veios são os da v2; a versão só liga os grupos de porco, vaca, ovelha e galinha em grama.
  */
-export const ORVALIS_GENERATOR_VERSION = 10;
+export const ORVALIS_GENERATOR_VERSION = 11;
+/** v11 (ADR 0237): **cogumelos vermelho e azul** (`MUSHROOM_GEN`; na Costa, a partir da v117), em manchas por chunk sob copa de árvore e no chão das grutas. Terreno e o resto são os da v10. */
 /** v10 (ADR 0228): **veios de diamante** (`ORVALIS_DIAMOND_RULES`; na Costa, a partir da v116). */
 /** v9 (ADR 0227): **veios de ouro** (`ORVALIS_GOLD_RULES`; na Costa, a partir da v115). */
 /** v8 (ADR 0226): **veios de cobre e de ferro** (`ORVALIS_METAL_RULES`; na Costa, a partir da v114). Terreno, grutas e blocos fora dos veios novos são os da v7. */
@@ -74,6 +75,12 @@ export const ORVALIS_DIAMOND_RULES: readonly OreRule[] = [
   { blockId: T.DIAMOND_ORE, veinsPerChunk: 4, veinSize: 1, veinSizeMax: 10, minY: -63, maxY: 16, airDiscardChance: 1 },
   { blockId: T.DIAMOND_ORE, veinsPerChunk: 2, veinSize: 1, veinSizeMax: 10, minY: -63, maxY: -4, airDiscardChance: 0.5 },
 ];
+/**
+ * Cogumelos (ADR 0237, Minecraft Wiki "Red Mushroom"/"Brown Mushroom"): cada chunk tem `chunkChance` de ganhar uma mancha de cada cor (a Wiki dá 1/8 ao vermelho e 1/4 ao marrom; o Orvalis usa 1/8 aos dois, porque o azul é invenção dele);
+ * a mancha é um círculo de `radius` blocos com `density` das colunas ocupadas. Só nasce onde a luz é baixa (a Wiki: ≤ 12): sob a copa de uma árvore, sobre grama ou terra, ou no chão de uma gruta. Função pura da seed e da coluna.
+ */
+export const MUSHROOM_GEN = { chunkChance: 1 / 8, radius: 4, density: 0.3 } as const;
+export const hasMushrooms = (version: number): boolean => (version >= 100 ? version >= 117 : version >= 11);
 export const hasDiamondOre = (version: number): boolean => (version >= 100 ? version >= 116 : version >= 10);
 export const hasGoldOre = (version: number): boolean => (version >= 100 ? version >= 115 : version >= 9);
 export const hasMetalOres = (version: number): boolean => (version >= 100 ? version >= 114 : version >= 8);
@@ -357,6 +364,31 @@ export class OrvalisGenerator implements TerrainGen {
     return 0;
   }
 
+  /** Cogumelo da coluna `(x, z)` pela mancha do chunk (ADR 0237): vermelho, azul ou 0. Só a regra de mancha; quem chama confere o apoio e a sombra. */
+  private mushroomPatch(x: number, z: number): number {
+    const cx = x >> 4, cz = z >> 4;
+    for (let k = 0; k < 2; k++) {
+      const salt = k === 0 ? 0x6d51 : 0x6d52;
+      if (hash2(this.seed ^ salt, cx, cz) >= MUSHROOM_GEN.chunkChance) continue;
+      const px = cx * 16 + Math.floor(hash2(this.seed ^ (salt + 0x10), cx, cz) * 16), pz = cz * 16 + Math.floor(hash2(this.seed ^ (salt + 0x20), cx, cz) * 16);
+      if (Math.hypot(x - px, z - pz) > MUSHROOM_GEN.radius || hash2(this.seed ^ (salt + 0x30), x, z) >= MUSHROOM_GEN.density) continue;
+      return k === 0 ? T.MUSHROOM_RED : T.MUSHROOM_BLUE;
+    }
+    return 0;
+  }
+
+  /** Cogumelo na célula de ar `(x, y, z)` logo acima do piso `top` (v11): sob a copa de uma árvore, em grama ou terra, fora da clareira da chegada. */
+  private mushroomOnGround(x: number, y: number, z: number, c: Column): number {
+    if (c.top <= LAKE_LAST_Y || (c.surface !== T.GRASS && c.surface !== T.DIRT)) return 0;
+    const m = this.mushroomPatch(x, z);
+    if (!m) return 0;
+    const cl = this.arrival.clearing;
+    if (cl && x >= cl.x0 && x < cl.x0 + cl.size && z >= cl.z0 && z < cl.z0 + cl.size) return 0;
+    const ts = this.treesNear(x, z);
+    for (let i = 0; i < ts.length; i++) for (let dy = 1; dy <= 12; dy++) if (this.treeBlock(ts[i], x, y + dy, z)) return m; // há copa ou tronco acima: a luz é baixa
+    return 0;
+  }
+
   /** Voxel da base (sem edições) em coordenadas globais. */
   blockAt(x: number, y: number, z: number): number {
     if (y <= Y_MIN) return T.BEDROCK;
@@ -365,9 +397,10 @@ export class OrvalisGenerator implements TerrainGen {
       if (y <= LAKE_LAST_Y) { const f = (this.version >= 6 ? this.reefBlock(x, y, z, c.top) : 0) || (this.version >= 5 ? this.floraBlock(x, y, z, c.top) : 0); return f || T.LAKE; } // v5: flora marinha; v6: recifes de coral
       const ts = this.treesNear(x, z);
       for (let i = 0; i < ts.length; i++) { const b = this.treeBlock(ts[i], x, y, z); if (b) return b; }
+      if (y === c.top + 1 && hasMushrooms(this.version)) return this.mushroomOnGround(x, y, z, c); // v11 / Costa v117: cogumelo sob a copa (ADR 0237)
       return T.AIR;
     }
-    if (this.hasGruta && this.inGruta(x, y, z)) return T.AIR; // v7 / Costa v110: gruta escavada (ADR 0209)
+    if (this.hasGruta && this.inGruta(x, y, z)) return hasMushrooms(this.version) && y > Y_MIN + 1 && !this.inGruta(x, y - 1, z) ? this.mushroomPatch(x, z) : T.AIR; // v7 / Costa v110: gruta escavada (ADR 0209); v11 / Costa v117: cogumelo no chão dela (ADR 0237)
     if (y === c.top) return c.surface;
     if (y >= c.top - 3) return c.sub;
     if (this.version >= 2) { const o = this.oreAt(x, y, z); if (o !== null) return o; } // v2: minério de carvão enterrado
@@ -411,7 +444,7 @@ export class OrvalisGenerator implements TerrainGen {
  * com o relevo por ruído (`ORVALIS_GENERATOR_VERSION`). Herda do `OrvalisGenerator` o que continua valendo — flora marinha, recifes e veios de carvão (regras v6) — e a fauna espalhada de `faunaSpecs`; soma os animais dos
  * cercados (`farmFauna`). Muda o mapa, o muro ou a regra → versão nova.
  */
-export const COSTA_GENERATOR_VERSION = 116; // 116 (ADR 0228): veios de diamante;  115 (ADR 0227): veios de ouro;  114 (ADR 0226): veios de cobre e de ferro; 113 (ADR 0225): as portas das casas são de carvalho, não de junco (o junco é só do Titã); 112 (ADR 0213): Tomé e Gaspar entram no encontro do meio-dia (nas pontas da rua, x 4,5 e 10,5); 111 (ADR 0211): as tarefas dos NPCs seguem as trilhas e a Casa 3 entra nelas (nós T3s/T3out/T3in/T3a/T3t, porta oeste); 110 (ADR 0209): uma gruta na montanha ao norte, fora do muro (câmara + túnel de 3 × 3); 109 (ADR 0204): 109 (ADR 0204): o Tomé e o Gaspar dormem na Casa 1 (camas de x −11 e −9; trilha nova da rua até a porta norte, nós `V1`/`D1out`/`D1in`/`N1`/`N2`) e seguem o roteiro do dia; a sala ainda abre arquivo da v108; 108 (ADR 0203): o Tomé e o Gaspar Barrodoce na rua principal (só rota e fala; não mexe nos blocos); a sala ainda abre arquivo da v107; 107 (ADR 0160, Fase 4): a Amélia alimenta os cercados por GOAP (`NpcSpec.feed`; nós `Cm`/`Cn`/`Co` do corredor entre os cercados nas trilhas); a sala ainda abre arquivo da v106;  // 106 (ADR 0160): o Bento mantém a lavoura por GOAP (`NpcSpec.farm`, nó `Bau` das trilhas) e o rebanho inicial tem pelo menos 2 de cada espécie; a sala ainda abre arquivo da v105; 105 (ADR 0158): um Baú de Carvalho em cada casa e 2 tochas de parede em cada casa e no Celeiro; a sala ainda abre arquivo da v104, v103 e v102; 104 (ADR 0156): mobília das casas (camas, mesas com cadeiras, Mesa de Carpintaria e Fornalha); a sala ainda abre arquivo da v102 e da v103; 103 (ADR 0155): duas camas na Casa 2 (dos NPCs); a sala ainda abre arquivo da v102 (sem camas, os NPCs só trabalham); 102 (ADR 0149): Casa 1, 2, 3 e Celeiro (paredes de carvalho, telhado de degraus, alçapões nas janelas, portas na entrada); um arquivo salvo da v101 é recusado (a sala recomeça; o antigo fica na cópia `.bak` do servidor); 101 (ADR 0147): 4 acampamentos de goblins fora do muro; 100 era a aldeia sem eles (um arquivo salvo da sala 100 é recusado: a sala começa de novo, o antigo fica numa cópia `.bak` do servidor)
+export const COSTA_GENERATOR_VERSION = 117; // 117 (ADR 0237): cogumelos sob as árvores e nas grutas; 116 (ADR 0228): veios de diamante;  115 (ADR 0227): veios de ouro;  114 (ADR 0226): veios de cobre e de ferro; 113 (ADR 0225): as portas das casas são de carvalho, não de junco (o junco é só do Titã); 112 (ADR 0213): Tomé e Gaspar entram no encontro do meio-dia (nas pontas da rua, x 4,5 e 10,5); 111 (ADR 0211): as tarefas dos NPCs seguem as trilhas e a Casa 3 entra nelas (nós T3s/T3out/T3in/T3a/T3t, porta oeste); 110 (ADR 0209): uma gruta na montanha ao norte, fora do muro (câmara + túnel de 3 × 3); 109 (ADR 0204): 109 (ADR 0204): o Tomé e o Gaspar dormem na Casa 1 (camas de x −11 e −9; trilha nova da rua até a porta norte, nós `V1`/`D1out`/`D1in`/`N1`/`N2`) e seguem o roteiro do dia; a sala ainda abre arquivo da v108; 108 (ADR 0203): o Tomé e o Gaspar Barrodoce na rua principal (só rota e fala; não mexe nos blocos); a sala ainda abre arquivo da v107; 107 (ADR 0160, Fase 4): a Amélia alimenta os cercados por GOAP (`NpcSpec.feed`; nós `Cm`/`Cn`/`Co` do corredor entre os cercados nas trilhas); a sala ainda abre arquivo da v106;  // 106 (ADR 0160): o Bento mantém a lavoura por GOAP (`NpcSpec.farm`, nó `Bau` das trilhas) e o rebanho inicial tem pelo menos 2 de cada espécie; a sala ainda abre arquivo da v105; 105 (ADR 0158): um Baú de Carvalho em cada casa e 2 tochas de parede em cada casa e no Celeiro; a sala ainda abre arquivo da v104, v103 e v102; 104 (ADR 0156): mobília das casas (camas, mesas com cadeiras, Mesa de Carpintaria e Fornalha); a sala ainda abre arquivo da v102 e da v103; 103 (ADR 0155): duas camas na Casa 2 (dos NPCs); a sala ainda abre arquivo da v102 (sem camas, os NPCs só trabalham); 102 (ADR 0149): Casa 1, 2, 3 e Celeiro (paredes de carvalho, telhado de degraus, alçapões nas janelas, portas na entrada); um arquivo salvo da v101 é recusado (a sala recomeça; o antigo fica na cópia `.bak` do servidor); 101 (ADR 0147): 4 acampamentos de goblins fora do muro; 100 era a aldeia sem eles (um arquivo salvo da sala 100 é recusado: a sala começa de novo, o antigo fica numa cópia `.bak` do servidor)
 export const COSTA_LEGACY_VERSION = 100;
 /** As construções da aldeia (ADR 0149), na ordem das bases do pacote; só a partir da v102. */
 const COSTA_BUILDS: readonly Building[] = COSTA_PLAN.bases.map((b, i) => ({ ...COSTA_BUILDINGS[i], caixa: b.caixa }));

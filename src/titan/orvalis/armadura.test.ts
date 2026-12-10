@@ -11,7 +11,7 @@ describe('armadura: tabelas', () => {
   it('16 peças, ids 231–246, pilha de 1, espaços logo depois da saída da mesa', () => {
     expect(Item.CAPACETE_COBRE).toBe(231); expect(Item.BOTAS_DIAMANTE).toBe(246);
     for (let i = 231; i <= 246; i++) { expect(isItem(i)).toBe(true); expect(isArmor(i)).toBe(true); expect(maxStack(i)).toBe(1); }
-    expect(isItem(247)).toBe(false); expect(ARMOR_START).toBe(BENCH_OUT + 1); expect(ARMOR_END - ARMOR_START).toBe(4);
+    expect(isItem(249)).toBe(false); expect(ARMOR_START).toBe(BENCH_OUT + 1); expect(ARMOR_END - ARMOR_START).toBe(4);
   });
   it('pontos por conjunto (Wiki) e robustez só no diamante', () => {
     const sum = (first: number) => [0, 1, 2, 3].reduce((a, p) => a + ARMOR[first + p]!.points, 0);

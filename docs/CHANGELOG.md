@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.340.0 — Cogumelos vermelho e azul no mapa (10/12/2026)
+- **ADR 0237 (entrega A, aprovada pelo dono).** Blocos 500/501 e itens 247/248: planta pequena (`isSmallPlant`, junto da muda), comestível (fome 2, saturação 2,4; o azul igual ao vermelho), planta onde há apoio firme e senão come. Gerador **v11** (Costa **v117**): manchas por chunk sob copa de árvore e no chão das grutas. Atlas de itens 4 × 63 (249/250 = textura da planta). Sem mudança de protocolo; o servidor precisa do pacote novo (Costa v117).
+
 ## Orvalis v0.339.0 — Arte dos cogumelos vermelho/azul e da cobra (10/12/2026)
 - **ADR 0236.** Planta e ícones dos cogumelos (`make-orvalis-cogumelos.py`, `make-orvalis-itens16.py`) e modelo/atlas da cobra (`make-orvalis-cobra.py`). Sem regra e sem uso no jogo: a proposta de regras aguarda aprovação (ADR 0116).
 

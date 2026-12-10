@@ -13,7 +13,7 @@ const hold = (s: Awaited<ReturnType<typeof open>>, item: number): void => { s.in
 
 describe('leite', () => {
   it('item 192: balde de leite, pilha de 1, 32 usos, não é líquido do mundo', () => {
-    expect(Item.BALDE_MADEIRA_LEITE).toBe(192); expect(isItem(192)).toBe(true); expect(isItem(247)).toBe(false);
+    expect(Item.BALDE_MADEIRA_LEITE).toBe(192); expect(isItem(192)).toBe(true); expect(isItem(249)).toBe(false);
     expect(isMilkBucket(192)).toBe(true); expect(isBucket(192)).toBe(false); expect(maxStack(192)).toBe(1); expect(maxDurability(192)).toBe(32);
   });
   it('balde vazio em vaca adulta dá leite e gasta 1 uso; bezerro e outras espécies não; sem limite de vezes', async () => {

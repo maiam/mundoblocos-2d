@@ -16,7 +16,7 @@ describe('metais: blocos, itens e ferramentas', () => {
     for (const b of [T.COPPER_ORE, T.IRON_ORE]) expect(blockToolOf(b)).toBe('pick');
     expect(itemOfBlock(T.COPPER_ORE)).toBe(Item.COBRE_BRUTO); expect(itemOfBlock(T.IRON_ORE)).toBe(Item.FERRO_BRUTO);
     expect(blockOfItem(Item.COBRE_BRUTO)).toBeNull();
-    for (let i = 197; i <= 213; i++) expect(isItem(i)).toBe(true); expect(isItem(247)).toBe(false);
+    for (let i = 197; i <= 213; i++) expect(isItem(i)).toBe(true); expect(isItem(249)).toBe(false);
   });
   it('dureza 3 como o carvão: picareta de pedra 1,15 s, de cobre (vel. 5) menos, de ferro (vel. 6) menos ainda', () => {
     const rock = breakTotalMs('block', T.IRON_ORE, 'rock')!, cu = breakTotalMs('block', T.IRON_ORE, 'copper')!, fe = breakTotalMs('block', T.IRON_ORE, 'iron')!;
@@ -52,7 +52,7 @@ describe('metais: geração', () => {
     return { n, minY, maxY, shallow };
   };
   it('versões: solo v8 e Costa v114 têm metais; as anteriores, não, e o carvão fica igual', () => {
-    expect(ORVALIS_GENERATOR_VERSION).toBe(10); expect(COSTA_GENERATOR_VERSION).toBe(116);
+    expect(ORVALIS_GENERATOR_VERSION).toBe(11); expect(COSTA_GENERATOR_VERSION).toBe(117);
     expect(hasMetalOres(7)).toBe(false); expect(hasMetalOres(8)).toBe(true); expect(hasMetalOres(113)).toBe(false); expect(hasMetalOres(114)).toBe(true);
     expect(ORVALIS_METAL_RULES.map((r) => r.blockId)).toEqual([T.COPPER_ORE, T.IRON_ORE, T.IRON_ORE]);
     const novo = new OrvalisGenerator(42, 8), velho = new OrvalisGenerator(42, 7);
