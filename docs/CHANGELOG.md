@@ -1,5 +1,11 @@
 # Changelog
 
+## Orvalis v0.330.0 — Pincelada: terrenos, solo e pedra de obra (10/12/2026)
+- **ADR 0233, entrega 1.** `noisy` do `make-orvalis-blocos16.py` passa a pincelar (areia, caminho, terra infértil, pedra lisa, laje, argila, carvão, alga seca e fundos de lateral); o mapa de normais acompanha. O Pedregulho (arte do dono) não muda.
+
+## Orvalis v0.329.0 — Pedregulho (10/12/2026)
+- Correção de nome pedida pelo dono: o bloco 92 ("Pedra"/"pedra bruta") passa a se chamar **Pedregulho** no jogo e nos documentos. Sem mudança de id, arte, save ou protocolo.
+
 ## Orvalis v0.328.0 — Textura pincelada e normais (10/12/2026)
 - **ADR 0232.** Topo e lateral da grama e a terra viram texturas pinceladas de 16 px; novo `titan-normais-32px.webp` (normais derivadas da arte, mesma grade do atlas) lido pelo relevo do terreno, **ligado por padrão no Orvalis** (`?relevo=0` desliga; Titã só com `?relevo=1`). Sem mudança de mapa, save, protocolo ou servidor.
 

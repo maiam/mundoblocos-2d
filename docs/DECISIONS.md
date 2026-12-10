@@ -42,6 +42,7 @@
 | 0085 | **Blocos de metal e de bruto (10/12/2026, ADR 0230).** |
 | 0086 | **Armadura do Orvalis, núcleo funcional (10/12/2026, ADR 0231).** |
 | 0087 | **Textura pincelada e mapa de normais do terreno (10/12/2026, ADR 0232).** |
+| 0088 | **Pincelada em todos os blocos, em entregas curtas (10/12/2026, ADR 0233).** |
 | 0077 | **Trovão e raios: só visual e som, protocolo 18 (09/12/2026, ADR 0222).** |
 | 0076 | **Nuvens com espessura (09/12/2026, ADR 0221).** |
 | 0075 | **Céu do Orvalis: nuvens, astros com arte, estrelas e horas de transição (09/12/2026, ADR 0220).** |
@@ -124,6 +125,7 @@
 | 0085 | **Aceita** — Blocos de metal e de bruto no Orvalis | [adr/0230](adr/0230-blocos-de-metal-e-bruto.md) |
 | 0086 | **Aceita** — Armadura do Orvalis: 16 peças, 4 espaços na bolsa, redução e desgaste da Wiki (servidor na sala) | [adr/0231](adr/0231-armadura.md) |
 | 0087 | **Aceita** — Grama e terra pinceladas (16 px) e mapa de normais do terreno (relevo ligado por padrão no Orvalis) | [adr/0232](adr/0232-textura-pincelada-e-normais.md) |
+| 0088 | **Aceita** — Pincelada em todos os blocos do Orvalis (exceto o Pedregulho, arte do dono) | [adr/0233](adr/0233-pincelada-em-todos-os-blocos.md) |
 | 0077 | **Aceita** — Orvalis: trovão e raios (visual e som) | [adr/0222](adr/0222-trovao-e-raios.md) |
 | 0076 | **Aceita** — Orvalis: nuvens com espessura | [adr/0221](adr/0221-nuvens-com-espessura.md) |
 | 0075 | **Aceita** — Orvalis: céu (nuvens, sol e lua com arte, estrelas, amanhecer e entardecer) | [adr/0220](adr/0220-ceu-do-orvalis.md) |
@@ -285,7 +287,7 @@
 | Cidade v0.36: 164 × 132 (ampliada na proporção das construções); casas ≥ 5×5; tamanhos do dono do produto (castelo 26×17, guilda 9×9, ferreiro 8×5, lojas 5×5, guarita 4×6, bancos 2×1/3×1, poste 1 célula); térreas bloqueiam 4 de 5 fileiras (quintal andável); castelo com fosso escolhido (cobre os 26×17) | domains/town |
 | Dungeon nunca ocupa a estrada do portão nem o campo do rebanho; diante da entrada, sempre terra firme e livre | domains/dungeon, domains/town |
 | Arte de construção da cidade: uma imagem por tamanho de área (nunca esticar/repetir partes para outra proporção); tamanho sem imagem não usa aquela variação | domains/town |
-| Pedras: a pedra do mundo vira Pedra Bruta (mesmo id, salvamentos intactos); o jogo fica com **cinco pedras** (Bruta, Tijolo, Chão, Lisa, Polida; dono do produto, 08/11) — Irregular, Rachada e Tijolo Rachado foram **aposentadas** (sem receita, fora da cidade e do V2; ids reservados para mundos salvos, `RETIRED_STONES`); receitas 1:1 só para Tijolo e Chão; Lisa e Polida ficam para receitas/construções futuras | domains/world, domains/farming |
+| Pedras: a pedra do mundo vira Pedregulho (mesmo id, salvamentos intactos); o jogo fica com **cinco pedras** (Bruta, Tijolo, Chão, Lisa, Polida; dono do produto, 08/11) — Irregular, Rachada e Tijolo Rachado foram **aposentadas** (sem receita, fora da cidade e do V2; ids reservados para mundos salvos, `RETIRED_STONES`); receitas 1:1 só para Tijolo e Chão; Lisa e Polida ficam para receitas/construções futuras | domains/world, domains/farming |
 | Horizontal garantido pela camada de rotação; tela cheia/trava quando o navegador permite | domains/player |
 
 ## Arte

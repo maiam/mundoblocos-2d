@@ -1,0 +1,14 @@
+# ADR 0233 — Textura pincelada em todos os blocos do Orvalis (entregas curtas, v0.330.0 em diante)
+
+**Estado:** aceita (10/12/2026), pedido do dono ("faz textura pincelada + normal map de todos"; "entregas curtas"). Continua a ADR 0232 (grama/terra e mapa de normais). Só arte: sem mudança de mapa, save, protocolo ou servidor. O mapa de normais já nasce de **todo** tile do atlas (derivado da arte, ADR 0232), então cada bloco pincelado ganha normal sozinho.
+
+## Técnica
+`make-orvalis-blocos16.py`: `brush_idx`/`brush` fazem o fundo liso no tom mais frequente da rampa e riscos curtos (2–5 px, direção dominante horizontal) dos demais tons, com volta nas bordas; `noisy` passou a usar `brush`, então todo preenchimento por ruído do script virou pincelada. As estruturas (tijolos, juntas, sulcos da terra arada, veios, pepitas, rebites, coral) ficam por cima como estavam.
+
+## Entregas
+1. **v0.330.0 — terrenos, solo e pedra de obra:** areia, terra arada (seca/úmida, topo é sulco), caminho, terra infértil, pedra lisa, laje, argila, carvão (bloco), alga seca e o fundo dos tiles que usam `noisy` (terra de lateral, laje de face…).
+2. Madeira, folhas e vidro (scripts próprios: toras, tábuas, mesa, folhas, vidro).
+3. O que sobrou: abóbora, melancia, corais, fornalha, minérios e blocos de metal.
+
+## Fora do escopo (decisão do dono pendente)
+O **Pedregulho** (tile `orvalis/pedra`, bloco 92) é arte do dono (ADR 0200) e **não é refeito**; os minérios o usam de fundo. O Titã segue com a arte dele.

@@ -50,7 +50,7 @@ for (const [i, w] of ['Carvalho', 'Cerejeira', 'Bétula'].entries()) { BLOCK_NAM
 for (const [i, w] of ['Carvalho', 'Cerejeira', 'Bétula'].entries()) { for (let m = 0; m < 16; m++) BLOCK_NAMES[T.FENCE_OAK + 16 * i + m] = `Cerca de ${w}`; for (let t = 0; t < 8; t++) BLOCK_NAMES[T.GATE_OAK + 8 * i + t] = `Portão de ${w}`; } // ADR 0140
 for (const [i, w] of ['Carvalho', 'Cerejeira', 'Bétula'].entries()) { for (let b = 0; b < 32; b++) BLOCK_NAMES[T.DOOR_WOOD + 32 * i + b] = `Porta de ${w}`; for (let b = 0; b < 16; b++) BLOCK_NAMES[T.TRAPDOOR + 16 * i + b] = `Alçapão de ${w}`; } // ADR 0141
 BLOCK_NAMES[T.MELON] = 'Melancia'; BLOCK_NAMES[T.PUMPKIN] = 'Abóbora'; // frutos do caule (ADR 0128)
-Object.assign(BLOCK_NAMES, { 90: 'Terra com Grama', 91: 'Terra', 92: 'Pedra', 93: 'Areia da Praia', 94: 'Tora de Carvalho', 95: 'Folhas de Carvalho', 96: 'Tora de Cerejeira', 97: 'Folhas de Cerejeira', 98: 'Tora de Bétula', 99: 'Folhas de Bétula' });
+Object.assign(BLOCK_NAMES, { 90: 'Terra com Grama', 91: 'Terra', 92: 'Pedregulho', 93: 'Areia da Praia', 94: 'Tora de Carvalho', 95: 'Folhas de Carvalho', 96: 'Tora de Cerejeira', 97: 'Folhas de Cerejeira', 98: 'Tora de Bétula', 99: 'Folhas de Bétula' });
 /** Madeira básica do Orvalis em voxel (ADR 0107): tábuas de 3 madeiras e a Mesa de Carpintaria (4 ids, o giro no id; a frente fica voltada para quem a coloca, como o baú). */
 Object.assign(BLOCK_NAMES, { 100: 'Tábuas de Carvalho', 101: 'Tábuas de Cerejeira', 102: 'Tábuas de Bétula', 103: 'Mesa de Carpintaria', 104: 'Mesa de Carpintaria', 105: 'Mesa de Carpintaria', 106: 'Mesa de Carpintaria' });
 export const isPlanks = (id: number): boolean => id >= T.PLANKS_OAK && id <= T.PLANKS_BIRCH;
