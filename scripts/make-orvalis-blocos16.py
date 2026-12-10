@@ -333,6 +333,14 @@ def bloco_argila():
     return brush(191, ARGILA, [0.14, 0.36, 0.34, 0.16], dirs=[(1, 0), (1, 0), (1, -1)], lens=(3, 4, 4, 5))
 
 
+PEDREGULHO = [(64, 71, 83), (96, 109, 121), (136, 150, 157), (189, 198, 199)]  # os 4 tons da arte do dono (ADR 0200)
+
+
+def pedregulho():
+    """Pedregulho pincelado (ADR 0233): mesma rampa da arte do dono, fundo liso e riscos curtos; os minérios o usam de fundo."""
+    return brush(92, PEDREGULHO, [0.08, 0.44, 0.40, 0.08], density=0.16)
+
+
 def cobble(seed, ramp, mortar):
     ids, gap = voronoi(seed, 4)
     r = random.Random(seed)
@@ -379,7 +387,7 @@ def fornalha_frente(acesa):
 
 
 def minerio_carvao():
-    base = Image.open(PEDRA_BRUTA).convert('RGBA').resize((W, W), Image.NEAREST)
+    base = pedregulho()
     im = base.copy()
     for cx, cy in ((3, 4), (10, 3), (6, 10), (12, 11)):
         for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1), (-1, 0), (0, -1)):
@@ -398,7 +406,7 @@ FERRO_MINERIO = [(150, 112, 92), (200, 158, 130), (232, 196, 170)]  # manchas co
 
 
 def minerio_metal(cores, pontos):
-    im = Image.open(PEDRA_BRUTA).convert('RGBA').resize((W, W), Image.NEAREST)
+    im = pedregulho()
     for cx, cy in pontos:
         for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1), (-1, 0), (0, -1)):
             put(im, (cx + dx) % W, (cy + dy) % W, cores[1])
@@ -452,7 +460,7 @@ def bloco_metal(m):
 def bloco_bruto(m):
     """pedregulho com grandes pepitas do metal (mais cheia que o minério)."""
     c = RAMPA_BLOCO[m]
-    im = Image.open(PEDRA_BRUTA).convert('RGBA').resize((W, W), Image.NEAREST)
+    im = pedregulho()
     for cx, cy in ((3, 3), (9, 2), (13, 7), (5, 9), (11, 12), (2, 13)):
         for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1), (-1, 0), (0, -1), (2, 1), (1, 2)):
             put(im, (cx + dx) % W, (cy + dy) % W, c[1])
@@ -593,7 +601,7 @@ def coral(tipo, vivo):
 def todos():
     d = {
         'grama-topo': grama_topo(), 'grama-lateral': grama_lateral(), 'terra': terra_pincel(), 'areia': areia(),
-        'pedra-lisa': pedra_lisa(), 'tijolo-pedra': tijolo_pedra(), 'laje-topo': laje_topo(), 'laje-face': laje_face(),
+        'pedra-lateral': pedregulho(), 'pedra-topo': pedregulho(), 'pedra-lisa': pedra_lisa(), 'tijolo-pedra': tijolo_pedra(), 'laje-topo': laje_topo(), 'laje-face': laje_face(),
         'terra-arada-seca-topo': arada(True), 'terra-arada-seca-lateral': arada_lateral(True),
         'terra-arada-umida-topo': arada(False), 'terra-arada-umida-lateral': arada_lateral(False),
         'caminho-topo': caminho_topo(), 'caminho-lateral': caminho_lateral(), 'terra-infertil': terra_infertil(),

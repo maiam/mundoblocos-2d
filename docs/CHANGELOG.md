@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.334.0 — Pedregulho pincelado (10/12/2026)
+- **ADR 0233, entrega 4.** Pedregulho (bloco 92) pincelado a pedido do dono, com os 4 tons da arte original; minérios e blocos brutos usam o mesmo fundo; normais acompanham. Só arte.
+
 ## Orvalis v0.333.0 — Água: altura por passo e secamento imediato (10/12/2026)
 - **ADR 0234.** O fluxo da água desenha a fonte a 100 % e cada passo com −10 % (1º vizinho 90 % … 7º 30 %; queda e água sob água 100 %); ao quebrar a fonte o fluxo que dependia só dela some de uma vez (o que outra fonte alcança fica, com nível refeito). `water.ts` (`liquidHeight`, `purge`), `mesher.ts` (`top`/`bot`), `TitanVolume.markSections` público. Só desenho no solo; na sala a altura ainda não é espelhada (dependência: protocolo 19). Servidor: pacote novo (secamento).
 
