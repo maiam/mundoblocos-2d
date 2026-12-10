@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.339.0 — Arte dos cogumelos vermelho/azul e da cobra (10/12/2026)
+- **ADR 0236.** Planta e ícones dos cogumelos (`make-orvalis-cogumelos.py`, `make-orvalis-itens16.py`) e modelo/atlas da cobra (`make-orvalis-cobra.py`). Sem regra e sem uso no jogo: a proposta de regras aguarda aprovação (ADR 0116).
+
 ## Orvalis v0.338.0 — Pincelada: portas, alçapões e baú (10/12/2026)
 - **ADR 0235, entrega 3.** Portas e alçapões de madeira com riscos de pincelada; baú de carvalho/cerejeira/bétula com o ruído por pixel trocado por riscos. Só arte.
 

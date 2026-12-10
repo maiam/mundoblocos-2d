@@ -83,6 +83,38 @@ def haste():
     return c.render()
 
 
+# cogumelos (arte pedida pelo dono; sem regra no jogo ainda): vermelho e azul; chapéu em meia-elipse, pé creme, pintas claras; usados também por `make-orvalis-cogumelos.py` (planta no mundo)
+F.MAT.update({
+    'cogV': [(104, 16, 28), (170, 32, 40), (220, 58, 54), (248, 116, 100)],
+    'cogA': [(22, 44, 112), (44, 92, 192), (86, 148, 236), (168, 206, 255)],
+    'cogPe': [(150, 130, 100), (206, 186, 148), (236, 222, 190), (252, 244, 222)],
+    'cogPV': [(210, 204, 200), (240, 236, 232), (252, 250, 248), (255, 255, 255)],
+    'cogPA': [(150, 200, 226), (196, 232, 250), (226, 246, 255), (255, 255, 255)],
+})
+
+
+def cogumelo_em(c, cor, cx, base, larg, alto, pe_h, pintas):
+    """Um cogumelo: pé de 2 px (3 se largo), chapéu em meia-elipse de `larg` × `alto` px; `pintas` = deslocamentos (dx, dy) do centro do chapéu."""
+    chapeu, pinta = ('cogV', 'cogPV') if cor == 'vermelho' else ('cogA', 'cogPA')
+    topo = base - pe_h
+    pw = 3 if larg >= 8 else 2
+    c.rect(cx - pw // 2, topo, cx - pw // 2 + pw - 1, base, 'cogPe')
+    for y in range(N):
+        for x in range(N):
+            if y <= topo and ((x - cx) / (larg / 2)) ** 2 + ((y - topo) / alto) ** 2 <= 1.0:
+                c.put(x, y, chapeu)
+    for dx, dy in pintas:
+        c.put(cx + dx, topo - 1 - dy, pinta, 2)
+
+
+def cogumelo(cor):
+    """Ícone do item: dois cogumelos, o grande à esquerda e o pequeno à direita."""
+    c = C()
+    cogumelo_em(c, cor, 6, 14, 10, 5, 4, [(-2, 0), (1, 2), (3, 0)])
+    cogumelo_em(c, cor, 12, 14, 6, 3, 3, [(0, 1)])
+    return c.render()
+
+
 # muda de árvore (ADR 0215): haste fina com copa; folhagem e caule por espécie (carvalho verde-escuro, cerejeira rosa, bétula verde-claro e tronco claro)
 MUDAS = {'carvalho': ('folha', 'madeira'), 'cerejeira': ('folhaC', 'cereE'), 'betula': ('folhaB', 'betu')}
 
@@ -337,6 +369,7 @@ def todos():
     d = {'diamante': diamante(), 'cobre_bruto': bruto('cobre'), 'ferro_bruto': bruto('ferro'), 'lingote_cobre': lingote('cobre'), 'lingote_ferro': lingote('ferro'), 'ouro_bruto': bruto('ouro'), 'lingote_ouro': lingote('ouro'), 'maca': maca(), 'haste_madeira': haste(), 'bola_argila': bola_argila(), 'tijolo': tijolo(), 'trigo': trigo(), 'cenoura': cenoura(), 'batata': batata(), 'tomate': tomate(), 'fogueira': fogueira(), 'tocha': tocha(), 'balde_madeira': balde_madeira(False), 'balde_madeira_agua': balde_madeira(True), 'balde_madeira_leite': balde_madeira(False, True)}
     for e in MUDAS:
         d[f'muda_{e}'] = muda(e)
+    d['cogumelo_vermelho'] = cogumelo('vermelho'); d['cogumelo_azul'] = cogumelo('azul')  # ainda fora de `itens.json`: entram com o item
     for w in WOODS:
         d[f'bote_{w}'] = bote(w); d[f'cerca_{w}'] = cerca(w); d[f'portao_{w}'] = portao(w); d[f'porta_{w}'] = porta(w); d[f'alcapao_{w}'] = alcapao(w)
         d[f'cama_palha_{w}'] = cama(w, 'trigo'); d[f'cama_branca_{w}'] = cama(w, 'la'); d[f'bau_{w}'] = bau(w)
