@@ -37,19 +37,19 @@ def topo(name: str) -> Image.Image:
 
 
 def lateral(name: str) -> Image.Image:
+    """Pincelada (ADR 0233): colunas alternadas de tom médio/claro e riscos verticais de 3–6 px, mais escuros e mais claros, no sentido da fibra."""
     rng = random.Random(SEEDS[name] * 7 + 2)
     pal = PALETTES[name]
     im = Image.new('RGBA', (16, 16))
-    dark_p, light_p = (0.10, 0.14) if name == 'betula' else (0.14, 0.14)
     for y in range(16):
         for x in range(16):
-            t = 1 if x % 2 == 0 else 2  # colunas alternadas
-            if rng.random() < 0.18: t = 3 - t  # inversões (1 ↔ 2)
-            roll = rng.random()
-            if roll < dark_p: t = 0
-            elif roll > 1 - light_p: t = 3
-            im.putpixel((x, y), pal[t] + (255,))
-    if name == 'betula':  # marcas horizontais de 2 px, típicas da casca de bétula, no lugar de parte dos pontos escuros soltos
+            im.putpixel((x, y), pal[1 if x % 2 == 0 else 2] + (255,))
+    dark_n, light_n = (7, 8) if name == 'betula' else (9, 8)
+    for n, tone in ((dark_n, 0), (light_n, 3)):
+        for _ in range(n):
+            x, y, ln = rng.randrange(16), rng.randrange(16), rng.choice((3, 4, 4, 5, 6))
+            for i in range(ln): im.putpixel((x, (y + i) % 16), pal[tone] + (255,))
+    if name == 'betula':  # marcas horizontais de 2 px, típicas da casca de bétula
         for _ in range(6):
             x, y = rng.randrange(0, 14), rng.randrange(0, 16)
             for dx in (0, 1): im.putpixel((x + dx, y), pal[0] + (255,))
