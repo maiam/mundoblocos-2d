@@ -17,6 +17,8 @@ export const EXHAUSTION = { walkPerBlock: 0, sprintPerBlock: 0.1, jump: 0.05, sp
 /** Corrida só com fome acima disto (Wiki: acaba se a fome cai a 6 ou menos). */
 export const SPRINT_MIN_HUNGER = 6;
 export const MAX_HEALTH = 20, MAX_HUNGER = 20, MAX_AIR = 15;
+/** Teto da vida máxima com o Vigor (ADR 0240: 20 + 10 pontos); o arquivo e a rede nunca passam disso. */
+export const MAX_HEALTH_CAP = 30;
 /** Sem comida no jogo: 1 ponto de vida a cada tanto (segundos). */
 export const REGEN_NO_FOOD_S = 1.5;
 /** Recuperação do ar: 15 s em 2 s fora d'água. */
@@ -115,7 +117,7 @@ export function vitalsFromData(d: unknown): PlayerVitals {
   if (!d || typeof d !== 'object') return v;
   const o = d as Partial<VitalsData>;
   const num = (x: unknown, max: number, min = 0): number | null => (typeof x === 'number' && Number.isFinite(x) ? Math.min(max, Math.max(min, x)) : null);
-  v.health = num(o.health, MAX_HEALTH, 1) ?? v.health;
+  v.health = num(o.health, MAX_HEALTH_CAP, 1) ?? v.health; // `applyHeroBonuses` reduz ao máximo real depois
   v.hunger = num(o.hunger, MAX_HUNGER) ?? v.hunger;
   v.saturation = Math.min(v.hunger, num(o.saturation, MAX_HUNGER) ?? v.saturation);
   v.air = num(o.air, MAX_AIR) ?? v.air;

@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.345.0 — Herói na sala (entrega 3) (10/12/2026)
+- **ADR 0241, protocolo 20.** XP, nível e atributos valem na sala: o servidor concede e gasta (ação `spend`), manda `hero` (com avisos `fx`) ao dono e `lv` aos demais ("Nv N · nome"); o herói vai ao save da sala por jogador (`SavedPlayer.hero`). Corrige a vida máxima >20 que voltava a 20 ao reabrir o save (`MAX_HEALTH_CAP`). **Servidor precisa do pacote novo.**
+
 ## Orvalis v0.344.0 — Ficha do personagem e atributos (entrega 2) (10/12/2026)
 - **ADR 0240.** Tela **Ficha** (botão no painel e tecla **P**; a C é a esquiva): personagem, nível e XP, atributos com "+", estatísticas e equipamento. 1 ponto por nível + 1 no marco (5, 10 … 30), teto 10 por atributo: **Vigor** +1 de vida máxima, **Força** +2 % de dano corpo a corpo e de quebra, **Destreza** +1 % de velocidade e −5 % de recarga da esquiva (`ATTR_BONUS`). Vida em 2 fileiras (até 30). XP da primeira fabricação de cada receita (`craftFor`/`takeBenchFor`, `header.hero.cr`). Na sala a ficha ainda é só leitura (entrega 3). Sem mudança de protocolo.
 

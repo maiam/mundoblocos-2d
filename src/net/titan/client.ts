@@ -1,4 +1,5 @@
 import { chestFromData, chestSlotsOf } from '../../titan/chest';
+import { applyHeroBonuses, heroEventsFromWire, heroFromData } from '../../titan/progress';
 import type { Farejador } from '../../titan/creature';
 import type { Boat } from '../../titan/boat';
 import { FAUNA_KINDS, type Fauna, maxHp } from '../../titan/fauna';
@@ -245,6 +246,7 @@ export class TitanClient {
         const s = resume(gen, { header: m.header, chunks: m.chunks });
         s.body = newBody(m.you.x, m.you.y, m.you.z); s.yaw = m.you.yaw; s.pitch = m.you.pitch; s.selected = m.you.sel;
         s.vitals = vitalsFromData(m.you.vitals); s.spawn = m.you.spawn;
+        s.hero = heroFromData(m.you.hero); applyHeroBonuses(s); // o personagem é da sala (ADR 0241): o aparelho só espelha
         Object.assign(s.inventory, Inventory.fromData(m.you.bag));
         s.fauna = []; s.boatRide = null; s.fishing = null; // a fauna chega pela mensagem `fauna`; os botes vêm no cabeçalho e depois por `boats`; a boia, por `bobber` (ADR 0138)
         s.creatures = []; s.respawn.clear(); // os bichos da sala chegam na fatia C; o aparelho não os simula
@@ -299,13 +301,20 @@ export class TitanClient {
         const s = this.session;
         if (!s) return;
         s.body = newBody(m.x, m.y, m.z); s.yaw = m.yaw; s.pitch = -0.12;
-        Object.assign(s.vitals, vitalsFromData(m.vitals));
+        Object.assign(s.vitals, vitalsFromData(m.vitals)); applyHeroBonuses(s);
         this.events.onRespawn?.();
         return;
       }
       case 'time': if (this.session) { this.session.time = m.time; this.session.days = m.days; this.session.weather.raining = m.rain; this.session.weather.thunder = !!m.thunder; } return;
       case 'bolt': if (Number.isFinite(m.x) && Number.isFinite(m.y) && Number.isFinite(m.z)) this.events.onBolt?.({ x: m.x, y: m.y, z: m.z }); return;
       case 'bag': if (this.session) this.setBag(m.bag); return;
+      case 'hero': { // nível, XP e atributos mudaram na sala (ADR 0241): troca o personagem e enfileira os avisos que o jogo mostra
+        const s = this.session;
+        if (!s) return;
+        s.hero = heroFromData(m.d); applyHeroBonuses(s);
+        s.heroFx.push(...heroEventsFromWire(m.fx)); if (s.heroFx.length > 32) s.heroFx.splice(0, s.heroFx.length - 32);
+        return;
+      }
       case 'applied': {
         if (this.session) {
           if (m.fed) Object.assign(this.session.vitals, m.fed);
