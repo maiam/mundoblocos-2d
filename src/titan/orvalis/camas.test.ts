@@ -27,7 +27,7 @@ const hold = (s: S, item: number): void => { s.inventory.add(item, 2); s.selecte
 
 describe('camas do Orvalis (ADR 0153)', () => {
   it('ids 426–441 com a cor e o giro no id; sólidas até a altura da cama, não cubo; só o pé tem instância do modelo da cor', () => {
-    expect(T.OBED).toBe(426); expect(T_MAX).toBe(492); expect(T.OBED_LAST).toBe(441);
+    expect(T.OBED).toBe(426); expect(T_MAX).toBe(499); expect(T.OBED_LAST).toBe(441);
     for (const color of [0, 1]) for (let t = 0; t < 4; t++) {
       const foot = bedFootId(t, color), head = bedHeadId(t, color);
       expect(isBedFoot(foot) && isBedHead(head) && isBed(foot) && isBed(head)).toBe(true); expect(isBedHead(foot) || isBedFoot(head)).toBe(false);
@@ -41,7 +41,7 @@ describe('camas do Orvalis (ADR 0153)', () => {
 
   it('itens 179 e 180: nomes, ida e volta com o bloco e só do Orvalis', () => {
     expect(Item.CAMA_PALHA).toBe(179); expect(Item.CAMA_BRANCA).toBe(180);
-    expect(isItem(180) && !isItem(224)).toBe(true); expect(ITEM_NAMES[179]).toBe('Cama de Palha'); expect(ITEM_NAMES[180]).toBe('Cama Branca');
+    expect(isItem(180) && !isItem(231)).toBe(true); expect(ITEM_NAMES[179]).toBe('Cama de Palha'); expect(ITEM_NAMES[180]).toBe('Cama Branca');
     expect(blockOfItem(Item.CAMA_PALHA)).toBe(T.OBED); expect(blockOfItem(Item.CAMA_BRANCA)).toBe(T.OBED + 8);
     for (let id = T.OBED; id <= T.OBED_LAST; id++) expect(itemOfBlock(id)).toBe(Item.CAMA_PALHA + ((id - T.OBED) >> 3));
     for (const r of ['cama-palha', 'cama-branca']) expect(recipeById(r)!.world).toBe('orvalis');

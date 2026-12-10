@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { breakTotalMs, blockToolOf } from '../breaking';
 import { WEAPON_DAMAGE } from '../combat';
 import { blockOfItem, isItem, Item, itemOfBlock, TIER_LEVEL, toolOf } from '../items';
-import { oreDropFor } from '../oreDrops';
+import { metalBlockDrops, oreDropFor } from '../oreDrops';
 import { recipeById } from '../recipes';
 import { MAX_DURABILITY } from '../wear';
 import { T, tileFor, tileIndex } from '../voxel';
@@ -16,7 +16,7 @@ describe('metais: blocos, itens e ferramentas', () => {
     for (const b of [T.COPPER_ORE, T.IRON_ORE]) expect(blockToolOf(b)).toBe('pick');
     expect(itemOfBlock(T.COPPER_ORE)).toBe(Item.COBRE_BRUTO); expect(itemOfBlock(T.IRON_ORE)).toBe(Item.FERRO_BRUTO);
     expect(blockOfItem(Item.COBRE_BRUTO)).toBeNull();
-    for (let i = 197; i <= 213; i++) expect(isItem(i)).toBe(true); expect(isItem(224)).toBe(false);
+    for (let i = 197; i <= 213; i++) expect(isItem(i)).toBe(true); expect(isItem(231)).toBe(false);
   });
   it('dureza 3 como o carvão: picareta de pedra 1,15 s, de cobre (vel. 5) menos, de ferro (vel. 6) menos ainda', () => {
     const rock = breakTotalMs('block', T.IRON_ORE, 'rock')!, cu = breakTotalMs('block', T.IRON_ORE, 'copper')!, fe = breakTotalMs('block', T.IRON_ORE, 'iron')!;
@@ -114,5 +114,28 @@ describe('ferramentas de ouro e de diamante', () => {
     expect(oreDropFor(T.IRON_ORE, Item.PICARETA_OURO, 1, 2, 3)).toBeNull(); expect(oreDropFor(T.COAL_ORE, Item.PICARETA_OURO, 1, 2, 3)).toEqual({ item: Item.CARVAO, count: 1 });
     expect(oreDropFor(T.DIAMOND_ORE, Item.PICARETA_DIAMANTE, 1, 2, 3)).toEqual({ item: Item.DIAMANTE, count: 1 });
     expect(breakTotalMs('block', T.IRON_ORE, 'diamond')!).toBeLessThan(breakTotalMs('block', T.IRON_ORE, 'iron')!);
+  });
+});
+
+/** Blocos de metal e de bruto (ADR 0230), Wiki (Java). */
+describe('blocos de metal e de bruto', () => {
+  const B = [[T.IRON_BLOCK, Item.BLOCO_FERRO, 5, 1], [T.GOLD_BLOCK, Item.BLOCO_OURO, 3, 2], [T.COPPER_BLOCK, Item.BLOCO_COBRE, 3, 1], [T.DIAMOND_BLOCK, Item.BLOCO_DIAMANTE, 5, 2],
+    [T.RAW_IRON_BLOCK, Item.BLOCO_FERRO_BRUTO, 5, 1], [T.RAW_GOLD_BLOCK, Item.BLOCO_OURO_BRUTO, 5, 2], [T.RAW_COPPER_BLOCK, Item.BLOCO_COBRE_BRUTO, 5, 1]] as const;
+  it('blocos 493–499 e itens 224–230: ida e volta, picareta, dureza e nível', () => {
+    expect(T.IRON_BLOCK).toBe(493); expect(T.RAW_COPPER_BLOCK).toBe(499); expect(Item.BLOCO_FERRO).toBe(224); expect(Item.BLOCO_COBRE_BRUTO).toBe(230);
+    for (const [b, it, h, lv] of B) {
+      expect(blockOfItem(it)).toBe(b); expect(itemOfBlock(b)).toBe(it); expect(blockToolOf(b)).toBe('pick');
+      expect(breakTotalMs('block', b, 'iron')!).toBeLessThan(breakTotalMs('block', b)!); expect(h).toBeGreaterThan(0);
+      expect(metalBlockDrops(b, Item.PICARETA_DIAMANTE)).toBe(true); expect(metalBlockDrops(b, null)).toBe(false);
+      expect(metalBlockDrops(b, Item.PICARETA_PEDRA)).toBe(lv === 1); expect(metalBlockDrops(b, Item.PICARETA_FERRO)).toBe(true);
+    }
+    expect(breakTotalMs('block', T.GOLD_BLOCK)).toBeLessThan(breakTotalMs('block', T.IRON_BLOCK)!);
+  });
+  it('receitas: 9 itens → 1 bloco na bancada e 1 bloco → 9 itens a mão', () => {
+    for (const [id, bloco, item] of [['bloco-ferro', Item.BLOCO_FERRO, Item.LINGOTE_FERRO], ['bloco-ouro', Item.BLOCO_OURO, Item.LINGOTE_OURO], ['bloco-cobre', Item.BLOCO_COBRE, Item.LINGOTE_COBRE], ['bloco-diamante', Item.BLOCO_DIAMANTE, Item.DIAMANTE],
+      ['bloco-ferro-bruto', Item.BLOCO_FERRO_BRUTO, Item.FERRO_BRUTO], ['bloco-ouro-bruto', Item.BLOCO_OURO_BRUTO, Item.OURO_BRUTO], ['bloco-cobre-bruto', Item.BLOCO_COBRE_BRUTO, Item.COBRE_BRUTO]] as const) {
+      const r = recipeById(id)!; expect(r.world).toBe('orvalis'); expect(r.station).toBe('workbench'); expect(r.result).toEqual({ item: bloco, count: 1 }); expect(r.ingredients).toEqual([{ item, count: 9 }]);
+    }
+    const inv = recipeById('lingote-ferro-do-bloco')!; expect(inv.station).toBe('personal'); expect(inv.result).toEqual({ item: Item.LINGOTE_FERRO, count: 9 }); expect(inv.ingredients).toEqual([{ item: Item.BLOCO_FERRO, count: 1 }]);
   });
 });

@@ -120,6 +120,13 @@
     "orvalis/minerio-cobre",
     "orvalis/minerio-ferro",
     "orvalis/minerio-ouro",
-    "orvalis/minerio-diamante"
+    "orvalis/minerio-diamante",
+    "orvalis/bloco-ferro",
+    "orvalis/bloco-ouro",
+    "orvalis/bloco-cobre",
+    "orvalis/bloco-diamante",
+    "orvalis/bloco-ferro-bruto",
+    "orvalis/bloco-ouro-bruto",
+    "orvalis/bloco-cobre-bruto"
  ]
 }
