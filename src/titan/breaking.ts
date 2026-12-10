@@ -24,7 +24,7 @@ export const BASE_MS = 1500;
 export const NEEDS_TOOL_MS = 5000;
 export const TICK_MS = 50;
 /** Velocidade por nível da ferramenta certa (Wiki: madeira 2, pedra 4; cobre 5, entre a pedra e o ferro 6 — provisório). */
-export const TOOL_SPEED: Readonly<Record<Tier, number>> = { wood: 2, rock: 4, copper: 5, iron: 6 };
+export const TOOL_SPEED: Readonly<Record<Tier, number>> = { wood: 2, rock: 4, copper: 5, iron: 6, gold: 12, diamond: 8 };
 
 /** Dureza por bloco (Wiki). Entradas marcadas `provisório` não têm equivalente na Wiki. */
 const SOIL_SOFT = 0.5; // terra, areia
