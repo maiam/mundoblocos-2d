@@ -21,11 +21,13 @@ _spec.loader.exec_module(V)
 PAL = {
     'aranha': ((66, 48, 40), (44, 32, 28), (200, 24, 28), (120, 84, 60)),
     'aranhaCaverna': ((30, 74, 84), (20, 50, 62), (210, 40, 40), (70, 140, 150)),
+    'rainha': ((38, 24, 44), (24, 14, 30), (240, 180, 40), (170, 40, 70)),  # roxo-escuro, olhos dourados, marca carmesim (ADR 0251)
 }
 # tamanhos: tórax, cabeça, abdômen, pata (largura × altura × profundidade), altura do tórax e recuo das patas
 DIM = {
     'aranha': dict(torax=[8, 6, 8], cabeca=[6, 6, 6], abdomen=[9, 7, 9], pata=[16, 2, 2], y=5, px=3, off=8),
     'aranhaCaverna': dict(torax=[4, 3, 4], cabeca=[3, 3, 3], abdomen=[5, 4, 5], pata=[8, 1, 1], y=2.5, px=1.5, off=4),
+    'rainha': dict(torax=[12, 8, 12], cabeca=[8, 8, 8], abdomen=[14, 10, 14], pata=[22, 3, 3], y=7, px=4.5, off=11),
 }
 
 
@@ -61,7 +63,7 @@ def aranha(nome):
         lado = -1 if i < 4 else 1  # esquerdas em −X
         k = i % 4
         parts.append(V.mk(f'pata{i + 1}', 'corpo', d['pata'], [lado * d['px'], 0, zs[k] * d['torax'][2]], [lado * d['off'], 0, 0], pata, rest=(0, -lado * yaws[k], lado * -0.5)))
-    return a.im, {'name': 'Aranha' if nome == 'aranha' else 'Aranha-da-caverna', 'parts': parts}
+    return a.im, {'name': {'aranha': 'Aranha', 'aranhaCaverna': 'Aranha-da-caverna', 'rainha': 'Rainha das Aranhas'}[nome], 'parts': parts}
 
 
 def main():
@@ -78,6 +80,7 @@ def main():
     ficha = {'schema': 'orvalis-uv-atlas/1', 'textureSize': [64, 64], 'unitsPerBlock': 16, 'axes': {'front': '-Z', 'up': '+Y'}, 'boxGeometryFaceOrder': V.FACES, 'mobs': {n: ims[n][1] for n in PAL}}
     ims['aranha'][0].save(V.OUT + 'aranha_uv_64x64.png')
     ims['aranhaCaverna'][0].save(V.OUT + 'aranha-caverna_uv_64x64.png')
+    ims['rainha'][0].save(V.OUT + 'rainha_uv_64x64.png')
     with open(V.OUT + 'aranha-uv.json', 'w') as f:
         json.dump(ficha, f, ensure_ascii=False, separators=(',', ':'))
     print('ok')

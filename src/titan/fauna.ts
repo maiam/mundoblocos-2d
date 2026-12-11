@@ -6,14 +6,14 @@ import type { TitanVolume } from './volume';
 import { Item } from './items';
 import { FLYER, isFlyer, stepFlyer, type FlyEnv } from './flyers';
 import { isSnake, SNAKE, stepSnake } from './snake';
-import { isSpider, SPIDER, stepSpider } from './spider';
+import { isSpider, QUEEN, SPIDER, stepSpider } from './spider';
 
 /**
  * Fauna de fazenda do Orvalis em voxel (ADR 0124): porco, vaca, ovelha e galinha. Animais **passivos** (passeiam, fogem ao levar dano, soltam espólio), à parte dos Farejadores do Titã (`creature.ts`,
  * hostis e presos à toca). Regras da Minecraft Wiki (ADR 0116): vida, caixa de colisão/acerto (Java), grupos de 4 em grama na geração, pesos 12/10/10/8, fuga ao ser ferido e espólio por espécie.
  * Puro, sem DOM e sem `Math.random()` (sorteios por `hash2` da seed): testável em Node. Estado só de execução: não vai ao save.
  */
-export type FaunaKind = 'porco' | 'vaca' | 'ovelha' | 'galinha' | 'passaro' | 'morcego' | 'cobra' | 'aranha' | 'aranhaCaverna';
+export type FaunaKind = 'porco' | 'vaca' | 'ovelha' | 'galinha' | 'passaro' | 'morcego' | 'cobra' | 'aranha' | 'aranhaCaverna' | 'rainha';
 
 export interface FaunaSpecies {
   name: string;
@@ -42,6 +42,7 @@ export const FAUNA_KINDS: Readonly<Record<FaunaKind, FaunaSpecies>> = {
   // Aranhas (ADR 0249, Wiki): ambiente das profundezas da Costa (`spider.ts`); vida e caixa da Wiki
   aranha: { name: 'Aranha', hp: SPIDER.aranha.hp, width: SPIDER.aranha.width, height: SPIDER.aranha.height, walk: SPIDER.walk, panic: 1, weight: 0 },
   aranhaCaverna: { name: 'Aranha-da-caverna', hp: SPIDER.aranhaCaverna.hp, width: SPIDER.aranhaCaverna.width, height: SPIDER.aranhaCaverna.height, walk: SPIDER.walk, panic: 1, weight: 0 },
+  rainha: { name: 'Rainha das Aranhas', hp: QUEEN.hp, width: QUEEN.width, height: QUEEN.height, walk: SPIDER.walk, panic: 1, weight: 0 }, // ADR 0251: chefe da câmara do labirinto
 };
 export const FAUNA_ORDER: readonly FaunaKind[] = ['ovelha', 'galinha', 'porco', 'vaca'];
 
@@ -63,7 +64,7 @@ export const isAmbient = (k: FaunaKind): boolean => isFlyer(k) || isSnake(k) || 
 /** O animal revida se ferido em vez de fugir: o morcego (ADR 0206) e a cobra (ADR 0238). */
 export const revides = (k: FaunaKind): boolean => k === 'morcego' || isSnake(k) || isSpider(k);
 /** A mordida de quem revida: dano, tipo do aviso de dano na rede e a frase. A cobra tem a mordida do morcego (decisão do dono). */
-export const biteOf = (k: FaunaKind): { damage: number; hurt: 'morcego' | 'cobra' | 'aranha'; msg: string } => isSpider(k) ? { damage: SPIDER.damage, hurt: 'aranha', msg: k === 'aranha' ? 'A aranha te mordeu.' : 'A aranha-da-caverna te mordeu.' } : isSnake(k) ? { damage: SNAKE.damage, hurt: 'cobra', msg: 'A cobra te mordeu.' } : { damage: FLYER.morcego.damage, hurt: 'morcego', msg: 'O morcego te mordeu.' };
+export const biteOf = (k: FaunaKind): { damage: number; hurt: 'morcego' | 'cobra' | 'aranha' | 'rainha'; msg: string } => k === 'rainha' ? { damage: QUEEN.damage, hurt: 'rainha', msg: 'A Rainha das Aranhas te mordeu.' } : isSpider(k) ? { damage: SPIDER.damage, hurt: 'aranha', msg: k === 'aranha' ? 'A aranha te mordeu.' : 'A aranha-da-caverna te mordeu.' } : isSnake(k) ? { damage: SNAKE.damage, hurt: 'cobra', msg: 'A cobra te mordeu.' } : { damage: FLYER.morcego.damage, hurt: 'morcego', msg: 'O morcego te mordeu.' };
 const WALK_REF = 4.3; // a caminhada do jogador (physics.ts): o `stepBody` lê a entrada como fração dela
 const WANDER_RADIUS = 6;
 const SPAWN_MIN_Y = 64; // acima da água (superfície do lago em Y = 64)
@@ -86,7 +87,7 @@ export const BREED_FOOD: Readonly<Record<FaunaKind, readonly number[]>> = {
   porco: [Item.CENOURA, Item.BATATA, Item.BETERRABA],
   vaca: [Item.TRIGO],
   ovelha: [Item.TRIGO],
-  passaro: [], morcego: [], cobra: [], aranha: [], aranhaCaverna: [], // voadores e a cobra não cruzam (Wiki: morcego não se reproduz; ADR 0206)
+  passaro: [], morcego: [], cobra: [], aranha: [], aranhaCaverna: [], rainha: [], // voadores e a cobra não cruzam (Wiki: morcego não se reproduz; ADR 0206)
   galinha: [Item.SEMENTE_TRIGO, Item.SEMENTE_BETERRABA, Item.SEMENTE_ABOBORA, Item.SEMENTE_MELANCIA], // Wiki: sementes de trigo, beterraba, abóbora e melancia (ADR 0160, Fase 4)
 };
 export const isBreedFood = (kind: FaunaKind, item: number | undefined | null): boolean => !!item && BREED_FOOD[kind].includes(item);
@@ -260,6 +261,7 @@ export function faunaLoot(kind: FaunaKind, seed: number, roll: number, baby = fa
   const out: Array<{ item: number; count: number }> = [];
   const add = (item: number, count: number): void => { if (count > 0) out.push({ item, count }); };
   if (kind === 'morcego' || kind === 'cobra') return out; // Wiki: o morcego não solta nada; a cobra também não (ADR 0238)
+  if (kind === 'rainha') { add(Item.FIO, r(3, 6, 10)); add(Item.OLHO_ARANHA, r(4, 2, 4)); return out; } // ADR 0251: espólio garantido do chefe
   if (isSpider(kind)) { add(Item.FIO, r(2, 0, 2)); if (hash2(seed, roll, 711) < 1 / 3) add(Item.OLHO_ARANHA, 1); return out; } // Wiki: Fio 0–2; Olho de Aranha 1/3 (só no abate pelo jogador, que é o único que chama isto) (ADR 0249)
   if (kind === 'passaro') { if (hash2(seed, roll, 710) < 0.5) add(Item.PENA, 1); return out; } // ADR 0206: 50 % de 1 Pena
   if (kind === 'porco') add(Item.PORCO_CRU, r(0, 1, 3));

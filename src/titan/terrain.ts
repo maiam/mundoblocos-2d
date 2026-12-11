@@ -30,6 +30,8 @@ export interface TerrainGen {
   readonly startCrops?: ReadonlyArray<{ x: number; y: number; z: number; species: 'cenoura' | 'batata'; age: number }>;
   /** Acampamentos do Grunho (ADR 0147): a fogueira e os lugares dos goblins na roda (a Aldeia da Costa); ausente = nenhum. A partida individual não tem. */
   readonly camps?: ReadonlyArray<GrunhoCamp>;
+  /** Chefe do covil (ADR 0251): onde a Rainha das Aranhas nasce (centro da câmara, pés) e onde volta; ausente = nenhum. Só a Costa v122+. */
+  readonly queen?: { x: number; y: number; z: number };
   /** Fontes de luz postas pelo gerador (tochas das casas, ADR 0158): `id` é o bloco; o `TitanVolume` as acende no mapa. */
   readonly lights?: ReadonlyArray<{ x: number; y: number; z: number; id: number }>;
   /** NPCs da aldeia (ADR 0152): quem mora no mapa e a rota de trabalho; ausente = nenhum. Só a Aldeia da Costa tem (o Bento). */

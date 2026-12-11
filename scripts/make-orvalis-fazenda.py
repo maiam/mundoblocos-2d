@@ -15,7 +15,7 @@ MOBS = 'assets-src/orvalis-voxel/mobs/'
 ART16 = 'assets-src/titan/arte16/'
 OUT = 'src/assets/'
 
-for nome in ('porco', 'vaca', 'ovelha', 'galinha', 'passaro', 'passaro-amarelo', 'morcego', 'cobra', 'aranha', 'aranha-caverna'):  # passaro e morcego: `make-orvalis-voadores.py` (ADR 0206, 64 × 64); cobra: `make-orvalis-cobra.py` (ADR 0238)
+for nome in ('porco', 'vaca', 'ovelha', 'galinha', 'passaro', 'passaro-amarelo', 'morcego', 'cobra', 'aranha', 'aranha-caverna', 'rainha'):  # passaro e morcego: `make-orvalis-voadores.py` (ADR 0206, 64 × 64); cobra: `make-orvalis-cobra.py` (ADR 0238)
     # ADR 0143 (adendo): criatura pode passar de 32 px. Atlas de 128 × 128 do Drive quando existe, senão o de 64 × 64; os UVs da ficha são
     # frações do `textureSize` (64 × 64), então a troca não muda o modelo.
     f128 = f'{MOBS}{nome}_uv_128x128.png'

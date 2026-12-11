@@ -51,6 +51,7 @@
 | 0103 | **Grande caverna da Costa: salão por mapa de altura, lagos e escada em espiral (10/12/2026, ADR 0248).** |
 | 0104 | **Aranhas, Fio e Olho de Aranha e poças da caverna (10/12/2026, ADR 0249).** |
 | 0105 | **Labirinto das Aranhas sob a caverna (10/12/2026, ADR 0250).** |
+| 0106 | **Rainha das Aranhas, chefe do labirinto (10/12/2026, ADR 0251).** |
 | 0101 | **Nível dos mobs, só informativo (10/12/2026, ADR 0246).** |
 | 0100 | **Luz do céu nas entidades (10/12/2026, ADR 0245).** |
 | 0099 | **Skin e água na sala (10/12/2026, ADR 0244).** |
@@ -152,6 +153,7 @@
 | 0103 | **Aceita** — Grande caverna (Costa v119): salão por mapa de altura sob a ilha, lagos, pilares e escada em espiral da antecâmara ao piso (`caverna.ts`); entrega 2 de 4; só a Costa, sem lava. |
 | 0104 | **Aceita** — Aranhas e Aranha-da-caverna hostis no escuro (Wiki; sem veneno nem escalada), Fio e Olho de Aranha (itens 251–252), poças em platôs (Costa v120), protocolo 22 (`spider.ts`, `inHall`); entrega 3 de 4. |
 | 0105 | **Aceita** — Labirinto das Aranhas (Costa v121): árvore *growing tree* de corredores 3 × 4 sob o salão, salão redondo no fim da espiral, câmara da Rainha (vazia) com uma passagem; sem teia/baú/spawner; sem mudança de protocolo. |
+| 0106 | **Aceita** — Rainha das Aranhas (Costa v122, protocolo 23): chefe da câmara (vida 100, mordida 6/1,5 s, coleira 14 m, espólio Fio/Olho, volta em 10 min), nasce por `tickAmbient` em `TerrainGen.queen`; sem baú. |
 | 0101 | **Aceita** — Nível do mob = `level` de `KILL_XP` no rótulo da mira, com cor pela diferença para o herói (`mobLevelOf`, `mobTier`); vida e dano não escalam. Ver ADR 0246. |
 | 0100 | **Aceita** — Luz do céu nas entidades (animais, NPCs, Grunho, remotos, itens soltos, mão): `entityLight.ts` (`skyFactor`, `tintMeshes`), só visual. Ver ADR 0245. |
 | 0099 | **Aceita** — Skin do personagem (`hello.skin` → `sk`) e altura da água (`flow`, 0,5 s, welcome completo) espelhadas na sala; protocolo 21. Ver ADR 0244. |
