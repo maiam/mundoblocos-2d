@@ -34,7 +34,7 @@ export interface TitanClientEvents {
   onSay?: (npc: string, text: string) => void;
   /** Raio da tempestade (ADR 0222): só desenhar e tocar o trovão. */
   onBolt?: (s: { x: number; y: number; z: number }) => void;
-  onHurt?: (damage: number, kind: 'pequeno' | 'grande' | 'grunho' | 'morcego' | 'cobra' | 'aranha' | 'rainha' | 'hiena', fromX?: number, fromZ?: number, knock?: number) => void;
+  onHurt?: (damage: number, kind: 'pequeno' | 'grande' | 'grunho' | 'morcego' | 'cobra' | 'aranha' | 'rainha' | 'hiena' | 'tubarao', fromX?: number, fromZ?: number, knock?: number) => void;
   /** Renasceu depois de morrer (posição e vida já trocadas na sessão). */
   onRespawn?: () => void;
   /** Baús ou braseiros mudaram (outro jogador mexeu, ou o braseiro andou). */

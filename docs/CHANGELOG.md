@@ -1,5 +1,7 @@
 # Changelog
 
+## Orvalis v0.362.0 — Tubarão (11/12/2026, protocolo 24)
+- **ADR 0255 (entrega 4 de 4, fecha a fauna nova).** Tubarão da água funda do mar e dos lagos: agressivo, só se move na água, vida 100 e mordida 6 a cada 1,5 s como a Rainha; raro; solta 1–3 Carne de Tubarão (item 255) e rende 40 de XP. Servidor com pacote novo.
 ## Orvalis v0.361.0 — Hiena (11/12/2026, protocolo 24)
 - **ADR 0255 (entrega 3 de 4).** Hiena do salão e do labirinto: agressiva até no claro, vida 16 e mordida 2/s como a aranha comum; solta 1–2 Carne de Hiena (item 254, comestível crua) e rende 5 de XP. Servidor com pacote novo.
 ## Orvalis v0.360.0 — Esquilo e Gato (11/12/2026, protocolo 24)
