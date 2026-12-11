@@ -1344,7 +1344,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       onHitmark: (d, c, k) => showHit({ damage: d, crit: c, dead: k }),
       onBolt: onStrike,
       onSay: (npc, text) => notice(`${NPCS[npc]?.name ?? npc}: ${text}`), // o aviso de obra na vila (ADR 0210)
-      onHurt: (d, kind, fx, fz, kn) => { if (!takeHit(d, fx, fz, kn)) return; notice(kind === 'morcego' ? 'O morcego te mordeu.' : kind === 'cobra' ? 'A cobra te mordeu.' : kind === 'aranha' ? 'A aranha te mordeu.' : kind === 'rainha' ? 'A Rainha das Aranhas te mordeu.' : kind === 'hiena' ? 'A hiena te mordeu.' : kind === 'grunho' ? 'O Grunho te acertou com a clava.' : kind === 'grande' ? 'O Farejador grande te acertou: 2 corações.' : 'O Farejador pequeno te acertou.'); },
+      onHurt: (d, kind, fx, fz, kn) => { if (!takeHit(d, fx, fz, kn)) return; notice(kind === 'morcego' ? 'O morcego te mordeu.' : kind === 'cobra' ? 'A cobra te mordeu.' : kind === 'aranha' ? 'A aranha te mordeu.' : kind === 'rainha' ? 'A Rainha das Aranhas te mordeu.' : kind === 'hiena' ? 'A hiena te mordeu.' : kind === 'tubarao' ? 'O tubarão te mordeu.' : kind === 'grunho' ? 'O Grunho te acertou com a clava.' : kind === 'grande' ? 'O Farejador grande te acertou: 2 corações.' : 'O Farejador pequeno te acertou.'); },
       onRespawn: () => { dying = false; airTop = session.body.y; wasAir = false; steps.reset(); view.setItems(visibleItems(session)); paintVitals(false); refresh(); },
       onBobber: (e) => { view.setItems(visibleItems(session)); if (e === 'bite') { notice('Fisgou! Toque para recolher'); gameAudio.playWaterPour(); } else if (e === 'lost') notice('A linha se soltou'); },
       onBoats: () => { view.setBoats(session.boats); },

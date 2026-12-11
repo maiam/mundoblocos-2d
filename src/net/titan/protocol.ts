@@ -78,7 +78,7 @@ export interface WireCreature { id: string; kind: 'pequeno' | 'grande'; x: numbe
 /** Bote na rede (ADR 0138, entrega C): `k` = madeira (0–2), `r` = giro, `d` = id do jogador que pilota (0 = vazio). */
 export interface WireBoat { id: string; k: number; x: number; y: number; z: number; r: number; d: number }
 /** Animal de fazenda na rede (ADR 0138): o que o aparelho precisa para desenhar, animar e mirar (`id` estável; `m` = anda; `l` = em amor; `b` = filhote; `hu` = segundos desde o último golpe; `c` = relógio da animação). */
-export interface WireFauna { id: string; k: 'porco' | 'vaca' | 'ovelha' | 'galinha' | 'passaro' | 'morcego' | 'cobra' | 'aranha' | 'aranhaCaverna' | 'rainha' | 'salmao' | 'esquilo' | 'gato' | 'hiena'; x: number; y: number; z: number; yaw: number; ph: 'wander' | 'panic' | 'roost' | 'chase'; b: 0 | 1; hp: number; l: 0 | 1; m: 0 | 1; hu: number; c: number }
+export interface WireFauna { id: string; k: 'porco' | 'vaca' | 'ovelha' | 'galinha' | 'passaro' | 'morcego' | 'cobra' | 'aranha' | 'aranhaCaverna' | 'rainha' | 'salmao' | 'esquilo' | 'gato' | 'hiena' | 'tubarao'; x: number; y: number; z: number; yaw: number; ph: 'wander' | 'panic' | 'roost' | 'chase'; b: 0 | 1; hp: number; l: 0 | 1; m: 0 | 1; hu: number; c: number }
 /** Grunho na rede (ADR 0147): o que o aparelho precisa para desenhar, animar e mirar (`ph` = fase; `sw` = segundos desde o início do golpe, −1 sem golpe; `hu` = segundos desde o último golpe levado; `m` = anda; `c` = relógio da animação). Só os vivos vão. */
 /** NPC na rede (ADR 0152 e 0155): posição, giro, fase (`ph`: anda, trabalha, encontra, fala com o jogador ou dorme), segundos na fase (`t`, o ciclo da enxadada) e se anda (`m`); `c` = relógio dele (a pose de andar). */
 export interface WireNpc { id: string; def: string; x: number; y: number; z: number; yaw: number; ph: 'walk' | 'work' | 'meet' | 'talk' | 'sleep'; t: number; m: 0 | 1; c: number; /** Depuração (`?goap=1`, ADR 0160 Fase 5): o que o GOAP faz agora (`kind:espécie` e a fase); ausente = rota de trabalho. Campo opcional, sem versão nova. */ g?: string; /** Objeto na mão (item; `0` = nada); ausente = o padrão da definição (ADR 0160, Fase 5). */ h?: number }
@@ -111,7 +111,7 @@ export type TitanServerMessage =
   /** A boia de pesca de quem recebe: lançada (`b`, `bite` = o peixe fisgou), recolhida (`null`); `e` = o evento que causou a mensagem (ADR 0138, entrega C). */
   | { t: 'bobber'; b: { x: number; y: number; z: number; bite: 0 | 1 } | null; e?: 'bite' | 'lost' }
   /** Levou um golpe de Farejador: o aparelho tira a vida. */
-  | { t: 'hurt'; damage: number; kind: 'pequeno' | 'grande' | 'grunho' | 'morcego' | 'cobra' | 'aranha' | 'rainha' | 'hiena'; /** De onde veio o golpe (recuo do jogador, ADR 0188). */ fx?: number; fz?: number; /** Escala do recuo (1 = o comum; a investida do Grunho, ADR 0194). */ kn?: number }
+  | { t: 'hurt'; damage: number; kind: 'pequeno' | 'grande' | 'grunho' | 'morcego' | 'cobra' | 'aranha' | 'rainha' | 'hiena' | 'tubarao'; /** De onde veio o golpe (recuo do jogador, ADR 0188). */ fx?: number; fz?: number; /** Escala do recuo (1 = o comum; a investida do Grunho, ADR 0194). */ kn?: number }
   /** Conteúdo novo de um baú (`x,y,z`) ou de todos os braseiros com estado. */
   | { t: 'chest'; key: string; data: unknown }
   | { t: 'furnaces'; data: Record<string, unknown> }

@@ -4,13 +4,28 @@ import type { TitanVolume } from './volume';
 import type { Fauna, FaunaKind } from './fauna';
 import type { FlyEnv } from './flyers';
 import { KNOCK_DECAY } from './physics';
+import { QUEEN } from './spider';
 
 /**
  * Peixes do Orvalis (ADR 0255): fauna **ambiente** aquática, como os voadores (ADR 0206): nasce em volta de quem joga na água (`ambient.ts`), some ao se afastar e **nunca vai ao save nem ao gerador**.
  * Nadam em 3D dentro de células líquidas (`isLiquidCell`, nunca `=== T.LAKE`); fora d'água caem e somem em `FISH.dryS` s sem espólio. O Salmão (Wiki, Salmon: vida 3, caixa 0,7 × 0,4, cardume de 1 a 5)
  * é passivo e **foge** de quem chega a `FISH.salmao.shy` m; vive em rios, lagos e mar. Puro e sem `Math.random()` (sorteios por `hash2`): testável em Node.
  */
-export const isFish = (k: FaunaKind): boolean => k === 'salmao';
+export const isFish = (k: FaunaKind): boolean => k === 'salmao' || k === 'tubarao';
+export const isShark = (k: FaunaKind): boolean => k === 'tubarao';
+
+/**
+ * **Tubarão** (ADR 0255; invenção do Orvalis, sem Wiki): da água funda do mar **e dos lagos**; **agressivo** com quem estiver ao alcance da vista, vida e dano da **Rainha das Aranhas**
+ * (100 / 6, mordida a cada 1,5 s) por decisão do dono. Só se move dentro d'água (quem sai para a terra a mais de `biteRange` da margem fica a salvo); ferido, revida por `rageS` s.
+ * Solta Carne de Tubarão e rende XP. Nasce raro (`AMBIENT.shark*`) e longe de quem joga.
+ */
+export const SHARK = {
+  hp: QUEEN.hp, width: 1.2, height: 1.0,
+  swim: 1.6, chase: 3.6, wander: 8,          // m/s e m: a perseguição fica abaixo do nado do jogador sprintando? não: o jogador nada a 2,2 — ele alcança, mas sai da água para se salvar
+  sight: 20, loseRange: 30, keepS: 3, rageS: 30,
+  biteRange: 2.4, damage: QUEEN.damage, biteGapS: QUEEN.biteGapS,
+  spawnDepth: 4,                              // profundidade mínima de água para nascer (mar e lagos)
+} as const;
 
 export const FISH = {
   salmao: { hp: 3, width: 0.6, height: 0.5, swim: 1.4, flee: 3.4, shy: 5, wander: 5 }, // m/s e m
@@ -38,7 +53,8 @@ function pickGoal(f: Fauna, vol: TitanVolume, r0: number): { x: number; y: numbe
 
 /** Um passo do peixe: nada para um destino em volta de `home`, foge de quem chega perto e, ferido, foge no sentido oposto ao do golpe. Fora d'água cai. Devolve se está nadando. */
 export function stepFish(f: Fauna, vol: TitanVolume, dt: number, env: FlyEnv): { moving: boolean; bite?: boolean } {
-  const K = FISH.salmao, b = f.body, pl = env.player;
+  const shark = isShark(f.kind), K = shark ? { ...FISH.salmao, ...SHARK, flee: SHARK.chase, shy: 0 } : FISH.salmao, b = f.body, pl = env.player;
+  if (f.bite !== undefined && f.bite > 0) f.bite -= dt;
   f.clock += dt; f.t += dt; f.hurt += dt;
   if (f.baby) f.baby = false;
   const inWater = wet(vol, b.x, b.y + K.height / 2, b.z);
@@ -53,9 +69,23 @@ export function stepFish(f: Fauna, vol: TitanVolume, dt: number, env: FlyEnv): {
     return { moving: false };
   }
   f.lost = 0; b.vy = 0;
-  let dx = 0, dy = 0, dz = 0, mps = 0;
+  let dx = 0, dy = 0, dz = 0, mps = 0, bite = false;
   const near = pl ? Math.hypot(b.x - pl.x, b.y - pl.y, b.z - pl.z) : Infinity;
-  if (f.phase === 'panic') {
+  if (shark) { // tubarão: vê quem está ao alcance e persegue até `loseRange` ou até a raiva acabar; morde a cada `biteGapS`
+    const sees = !!pl && near <= SHARK.sight;
+    if (sees && f.phase !== 'chase') { f.phase = 'chase'; f.rage = SHARK.keepS; }
+    if (f.phase === 'chase') {
+      if (sees) f.rage = Math.max(f.rage ?? 0, SHARK.keepS);
+      f.rage = (f.rage ?? 0) - dt;
+      if (!pl || f.rage <= 0 || near > SHARK.loseRange) { f.phase = 'wander'; f.rage = 0; f.target = undefined; f.home = { x: b.x, z: b.z }; f.goal = { x: b.x, z: b.z }; f.gy = b.y; f.pause = 1; }
+      else {
+        dx = pl.x - b.x; dy = pl.y + 0.6 - (b.y + K.height / 2); dz = pl.z - b.z; mps = SHARK.chase;
+        if (near < SHARK.biteRange && (f.bite ?? 0) <= 0) { bite = true; f.bite = SHARK.biteGapS; }
+      }
+    }
+  }
+  if (shark && f.phase === 'chase') { /* já decidiu o rumo */ }
+  else if (f.phase === 'panic') {
     if (f.t >= 4) { f.phase = 'wander'; f.home = { x: b.x, z: b.z }; f.goal = { x: b.x, z: b.z }; f.gy = b.y; f.pause = 0.5; f.t = 0; }
     else { dx = b.x - f.from.x; dz = b.z - f.from.z; mps = K.flee; }
   } else if (near < K.shy) { dx = b.x - pl!.x; dy = (b.y - pl!.y) * 0.4; dz = b.z - pl!.z; mps = K.flee; f.home = { x: b.x, z: b.z }; f.pause = 0; }
@@ -69,7 +99,7 @@ export function stepFish(f: Fauna, vol: TitanVolume, dt: number, env: FlyEnv): {
     } else { dx = f.goal.x - b.x; dy = gy - b.y; dz = f.goal.z - b.z; mps = K.swim; f.stuck += dt; }
   }
   const d = Math.hypot(dx, dy, dz);
-  if (d < 1e-6 || mps <= 0) return { moving: false };
+  if (d < 1e-6 || mps <= 0) return { moving: false, bite };
   const sx = (dx / d) * mps * dt, sy = (dy / d) * mps * dt, sz = (dz / d) * mps * dt;
   if (Math.hypot(dx, dz) > 1e-6) f.yaw = faunaYaw(dx, dz);
   let moved = false;
@@ -86,7 +116,7 @@ export function stepFish(f: Fauna, vol: TitanVolume, dt: number, env: FlyEnv): {
     const dec = Math.pow(KNOCK_DECAY, dt); b.kx = (b.kx ?? 0) * dec; b.kz = (b.kz ?? 0) * dec;
     if (Math.abs(b.kx) < 0.05) b.kx = 0; if (Math.abs(b.kz) < 0.05) b.kz = 0;
   }
-  return { moving: moved };
+  return { moving: moved, bite };
 }
 
 /**

@@ -25,5 +25,12 @@
 - Espólio: 1–2 **Carne de Hiena** (item 254, crua, fome 3 / saturação 1,8 como as outras carnes cruas; sem receita de assar); XP = aranha comum (5, nível 3). Ícone 16 px por `make-orvalis-itens16.py` (a Carne de Tubarão, 255, já gerada, entra com o tubarão). Atlas de itens 4 × 64: cabe até o 256.
 - Rede: `WireFauna.k` e `hurt.kind` ganham `hiena` (aviso "A hiena te mordeu."). Testes: `hiena.test.ts`.
 
+## Entrega 4 — Tubarão (v0.362.0)
+- `aquatic.ts`: `isShark`, `SHARK` (vida 100, dano 6, mordida a cada 1,5 s = `QUEEN`; caixa 1,2 × 1,0; nado 1,6 m/s, perseguição 3,6 m/s, vê a 20 m, solta a 30 m, mordida a 2,4 m, raiva ferido 30 s, profundidade mínima de nascimento 4). `stepFish` ganhou o ramo do tubarão: **agressivo** com quem estiver à vista, persegue em 3D **só dentro d'água** (quem está em terra fora de `biteRange` da margem fica a salvo), revida se ferido. Água funda do mar **e dos lagos** (decisão do dono).
+- `AMBIENT`: `sharkCap` 1 por jogador, `sharkTotal` 3, `sharkChance` 0,15, nasce a ≥ 16 m de quem joga, nunca na vila; o cardume do salmão agora conta só `salmao`.
+- Espólio: 1–3 **Carne de Tubarão** (item 255, crua, fome 3 / saturação 1,8; sem receita de assar) e XP 40 (nível 7; Rainha = 60/8 — abaixo por não ser chefe único e respawnar sem coleira). Atlas de itens 4 × 64 fica **cheio no 256**: o próximo item amplia.
+- Rede: `WireFauna.k` e `hurt.kind` ganham `tubarao` ("O tubarão te mordeu."). Testes: `tubarao.test.ts`.
+- **Programa concluído** (entregas 1–4).
+
 ## Pendências
 Entregas 2–4. Limitação prevista para o esquilo e o gato: a fauna não abre portas, então só entram em casas por porta aberta (NPCs as abrem); abrir portas exigiria sincronizá-las como as dos NPCs (nova proposta se o dono quiser).
