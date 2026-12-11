@@ -1,4 +1,5 @@
 import { type Fauna, type FaunaKind, isAmbient, newFauna } from './fauna';
+import { findCritterSpot } from './critters';
 import { FISH, findWaterSpot, isFish } from './aquatic';
 import { findSnakeSpot, isSnake } from './snake';
 import { findSpiderSpot, isSpider, QUEEN } from './spider';
@@ -18,6 +19,10 @@ export const AMBIENT = {
   spiderCap: 6,     // aranhas por jogador (a 48 m; ADR 0249; eram 3 na ADR 0252)
   spiderTotal: 16,  // teto de aranhas vivas na sala (eram 8)
   caveSpiderShare: 0.35, // fração das aranhas que são da caverna
+  squirrelCap: 4,   // esquilos por jogador (a 48 m; ADR 0255)
+  squirrelTotal: 12, squirrelChance: 0.3,
+  catTotal: 3,      // gatos vivos na sala (só na vila)
+  catChance: 0.2, catRange: 40, // o gato nasce na vila quando alguém está a esta distância dela (m)
   fishCap: 8,       // peixes por jogador (a 48 m; ADR 0255)
   fishTotal: 24,    // teto de peixes vivos na sala
   fishChance: 0.5,
@@ -74,6 +79,27 @@ export function tickAmbient(list: Fauna[], players: readonly P3[], vol: TitanVol
         const y = findSpiderSpot(vol, x, z, p.y);
         if (y === null) continue;
         list.push(spawn(counter, rng() < AMBIENT.caveSpiderShare ? 'aranhaCaverna' : 'aranha', x + 0.5, y, z + 0.5, rng)); born++; spiders++;
+        break;
+      }
+    }
+    const sq = list.reduce((n, f) => n + (f.kind === 'esquilo' ? 1 : 0), 0);
+    if (sq < AMBIENT.squirrelTotal && list.reduce((n, f) => n + (f.kind === 'esquilo' && Math.hypot(f.body.x - p.x, f.body.z - p.z) <= AMBIENT.count ? 1 : 0), 0) < AMBIENT.squirrelCap && rng() < AMBIENT.squirrelChance) { // esquilo na floresta e na vila (ADR 0255)
+      for (let t = 0; t < AMBIENT.tries; t++) {
+        const a = rng() * Math.PI * 2, r = AMBIENT.near + rng() * (AMBIENT.far - AMBIENT.near), x = Math.floor(p.x + Math.cos(a) * r), z = Math.floor(p.z + Math.sin(a) * r);
+        const y = findCritterSpot(vol, x, z, p.y, inVillage(vol, x, z));
+        if (y === null) continue;
+        list.push(spawn(counter, 'esquilo', x + 0.5, y, z + 0.5, rng)); born++;
+        break;
+      }
+    }
+    const vil = vol.gen.village;
+    if (vil && rng() < AMBIENT.catChance && list.reduce((n, f) => n + (f.kind === 'gato' ? 1 : 0), 0) < AMBIENT.catTotal && Math.hypot(p.x - (vil.x0 + vil.x1) / 2, p.z - (vil.z0 + vil.z1) / 2) <= AMBIENT.catRange + (vil.x1 - vil.x0) / 2) { // gato só dentro do muro da vila (ADR 0255)
+      for (let t = 0; t < AMBIENT.caveTries; t++) {
+        const x = vil.x0 + Math.floor(rng() * (vil.x1 - vil.x0 + 1)), z = vil.z0 + Math.floor(rng() * (vil.z1 - vil.z0 + 1));
+        if (Math.hypot(x - p.x, z - p.z) > AMBIENT.count || Math.hypot(x - p.x, z - p.z) < AMBIENT.near) continue;
+        const y = findCritterSpot(vol, x, z, p.y, true);
+        if (y === null) continue;
+        list.push(spawn(counter, 'gato', x + 0.5, y, z + 0.5, rng)); born++;
         break;
       }
     }

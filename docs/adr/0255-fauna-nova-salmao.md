@@ -13,5 +13,11 @@
 - Arte: `scripts/make-orvalis-fauna-nova.py` gera as fichas e os atlas 64 × 64 dos **cinco** mobs (`fauna-nova-uv.json`; `make-orvalis-fazenda.py` os junta); só o do salmão entra em `render/art/titan.ts`/`FazendaView` agora — os outros quatro entram com as entregas.
 - Rede: `WireFauna.k` ganha `salmao`; as espécies seguintes entram na união nas entregas delas, **sem novo bump** (jogo e servidor sobem juntos).
 
+## Entrega 2 — Esquilo e Gato (v0.360.0)
+- `titan/critters.ts` (puro): `CRITTER` (esquilo vida 4, caixa 0,4 × 0,5, foge a 4 m; gato vida 10, caixa 0,6 × 0,7 da Wiki, foge a 7 m — a Wiki: gato sem dono foge a 7 blocos), `stepCritter` (passeia em volta de `home`, foge de quem chega, ferido foge 4 s do golpe; nunca morde; `stepBody` para andar), `findCritterSpot`. **O gato é preso à caixa do muro** (`TerrainGen.village`): destino e fuga são recortados nela. Sem espólio (decisão do dono), sem XP, fora do save, sem cruzar.
+- `AMBIENT`: esquilo `squirrelCap` 4 por jogador / `squirrelTotal` 12 / `squirrelChance` 0,3, em chão de grama de floresta (luz do céu ≤ 14) **ou em qualquer chão da vila**; gato `catTotal` 3 / `catChance` 0,2, só dentro do muro com alguém a `catRange` m.
+- Rede: `WireFauna.k` ganha `esquilo` e `gato` (protocolo segue 24). Arte: atlas dos dois entram em `render/art/titan.ts`.
+- Casas: não abrem portas; entram pelas abertas (as dos NPCs). Testes: `esquiloGato.test.ts`.
+
 ## Pendências
 Entregas 2–4. Limitação prevista para o esquilo e o gato: a fauna não abre portas, então só entram em casas por porta aberta (NPCs as abrem); abrir portas exigiria sincronizá-las como as dos NPCs (nova proposta se o dono quiser).
