@@ -35,6 +35,7 @@ import { tickSaplings } from '../../titan/saplings';
 import { tickMushrooms } from '../../titan/mushrooms';
 import { cropsToData, fresh, generatorFor, headerOf, columnTop, isRaining, isStorming, resume, tickCrops, tickFurnaces, tickRegrow, tickWeather, type TitanSession } from '../../titan/session';
 import { advanceDay, canSleep, isNightTime } from '../../titan/sky';
+import { catGifts } from '../../titan/actions';
 import { tickAmbient } from '../../titan/ambient';
 import { applyHeroBonuses, type HeroData, heroFromData, heroSignature, heroToData, newHero, spendPoint } from '../../titan/progress';
 import { isDead, newVitals, vitalsFromData, vitalsToData, type PlayerVitals, type VitalsData } from '../../titan/vitals';
@@ -187,7 +188,7 @@ export class TitanRoom {
     this.dirty = true; // a bolsa e a posição de quem saiu vão para o arquivo
     this.players.delete(id);
     const rest = [...this.players.values()]; // quem ficou já estava todo na cama: a noite passa
-    if (rest.length && rest.every((o) => o.bed) && canSleep(this.world.time, isRaining(this.world))) { const o = rest[0]; useBed(o.view, o.bed!.x, o.bed!.y, o.bed!.z, true); for (const q of rest) q.bed = null; this.timeDirty = true; }
+    if (rest.length && rest.every((o) => o.bed) && canSleep(this.world.time, isRaining(this.world))) { const o = rest[0]; useBed(o.view, o.bed!.x, o.bed!.y, o.bed!.z, true); for (const q of rest) catGifts(q.view, q.bed!, q.name.toLowerCase(), this.rand); for (const q of rest) q.bed = null; this.timeDirty = true; }
     return [{ to: 'all', msg: { t: 'left', id } }];
   }
 
@@ -395,6 +396,7 @@ export class TitanRoom {
     const asleep = [...this.players.values()].filter((o) => o.bed).length, total = this.players.size;
     if (asleep < total) return { ok: true, msg: `Na cama: ${asleep} de ${total}. A noite passa quando todos dormirem.` };
     const w = useBed(p.view, x, y, z, true); // todos deitados: o relógio vai ao amanhecer
+    for (const o of this.players.values()) if (o.bed) catGifts(o.view, o.bed, o.name.toLowerCase(), this.rand); // os gatos de quem dormiu trazem presentes (ADR 0258)
     for (const o of this.players.values()) o.bed = null;
     this.timeDirty = true;
     return { ok: true, msg: w.msg };
@@ -482,7 +484,7 @@ export class TitanRoom {
     if (!this.world.fauna.some((e) => e.id === id)) return { ok: false };
     const hit = this.faunaNear(p, id);
     if (!hit) return { ok: false, msg: 'Longe demais' };
-    const me = String(p.id), r = canPet(hit.f, me) ? petCat(p.view, hit.idx, me) : p.view.inventory.get(p.view.selected)?.item === Item.BALDE_MADEIRA ? milkFaunaFromSlot(p.view, hit.idx) : feedFaunaFromSlot(p.view, hit.idx, me, this.rand); // balde vazio na vaca: ordenha (ADR 0208)
+    const me = p.name.toLowerCase(), r = canPet(hit.f, me) ? petCat(p.view, hit.idx, me) : p.view.inventory.get(p.view.selected)?.item === Item.BALDE_MADEIRA ? milkFaunaFromSlot(p.view, hit.idx) : feedFaunaFromSlot(p.view, hit.idx, me, this.rand); // balde vazio na vaca: ordenha (ADR 0208)
     this.sinceFauna = TITAN_FAUNA_EVERY;
     return { ok: r.ok, ...(r.msg ? { msg: r.msg } : {}) };
   }
@@ -569,15 +571,14 @@ export class TitanRoom {
       const ev = stepFishing(p.view, dt, this.rand);
       if (ev === 'bite') out.push(this.bobberMsg(p, 'bite')); else if (ev === 'lost') out.push(this.bobberMsg(p, 'lost'));
     }
-    for (const f of w.fauna) if (f.owner !== undefined && !list.some((q) => String(q.id) === f.owner)) { f.owner = undefined; f.sit = false; } // o dono saiu: o gato volta a ser selvagem (ADR 0257)
     const night = isNightTime(w.time);
     if (list.length && this.kind === 'orvalis' && tickAmbient(w.fauna, list.map((p) => ({ x: p.view.body.x, y: p.view.body.y, z: p.view.body.z })), w.volume, night, this.rand, this.ambientCounter, dt, this.ambientState)) this.sinceFauna = TITAN_FAUNA_EVERY; // passarinhos e morcegos nascem perto de quem joga (ADR 0206)
     if (list.length && w.fauna.length) { // fauna de fazenda (ADR 0124, 0138): passeia perto de algum jogador e foge ao ser ferida; nascer e crescer valem aqui
       for (const f of w.fauna) {
         let nd = Infinity, np: Player | null = null;
         for (const p of list) { const d = Math.hypot(f.body.x - p.view.body.x, f.body.z - p.view.body.z); if (d < nd) { nd = d; np = p; } }
-        if (f.phase === 'wander' && nd > TITAN_FAUNA_SIM_RADIUS) continue;
-        const ev = stepFauna(f, w.volume, dt, isAmbient(f.kind) ? { night, player: (() => { const t = ((f.owner ?? f.target) ? list.find((q) => String(q.id) === (f.owner ?? f.target)) : null) ?? np; return t ? { x: t.view.body.x, y: t.view.body.y, z: t.view.body.z } : null; })() } : undefined);
+        if (f.phase === 'wander' && nd > TITAN_FAUNA_SIM_RADIUS && f.owner === undefined) continue; // o gato domesticado sempre simula, para voltar ao dono (ADR 0258)
+        const ev = stepFauna(f, w.volume, dt, isAmbient(f.kind) ? { night, player: (() => { const t = f.owner !== undefined ? (list.find((q) => q.name.toLowerCase() === f.owner) ?? null) : ((f.target ? list.find((q) => String(q.id) === f.target) : null) ?? np); return t ? { x: t.view.body.x, y: t.view.body.y, z: t.view.body.z } : null; })() } : undefined);
         this.faunaMoving.set(f.id, ev.moving);
         if (ev.bite) { const t = (f.target ? list.find((q) => String(q.id) === f.target) : null) ?? np; if (t) { const bt = biteOf(f.kind); out.push({ to: t.id, msg: { t: 'hurt', damage: applyArmor(t.view.inventory, bt.damage).damage, kind: bt.hurt, fx: f.body.x, fz: f.body.z } }); } } // o morcego ferido revida em quem o feriu (ADR 0206 e 0207)
       }
@@ -623,7 +624,7 @@ export class TitanRoom {
       this.sinceFauna = 0;
       for (const p of list) {
         const near = w.fauna.map((f) => ({ f, d: Math.hypot(f.body.x - p.view.body.x, f.body.z - p.view.body.z) })).filter((e) => e.d <= TITAN_FAUNA_SHOW_RADIUS).sort((a, b) => a.d - b.d).slice(0, TITAN_FAUNA_SHOW_MAX);
-        out.push({ to: p.id, msg: { t: 'fauna', list: near.map((e) => this.wireFauna(e.f, String(p.id))) } });
+        out.push({ to: p.id, msg: { t: 'fauna', list: near.map((e) => this.wireFauna(e.f, p.name.toLowerCase())) } });
       }
     }
     this.sinceCreatures += dt; this.sinceFurnaces += dt;

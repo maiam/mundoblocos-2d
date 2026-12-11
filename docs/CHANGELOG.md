@@ -1,5 +1,7 @@
 # Changelog
 
+## Orvalis v0.365.0 — Gato: teleporte, presente e persistência (11/12/2026)
+- **ADR 0258.** O gato domesticado teleporta até o dono a mais de 12 m, deixa presente ao acordar e, na sala, tem dono por nome e persiste no snapshot. Sem mudança de protocolo; servidor com pacote novo.
 ## Orvalis v0.364.0 — Gato domesticável (11/12/2026)
 - **ADR 0257, protocolo 25.** Salmão cru doma o gato (1/3), o domesticado segue o dono, senta ao toque, não some e vai ao save; na sala `WireFauna.o`/`s`. Jogo e servidor sobem juntos.
 ## Orvalis v0.363.0 — Carnes assadas (11/12/2026)

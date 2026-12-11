@@ -1552,7 +1552,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
       else {
         for (const fa of session.fauna) {
           if (!active) break;
-          if (fa.phase === 'wander' && Math.hypot(fa.body.x - b.x, fa.body.z - b.z) > FAUNA_SIM_RADIUS) continue;
+          if (fa.phase === 'wander' && fa.owner === undefined && Math.hypot(fa.body.x - b.x, fa.body.z - b.z) > FAUNA_SIM_RADIUS) continue; // o gato domesticado sempre simula (ADR 0258)
           const ev = stepFauna(fa, vol, dt, isAmbient(fa.kind) ? { night: flyNight, player: { x: b.x, y: b.y, z: b.z } } : undefined);
           fauna.moving.set(fa.id, ev.moving);
           if (ev.bite) { const bt = biteOf(fa.kind); if (takeHit(bt.damage, fa.body.x, fa.body.z, 1, true)) notice(bt.msg); } // o morcego (ADR 0206) e a cobra (ADR 0238) feridos revidam

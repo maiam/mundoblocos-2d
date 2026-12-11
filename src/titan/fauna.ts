@@ -165,7 +165,7 @@ export interface Fauna {
   love: number;
   /** Segundos de descanso depois de cruzar (0 = pode cruzar). */
   rest: number;
-  /** Gato domesticado (ADR 0257): id de quem o domou (`'eu'` no jogo solo, o id do jogador na sala; no aparelho em sala, `'eu'` = meu e `'outro'` = de outro). Sem dono = selvagem. */
+  /** Gato domesticado (ADR 0257): quem o domou (`'eu'` no jogo solo; na sala o nome do jogador em minúsculas, que persiste, ADR 0258; no aparelho em sala, `'eu'` = meu e `'outro'` = de outro). Sem dono = selvagem. */
   owner?: string;
   /** Gato domesticado sentado: fica parado até alguém tocar de novo. */
   sit?: boolean;
@@ -371,9 +371,9 @@ export function tickBreeding(list: Fauna[], counter: { n: number }): Fauna[] {
  * Fauna no save (ADR 0126): instantâneo opcional do cabeçalho (`header.fauna`). **Presente (mesmo vazio) = a população da partida, no lugar da seed**; ausente (saves antigos) = a população da seed.
  * Grava id, espécie, posição, vida, filhote (`b`), segundos que faltam para crescer (`g`) e descanso (`r`); o modo de amor (30 s) não vai.
  */
-export interface FaunaData { id: string; k: FaunaKind; x: number; y: number; z: number; hp: number; b?: 1; g?: number; r?: number; /** Gato domesticado (ADR 0257): sentado. O dono é sempre o jogador do save. */ o?: 1; s?: 1 }
+export interface FaunaData { id: string; k: FaunaKind; x: number; y: number; z: number; hp: number; b?: 1; g?: number; r?: number; /** Gato domesticado (ADR 0257): sentado. O dono é sempre o jogador do save. */ o?: 1 | string; s?: 1 }
 const r2 = (n: number): number => Math.round(n * 100) / 100;
-export const faunaToData = (list: readonly Fauna[]): FaunaData[] => list.filter((f) => !isAmbient(f.kind) || (f.kind === 'gato' && f.owner !== undefined)).map((f) => ({ id: f.id, k: f.kind, x: r2(f.body.x), y: r2(f.body.y), z: r2(f.body.z), hp: f.hp, ...(f.baby ? { b: 1 as const, g: r2(f.grow) } : {}), ...(f.rest > 0 ? { r: r2(f.rest) } : {}), ...(f.kind === 'gato' && f.owner !== undefined ? { o: 1 as const, ...(f.sit ? { s: 1 as const } : {}) } : {}) }));
+export const faunaToData = (list: readonly Fauna[]): FaunaData[] => list.filter((f) => !isAmbient(f.kind) || (f.kind === 'gato' && f.owner !== undefined)).map((f) => ({ id: f.id, k: f.kind, x: r2(f.body.x), y: r2(f.body.y), z: r2(f.body.z), hp: f.hp, ...(f.baby ? { b: 1 as const, g: r2(f.grow) } : {}), ...(f.rest > 0 ? { r: r2(f.rest) } : {}), ...(f.kind === 'gato' && f.owner !== undefined ? { o: f.owner === 'eu' ? 1 as const : f.owner, ...(f.sit ? { s: 1 as const } : {}) } : {}) }));
 
 /** Lê `header.fauna` com cuidado (save de fora): descarta o que não é um animal válido; sem o campo devolve `null` (vale a seed). Vida, crescimento e descanso são limitados; no máximo `MAX_FAUNA`. */
 export function faunaFromData(raw: unknown, seed: number, inRegion: (x: number, z: number) => boolean): Fauna[] | null {
@@ -386,7 +386,7 @@ export function faunaFromData(raw: unknown, seed: number, inRegion: (x: number, 
     f.body.x = d.x; f.body.y = d.y; f.body.z = d.z;
     if (d.b === 1) { f.baby = true; f.grow = num(d.g) ? Math.min(GROW_S, Math.max(1, d.g)) : GROW_S; }
     f.hp = num(d.hp) ? Math.min(maxHp(f), Math.max(1, Math.round(d.hp))) : maxHp(f);
-    if (d.k === 'gato' && d.o === 1) { f.owner = 'eu'; if (d.s === 1) f.sit = true; } // o gato domesticado volta ao dono do save (ADR 0257)
+    if (d.k === 'gato' && (d.o === 1 || (typeof d.o === 'string' && d.o.length > 0 && d.o.length <= 40))) { f.owner = d.o === 1 ? 'eu' : (d.o as string); if (d.s === 1) f.sit = true; } // o gato domesticado volta ao dono do save (ADR 0257)
     else if (isAmbient(d.k)) continue; // o resto da fauna ambiente nunca vai ao save
     if (num(d.r)) f.rest = Math.min(BREED_COOLDOWN_S, Math.max(0, d.r));
     ids.add(d.id); out.push(f);

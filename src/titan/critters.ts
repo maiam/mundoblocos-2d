@@ -14,7 +14,15 @@ import type { FlyEnv } from './flyers';
 export const isCritter = (k: FaunaKind): boolean => k === 'esquilo' || k === 'gato';
 
 /** Gato domesticado (ADR 0257; Wiki "Cat": peixe cru doma com 1/3 de chance, o domesticado segue o dono e senta): números só aqui. */
-export const TAME = { chance: 1 / 3, follow: 12, stay: 2.2, run: 1.6, walk: 1.5, fish: [108] as readonly number[] } as const; // m (seguir/ficar perto) e m/s; `fish` = salmão cru (Item.SALMAO_CRU)
+export const TAME = { chance: 1 / 3, follow: 12, teleportTries: 8, stay: 2.2, run: 1.6, walk: 1.5, fish: [108] as readonly number[] } as const; // m (seguir/ficar perto) e m/s; `fish` = salmão cru (Item.SALMAO_CRU)
+/** Presente do gato (ADR 0258; Wiki "Cat": ao acordar, gato domesticado por perto traz um presente): chance por gato e pesos (Fio 251, Pena 91, Couro 89); números só aqui. */
+export const CAT_GIFT = { range: 10, chance: 0.7, table: [{ item: 251, w: 5 }, { item: 91, w: 3 }, { item: 89, w: 2 }] as ReadonlyArray<{ item: number; w: number }> } as const;
+/** O item do presente para um sorteio `roll` ∈ [0,1) (puro). */
+export function giftFor(roll: number): number {
+  const total = CAT_GIFT.table.reduce((a, g) => a + g.w, 0); let r = roll * total;
+  for (const g of CAT_GIFT.table) { r -= g.w; if (r < 0) return g.item; }
+  return CAT_GIFT.table[0].item;
+}
 export const isTamed = (f: Fauna): boolean => f.kind === 'gato' && f.owner !== undefined;
 /** Salmão cru na mão e gato selvagem: o toque tenta domar. */
 export const canTame = (f: Fauna | undefined, item: number | undefined): boolean => !!f && f.kind === 'gato' && f.owner === undefined && !!item && TAME.fish.includes(item);
@@ -72,6 +80,12 @@ export function stepCritter(f: Fauna, vol: TitanVolume, dt: number, env: FlyEnv)
     if (f.sit) { stepBody(vol, b, { dirX: 0, dirZ: 0, jump: false }, dt); return { moving: false }; }
     if (pl) {
       const d = Math.hypot(pl.x - b.x, pl.z - b.z);
+      if (d > TAME.follow) { // longe demais (Wiki: o gato domesticado teleporta até o dono): aparece perto dele, num chão livre
+        for (let i = 0; i < TAME.teleportTries; i++) {
+          const a = hash2(f.seed, Math.floor(f.clock * 7) + i * 13, 41) * Math.PI * 2, x = Math.floor(pl.x + Math.cos(a) * 2.5), z = Math.floor(pl.z + Math.sin(a) * 2.5), y = findCritterSpot(vol, x, z, pl.y, true);
+          if (y !== null) { b.x = x + 0.5; b.y = y; b.z = z + 0.5; b.vx = 0; b.vy = 0; b.vz = 0; f.stuck = 0; return { moving: false }; }
+        }
+      }
       if (d > TAME.stay && Math.abs(b.y - pl.y) < 6) { walkTo(pl.x, pl.z, d > 5 ? TAME.run * K.walk * 2 : TAME.walk * K.walk); f.stuck += dt; }
       else f.stuck = 0;
     }

@@ -268,6 +268,8 @@ Regra original do Orvalis (sem equivalente na Wiki), nível 1–30 em `titan/pro
 
 **Fauna nova (ADR 0255, v0.359.0, entrega 1 — Salmão):** `titan/aquatic.ts` (`FISH`, `isFish`, `stepFish`, `findWaterSpot`; peixe ambiente: nada só em `isLiquidCell`, foge de quem chega, fora d'água cai e some em `dryS` s sem espólio), `AMBIENT.fishCap/fishTotal/fishChance` em `ambient.ts` (cardume de 1 a 5, fora da vila), espólio `Item.SALMAO_CRU`, `KILL_XP.salmao`; arte dos cinco mobs novos por `scripts/make-orvalis-fauna-nova.py`; protocolo 24. Esquilo, gato, hiena e tubarão: ver `NEXT_STEPS`.
 
+**Gato (ADR 0258, v0.365.0):** teleporte (`stepCritter`), `catGifts`/`CAT_GIFT` em `actions.ts`/`critters.ts`, dono por nome na sala (`FaunaData.o` string), sempre simulado.
+
 **Gato domesticável (ADR 0257, v0.364.0, protocolo 25):** `critters.ts` (`TAME`, `canTame`, `canPet`, `tryTame`), `faunaFeed.petCat`; dono em `Fauna.owner` (`'eu'` no aparelho, id do jogador na sala), `sit`; save solo `o`/`s`; sala `WireFauna.o`/`s`.
 
 **Carnes assadas (ADR 0256, v0.363.0):** `assar-hiena`/`assar-tubarao` em `recipes.ts` (Fornalha, Orvalis), itens 256/257 em `FOOD`; atlas de itens 4 × 65; fauna não abre portas.

@@ -1,3 +1,4 @@
+import { CAT_GIFT, giftFor } from './critters';
 import { tickWater } from './water';
 import { applyHeroBonuses, awardCrop, awardFish, awardOre, bonusOf } from './progress';
 import { hoeResult, shovelResult } from './soil';
@@ -379,7 +380,19 @@ export function useBed(s: TitanSession, x: number, y: number, z: number, sleep =
   if (s.time > wake) s.days++;
   s.time = wake;
   clearWeather(s.weather); // dormir limpa o tempo, sem mexer no cronômetro (Wiki)
-  return { ok: true, msg: 'Você dormiu até o amanhecer. Ponto de retorno marcado.' };
+  const gifts = catGifts(s, { x: footX, y, z: footZ }, 'eu', Math.random);
+  return { ok: true, msg: gifts ? 'Você dormiu até o amanhecer. Seu gato deixou um presente.' : 'Você dormiu até o amanhecer. Ponto de retorno marcado.' };
+}
+
+/** Ao acordar (ADR 0258; Wiki "Cat"): cada gato de `owner` a até `CAT_GIFT.range` m da cama deixa um presente com chance `CAT_GIFT.chance`. Devolve quantos presentes caíram. */
+export function catGifts(s: TitanSession, bed: { x: number; y: number; z: number }, owner: string, rng: () => number): number {
+  let n = 0;
+  for (const f of s.fauna) {
+    if (f.kind !== 'gato' || f.owner !== owner || Math.hypot(f.body.x - bed.x, f.body.z - bed.z) > CAT_GIFT.range || Math.abs(f.body.y - bed.y) > 6) continue;
+    if (rng() >= CAT_GIFT.chance) continue;
+    restDrop(s, `presente:${f.id}:${s.days}`, giftFor(rng()), f.body.x, f.body.y, f.body.z, 1); n++;
+  }
+  return n;
 }
 
 /** Onde renascer: ao lado da cama do ponto de retorno (uma célula livre e firme em volta das duas), olhando para ela; `null` se não há ponto, a cama sumiu ou não há lugar (volta à chegada). */
