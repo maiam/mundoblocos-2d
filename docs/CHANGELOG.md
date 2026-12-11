@@ -1,5 +1,7 @@
 # Changelog
 
+## Orvalis v0.356.0 — Chuva sob teto e ambiente mais vivo (11/12/2026)
+- **ADR 0252.** A chuva (e o som dela) some em caverna/sob telhado; passarinhos não ficam dentro da vila; morcegos e aranhas mais numerosos (`AMBIENT`). Servidor com pacote novo; protocolo 23.
 ## Orvalis v0.355.0 — Rainha das Aranhas (10/12/2026, Costa v122, protocolo 23)
 - **ADR 0251 (entrega 4b de 4, fecha a grande caverna).** Chefe da câmara do labirinto: vida 100, mordida 6 a cada 1,5 s, coleira, espólio Fio 6–10 e Olho 2–4, 60 de XP, volta em 10 min; barra de vida a ≤ 20 m; arte própria. Servidor com pacote novo.
 ## Orvalis v0.354.0 — Labirinto das Aranhas (10/12/2026, Costa v121)

@@ -1582,7 +1582,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     rainLevel = smoothRain(rainLevel, forcedRain || isRaining(session), dt);
     stormLevel = smoothRain(stormLevel, forcedStorm || isStorming(session), dt);
     view.setSky(forcedHour ?? session.time, rainLevel, session.days, stormLevel);
-    gameAudio.setRain(rainLevel);
+    gameAudio.setRain(rainLevel * view.skyOpen);
     view.setSaturn(orvalis ? 0 : forcedSaturn ?? saturnVisibility(session.days, forcedHour ?? session.time, session.seed)); // raro: poucos dias, janela curta
     skyLine.textContent = forcedHour !== null ? `hora fixa: ${phaseName(forcedHour)} (teste, não é gravada)` : phaseName(session.time) + (isRaining(session) || forcedRain ? ' · chuva' : '');
     if (autoEdit && now > nextAuto) { nextAuto = now + 120; autoEditStep(session, spots, autoStep++); } // estresse de luz + malha (só na cena de teste)
