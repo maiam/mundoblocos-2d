@@ -58,6 +58,7 @@ setH(0.5, T.DRIED_KELP_BLOCK); // bloco de alga seca (Wiki: dureza 0,5, ADR 0135
 setH(1, T.MELON); setH(1, T.PUMPKIN); // melancia e abóbora (Wiki: dureza 1, machado, ADR 0128)
 setH(3, T.COAL_ORE, T.COPPER_ORE, T.IRON_ORE, T.GOLD_ORE, T.DIAMOND_ORE); setH(5, T.COAL_BLOCK, T.IRON_BLOCK, T.DIAMOND_BLOCK, T.RAW_IRON_BLOCK, T.RAW_GOLD_BLOCK, T.RAW_COPPER_BLOCK); setH(3, T.GOLD_BLOCK, T.COPPER_BLOCK); // blocos de metal e de bruto (Wiki, ADR 0230) // cobre e ferro: dureza 3 (Wiki, ADR 0226)
 // // minério de carvão (3) e bloco de carvão (5): picareta (Wiki, ADR 0122)
+setH(4, T.COBWEB); // teia (Wiki: dureza 4; espada mais rápida; não solta nada, ADR 0253)
 setH(0.3, T.GLASS); // vidro: dureza 0,3, qualquer ferramenta (Wiki, espelhos: a confirmar; ADR 0150)
 setH(2, T.CAMPFIRE); // fogueira: dureza 2, machado (Wiki, de memória: a confirmar; ADR 0146)
 setH(0, T.TORCH, T.TORCH_WALL, T.TORCH_WALL_90, T.TORCH_WALL_180, T.TORCH_WALL_270); // tocha: dureza 0, sai assim que o gesto de quebrar começa (Wiki: instantânea)
@@ -93,6 +94,7 @@ export function blockToolOf(block: number | undefined): ToolKind | null {
   if (WOOD_CLASS.has(block) || block === T.MELON || block === T.PUMPKIN) return 'axe'; // melancia e abóbora: machado (Wiki, ADR 0128)
   if (isCoralBlock(block)) return 'pick'; // coral: picareta (Wiki, ADR 0136)
   if (SOIL_CLASS.has(block)) return 'shovel';
+  if (block === T.COBWEB) return 'sword'; // teia: espada (Wiki, ADR 0253)
   if (isLeaves(block)) return 'hoe'; // folhas: enxada (Wiki, ADR 0167)
   return null;
 }

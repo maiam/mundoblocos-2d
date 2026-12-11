@@ -14,7 +14,7 @@ import { canSleep, tickFrac, WAKE_TICKS } from './sky';
 import { clearWeather, hasWeather } from './weather';
 import { grunhoNearBed } from './grunho';
 import { leafLoot } from './leaves';
-import { isSapling, isMushroom, isSmallPlant, mushroomSoil, saplingSoil, orvalisChestId, isOrvalisChest, chestWood, bedWood, isCoralBlock, isCoralFan, isCoralPlant, isWaterPlant, carpentryId, carpentryTurnFacing, furnaceId, isFurnace, isLeaves, isWallTorch, wallTorchId, wallTorchTurn, blockBoxes, doorId, doorRight, doorToggled, doorTurn, isDoor, isDoorHingeRight, isDoorOpen, isDoorUpper, BED_HEIGHT, bedFootId, bedHeadId, bedPartnerOffset, bedTurn, bedTurnFacing, bedColor, blockSpan, chestId, chestTurnFacing, isBed, isBedFoot, isBrazier, isChest, isFull, isLadder, isMat, isSlabBottom, isWoodStair, woodOf, woodStairId, gateId, gateTurn, isGate, isGateOpen, isSolid as isSolidBlock, doorFamily, isTrapdoor, isTrapdoorOpen, trapdoorId, trapdoorToggled, stairId, chairId, ladderFacing, ladderId, ladderTurn, ladderTurnOf, isCopperVein, isAmberVein, isSolid, isVein, LAKE_LAST_Y, marcoId, marcoTurnFacing, panelIdFacing, T, BLOCK_NAMES, workbenchId, workbenchTurnFacing, Y_MIN } from './voxel';
+import { isSapling, isMushroom, isCobweb, isSmallPlant, mushroomSoil, saplingSoil, orvalisChestId, isOrvalisChest, chestWood, bedWood, isCoralBlock, isCoralFan, isCoralPlant, isWaterPlant, carpentryId, carpentryTurnFacing, furnaceId, isFurnace, isLeaves, isWallTorch, wallTorchId, wallTorchTurn, blockBoxes, doorId, doorRight, doorToggled, doorTurn, isDoor, isDoorHingeRight, isDoorOpen, isDoorUpper, BED_HEIGHT, bedFootId, bedHeadId, bedPartnerOffset, bedTurn, bedTurnFacing, bedColor, blockSpan, chestId, chestTurnFacing, isBed, isBedFoot, isBrazier, isChest, isFull, isLadder, isMat, isSlabBottom, isWoodStair, woodOf, woodStairId, gateId, gateTurn, isGate, isGateOpen, isSolid as isSolidBlock, doorFamily, isTrapdoor, isTrapdoorOpen, trapdoorId, trapdoorToggled, stairId, chairId, ladderFacing, ladderId, ladderTurn, ladderTurnOf, isCopperVein, isAmberVein, isSolid, isVein, LAKE_LAST_Y, marcoId, marcoTurnFacing, panelIdFacing, T, BLOCK_NAMES, workbenchId, workbenchTurnFacing, Y_MIN } from './voxel';
 import { BODY_HALF, BODY_HEIGHT, canPlaceAt, EYE_HEIGHT, newBody, type Hit } from './physics';
 import { BOW_MIN_PROGRESS, bowPower, bowProgress, newArrow } from './arrow';
 import type { TitanSession } from './session';
@@ -573,6 +573,7 @@ function breakOrCollectBlock(s: TitanSession, hit: Hit): ActionResult {
   if (hit.item) return collectItem(s, hit.item);
   const { x, y, z } = hit;
   if (!s.volume.breakable(x, y, z)) return { ok: false };
+  if (isCobweb(s.volume.get(x, y, z))) return s.volume.remove(x, y, z) ? { ok: true } : { ok: false }; // teia (ADR 0253): some e não deixa nada
   if (isBed(s.volume.get(x, y, z))) return breakBed(s, x, y, z); // as duas metades saem juntas (ADR 0090)
   if (isDoor(s.volume.get(x, y, z))) return breakDoor(s, x, y, z); // idem a porta (ADR 0102)
   if (isCopperVein(s.volume.get(x, y, z))) { // veio de cobre (ADR 0063): só com picareta na mão; solta fragmentos no chão, nunca o bloco

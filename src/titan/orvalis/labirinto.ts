@@ -1,5 +1,5 @@
 import { hash2 } from '../../world/random';
-import { wallTorchId } from '../voxel';
+import { T, wallTorchId } from '../voxel';
 
 /**
  * **Labirinto das Aranhas** (ADR 0250, `COSTA_GENERATOR_VERSION` 121; entrega 4a de 4, só a sala 102): um andar de corredores sob o salão da caverna (ADR 0248), no estilo do Covil das Aranhas do Orvalis 2D
@@ -12,7 +12,9 @@ export const MAZE = {
   floor: -40, height: 4, chamberHeight: 6,
   hubR: 12, hubInner: 3.5,        // salão redondo em volta da torre: raio e pilar central (a rampa da torre é o anel de 3,5 a 7)
   loops: 0.09, rooms: 3, entranceChance: 0.35, torchChance: 0.1,
-  chamberNodes: 3,                // a câmara da Rainha ocupa 3 × 3 nós (11 × 11 blocos)
+  chamberNodes: 3, // a câmara da Rainha ocupa 3 × 3 nós (11 × 11 blocos)
+  /** Teias no teto (v123, ADR 0253): chance por coluna de corredor, e nos cantos (coluna com parede ao lado). */
+  web: { open: 0.025, corner: 0.18 },
 } as const;
 
 export interface MazeTorch { x: number; y: number; z: number; id: number }
@@ -33,7 +35,7 @@ export interface Maze {
 
 const K_MAZE = 0, K_HUB = 1, K_CHAMBER = 2;
 
-export function buildMaze(seed: number, hubX: number, hubZ: number): Maze {
+export function buildMaze(seed: number, hubX: number, hubZ: number, webs = false): Maze {
   const M = MAZE, { nx, nz, pitch } = M, N = nx * nz, s0 = (seed ^ 0x6d617a65) >>> 0;
   const rnd = (a: number, b = 0): number => hash2(s0, a, b);
   const nid = (i: number, j: number): number => j * nx + i, inG = (i: number, j: number): boolean => i >= 0 && j >= 0 && i < nx && j < nz;
@@ -142,13 +144,21 @@ export function buildMaze(seed: number, hubX: number, hubZ: number): Maze {
       if (!inChamber(px, pz) && tryTorch(px, pz, wx, wz)) break;
     }
   }
+  // 8) teias (v123, ADR 0253): no teto dos corredores, mais nos cantos; nunca no salão redondo, na câmara da Rainha nem sobre uma tocha
+  const isWeb = (x: number, y: number, z: number): boolean => {
+    if (y !== M.floor + M.height - 1 || colHeight(x, z) !== M.height || inChamber(x, z) || rOf(x, z) <= M.hubR) return false;
+    if (torches.some((t) => t.x === x && t.z === z)) return false;
+    const corner = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => !carved(x + dx, y, z + dz));
+    return hash2(s0 ^ 0x7e1a, x, z) < (corner ? M.web.corner : M.web.open);
+  };
   return {
     torches, chamber, entrances, carved, stats: { nodes, deadEnds, loops, rooms, depth: maxDepth },
     spawnable: (x, y, z) => carved(x, y, z) && !inChamber(x, z),
     blockAt(x, y, z) {
       if (y < M.floor || y >= M.floor + M.chamberHeight) return -1;
       for (const t of torches) if (t.x === x && t.y === y && t.z === z) return t.id;
-      return carved(x, y, z) ? 0 : -1;
+      if (!carved(x, y, z)) return -1;
+      return webs && isWeb(x, y, z) ? T.COBWEB : 0;
     },
   };
 }
