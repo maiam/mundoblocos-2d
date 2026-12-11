@@ -28,7 +28,7 @@ const hold = (s: S, item: number): void => { s.inventory.add(item, 2); s.selecte
 
 describe('madeiras das camas e dos baús do Orvalis (ADR 0187)', () => {
   it('ids: camas 446–477 e baús 478–485 com a madeira, a cor e o giro no id; carvalho intacto', () => {
-    expect(T_MAX).toBe(502); expect(T.OBED_CHERRY).toBe(446); expect(T.OBED_BIRCH).toBe(462); expect(T.OCHEST_CHERRY).toBe(478); expect(T.OCHEST_BIRCH).toBe(482);
+    expect(T_MAX).toBe(506); expect(T.OBED_CHERRY).toBe(446); expect(T.OBED_BIRCH).toBe(462); expect(T.OCHEST_CHERRY).toBe(478); expect(T.OCHEST_BIRCH).toBe(482);
     for (let wood = 0; wood < 3; wood++) {
       for (let color = 0; color < 2; color++) for (let t = 0; t < 4; t++) {
         const foot = bedFootId(t, color, wood), head = bedHeadId(t, color, wood);

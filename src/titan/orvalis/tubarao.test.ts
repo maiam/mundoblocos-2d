@@ -78,7 +78,7 @@ describe('carnes assadas de hiena e tubarão (ADR 0256)', () => {
     const h = RECIPES.find((r) => r.id === 'assar-hiena')!, t = RECIPES.find((r) => r.id === 'assar-tubarao')!;
     expect(h).toMatchObject({ station: 'furnace', world: 'orvalis', result: { item: Item.CARNE_HIENA_ASSADA, count: 1 }, ingredients: [{ item: Item.CARNE_HIENA, count: 1 }] });
     expect(t).toMatchObject({ station: 'furnace', world: 'orvalis', result: { item: Item.CARNE_TUBARAO_ASSADA, count: 1 }, ingredients: [{ item: Item.CARNE_TUBARAO, count: 1 }] });
-    expect(Item.CARNE_HIENA_ASSADA).toBe(256); expect(Item.CARNE_TUBARAO_ASSADA).toBe(257); expect(isItem(257)).toBe(true); expect(isItem(258)).toBe(false);
+    expect(Item.CARNE_HIENA_ASSADA).toBe(256); expect(Item.CARNE_TUBARAO_ASSADA).toBe(257); expect(isItem(257)).toBe(true); expect(isItem(258)).toBe(true); expect(isItem(262)).toBe(false);
     expect(foodOf(256)).toEqual({ hunger: 8, saturation: 12.8 }); expect(foodOf(257)).toEqual(foodOf(Item.SALMAO_ASSADO));
   });
 });

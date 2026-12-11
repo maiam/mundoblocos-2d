@@ -20,7 +20,7 @@ const scan = (version: number): Array<[number, number, number]> => {
 };
 describe('Teia: bloco', () => {
   it('não é sólida, deixa a luz passar, entra na mira e tem modelo', () => {
-    expect(COSTA_GENERATOR_VERSION).toBe(123);
+    expect(COSTA_GENERATOR_VERSION).toBe(124);
     expect(T_MAX).toBeGreaterThanOrEqual(T.COBWEB);
     expect(isCobweb(T.COBWEB)).toBe(true);
     expect(isSolid(T.COBWEB)).toBe(false); expect(blocksLight(T.COBWEB)).toBe(false); expect(isTarget(T.COBWEB)).toBe(true);

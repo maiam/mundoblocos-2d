@@ -57,6 +57,7 @@
 | 0109 | **Fio vira Linha e Olho de Aranha é comida venenosa (11/12/2026, ADR 0254).** |
 | 0110 | **Fauna nova: Salmão, Esquilo, Gato, Hiena e Tubarão (11/12/2026, ADR 0255; entrega 1 = Salmão).** |
 | 0114 | **Reprodução do gato e tubarão só no mar (11/12/2026, ADR 0259).** |
+| 0115 | **Flores na Costa (11/12/2026, ADR 0260).** |
 | 0113 | **Gato: teleporte, presente ao acordar e dono persistente na sala (11/12/2026, ADR 0258).** |
 | 0112 | **Gato domesticável (11/12/2026, ADR 0257).** |
 | 0111 | **Carnes assadas de hiena e tubarão; fauna não abre portas (11/12/2026, ADR 0256).** |
@@ -166,6 +167,7 @@
 | 0109 | **Aceita** — Receita `linha-fio` (1:1); Olho de Aranha fome 2/saturação 3,2 com veneno de 5 s (`POISON`, 1 ponto a cada 1,25 s, ignora escudo, nunca mata); `applied.fed.poison` opcional, protocolo 23. |
 | 0110 | **Aceita** — Fauna ambiente nova aprovada pelo dono (esquilo, gato, hiena = aranha comum, tubarão = Rainha, salmão); entrega 1: Salmão (`titan/aquatic.ts`, cardume de 1 a 5, vida 3, solta Salmão Cru, `AMBIENT.fish*`), **protocolo 24**, arte dos cinco em `make-orvalis-fauna-nova.py`. Ver ADR 0255. |
 | 0114 | **Aceita** — Gato cruza com salmão cru (domesticado, mesmo dono, teto 4); tubarão só nasce em mar aberto (`isOpenSea`). Ver ADR 0259. |
+| 0115 | **Aceita** — Dente-de-leão, papoula, orquídea-azul e margarida (blocos 503–506, itens 258–261); só a Costa v124, em manchas na grama fora da aldeia. Ver ADR 0260. |
 | 0113 | **Aceita** — Gato domesticado teleporta ao dono (> 12 m), deixa presente ao acordar (Fio/Pena/Couro, 70%, 10 m da cama) e na sala tem dono por nome, persistido. Ver ADR 0258. |
 | 0112 | **Aceita** — Gato domesticável: salmão cru doma (1/3), segue o dono, senta ao toque, não some, vai ao save solo; protocolo 25 (`WireFauna.o`/`s`). Ver ADR 0257. |
 | 0111 | **Aceita** — Fauna não abre portas (decisão do dono); receitas de Fornalha `assar-hiena`/`assar-tubarao`, itens 256 (8/12,8) e 257 (6/9,6); atlas de itens 4 × 65. Ver ADR 0256. |
