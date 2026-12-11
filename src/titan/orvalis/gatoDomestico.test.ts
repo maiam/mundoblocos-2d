@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tickAmbient, AMBIENT } from '../ambient';
-import { canPet, canTame, findCritterSpot, TAME, tryTame } from '../critters';
+import { canPet, canTame, findCritterSpot, giftFor, TAME, tryTame } from '../critters';
+import { catGifts } from '../actions';
 import { faunaFromData, faunaToData, newFauna, stepFauna, type Fauna } from '../fauna';
 import { feedFaunaFromSlot, petCat } from '../faunaFeed';
 import { Item } from '../items';
@@ -58,5 +59,32 @@ describe('gato domesticável', () => {
   it('protocolo 25 e a ação feedFauna segue valendo', () => {
     expect(TITAN_PROTOCOL_VERSION).toBe(25);
     expect(parseTitanClientMessage(JSON.stringify({ t: 'act', seq: 1, a: { k: 'feedFauna', id: 'g1' } }))).not.toBeNull();
+  });
+});
+
+describe('gato domesticado: teleporte, presente e dono persistente (ADR 0258)', () => {
+  it('a mais de 12 m teleporta para perto do dono', () => {
+    const g = gen(), vol = new TitanVolume(g), [x, y, z] = spot(vol, g), f = cat(x, y, z); f.owner = 'eu';
+    stepFauna(f, vol, 0.1, { night: false, player: { x: x + 3, y, z } }); // perto: anda
+    const pl = { x: x + 14, y, z };
+    stepFauna(f, vol, 0.1, { night: false, player: pl });
+    expect(Math.hypot(f.body.x - pl.x, f.body.z - pl.z)).toBeLessThan(4);
+  });
+  it('sentado não teleporta; sem dono presente não segue ninguém', () => {
+    const g = gen(), vol = new TitanVolume(g), [x, y, z] = spot(vol, g), f = cat(x, y, z); f.owner = 'ana'; f.sit = true;
+    stepFauna(f, vol, 0.1, { night: false, player: { x: x + 30, y, z } }); expect(f.body.x).toBeCloseTo(x, 0);
+    f.sit = false; const p0 = f.body.x; for (let i = 0; i < 10; i++) stepFauna(f, vol, 0.1, { night: false, player: null }); expect(Math.abs(f.body.x - p0)).toBeLessThan(0.5);
+  });
+  it('ao dormir, o gato do dono a até 10 m deixa presente (70%); de outro dono ou longe, não', () => {
+    const s = fresh(gen()), a = cat(10, 70, 10), b = cat(11, 70, 10), c = cat(40, 70, 10), d = cat(12, 70, 10);
+    a.id = 'a'; b.id = 'b'; c.id = 'c'; d.id = 'd'; a.owner = 'eu'; b.owner = 'eu'; c.owner = 'eu'; d.owner = 'outro'; s.fauna = [a, b, c, d];
+    expect(catGifts(s, { x: 10, y: 70, z: 10 }, 'eu', () => 0.1)).toBe(2);
+    expect([...s.drops.keys()].filter((k) => k.startsWith('presente:'))).toHaveLength(2);
+    expect(catGifts(s, { x: 10, y: 70, z: 10 }, 'eu', () => 0.9)).toBe(0);
+    expect([251, 91, 89]).toContain(giftFor(0.0)); expect(giftFor(0.99)).toBe(89);
+  });
+  it('o dono por nome vai e volta no save', () => {
+    const a = cat(3, 70, 3); a.owner = 'ana';
+    const back = faunaFromData(faunaToData([a]), 9, () => true)!; expect(back[0].owner).toBe('ana');
   });
 });
