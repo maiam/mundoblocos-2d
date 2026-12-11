@@ -38,7 +38,7 @@ describe('Labirinto das Aranhas (ADR 0250)', () => {
     for (const t of m.torches) expect(m.carved(t.x, t.y + 1, t.z)).toBe(true);
   });
   it('só a v121 em diante tem labirinto', () => {
-    expect(COSTA_GENERATOR_VERSION).toBe(122);
+    expect(COSTA_GENERATOR_VERSION).toBe(123);
     const m = buildMaze(128064, 7.5, -35.5), e = m.entrances[0];
     const old = orvalisGeneratorFor(128064, 120)!, cur = orvalisGeneratorFor(128064, 121)!;
     expect(cur.blockAt(e.x, MAZE.floor, e.z)).toBe(T.AIR);

@@ -266,6 +266,8 @@ Regra original do Orvalis (sem equivalente na Wiki), nível 1–30 em `titan/pro
 
 **Profissões e títulos (ADR 0242, v0.346.0):** tabela `PROFESSIONS` em `progress.ts`, título derivado do contador (nunca guardado); evento `title`; só prestígio.
 
+**Teia (ADR 0253, v0.357.0):** `T.COBWEB` 502, `isCobweb`; `COBWEB_SLOW`/`inCobweb` em `physics.ts`; dureza 4 + `blockToolOf` = espada; `breakOrCollectBlock` remove sem item; gerada por `CAVE.web`/`MAZE.web` (Costa ≥ v123); modelo `teia` em `floraModel` (célula 253 do atlas de itens 4 × 64).
+
 **Ambiente (ADR 0252, v0.356.0):** chuva atenuada por `skyLight` do olho (`RAIN_SHELTER_MIN`, `skyOpen`); `tickAmbient` tira voadores da vila (`inVillage`, `villageMargin`); densidades só em `AMBIENT` (nunca valor solto).
 
 **Rainha das Aranhas (ADR 0251, v0.355.0, Costa v122, protocolo 23):** `FaunaKind` `rainha` (parte de `isSpider`), `QUEEN` em `titan/spider.ts` (nunca valor solto), nasce em `TerrainGen.queen` por `tickAmbient` (`AmbientState.queenWait`), `.titan-boss` mostra a vida; arte por `make-orvalis-aranhas.py`.

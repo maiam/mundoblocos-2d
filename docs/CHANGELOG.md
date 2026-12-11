@@ -1,5 +1,7 @@
 # Changelog
 
+## Orvalis v0.357.0 — Teia de aranha (11/12/2026, Costa v123)
+- **ADR 0253.** Bloco Teia (502): atravessável, freia o jogador a ¼, quebra por dureza 4 (espada mais rápida) e não solta nada; aparece no teto da grande caverna e do labirinto (mais nos cantos; nunca na câmara da Rainha, no salão redondo nem na escada); arte 16 px por `make-orvalis-teia.py`; atlas de itens 4 × 64. Protocolo 23; servidor com pacote novo.
 ## Orvalis v0.356.0 — Chuva sob teto e ambiente mais vivo (11/12/2026)
 - **ADR 0252.** A chuva (e o som dela) some em caverna/sob telhado; passarinhos não ficam dentro da vila; morcegos e aranhas mais numerosos (`AMBIENT`). Servidor com pacote novo; protocolo 23.
 ## Orvalis v0.355.0 — Rainha das Aranhas (10/12/2026, Costa v122, protocolo 23)

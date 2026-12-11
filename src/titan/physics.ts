@@ -1,7 +1,7 @@
 import { lanternBox, rayBox, type Box } from './lantern';
 import type { TitanVolume } from './volume';
 import { modelBox } from './models';
-import { blockBoxes, isBed, isBrazier, isCampfire, isTorch, isSmallPlant, isSlab, isSlabBottom, isChest, isLadder, isLiquidCell, isMarco, isOccupied, isPanel, isTarget, ladderFacing, ladderTurn, MAT_HEIGHT, T, Y_MAX, Y_MIN } from './voxel';
+import { blockBoxes, isBed, isBrazier, isCampfire, isTorch, isSmallPlant, isCobweb, isSlab, isSlabBottom, isChest, isLadder, isLiquidCell, isMarco, isOccupied, isPanel, isTarget, ladderFacing, ladderTurn, MAT_HEIGHT, T, Y_MAX, Y_MIN } from './voxel';
 
 /** Corpo do jogador: caixa de 0,6 × 1,8 × 0,6 m, olhos a 1,62 m dos pés. Pés em y (base do corpo). */
 export const BODY_HALF = 0.3;
@@ -18,6 +18,13 @@ export const SPRINT_FACTOR = 1.3;
 /** Correr nadando (ADR 0132): na água, com `sprint` e o olhar (`pitch`), o corpo segue a direção do olhar a esta fração da caminhada (adaptação: a Wiki não traz o valor confirmado). */
 export const SWIM_SPRINT_FACTOR = 0.9;
 /** Nadar e andar na água: 2,2 m/s da Wiki ÷ 4,317 (ADR 0169; antes 0,6). Correr nadando: 3,918 m/s = 0,9 da caminhada. */
+/** Teia de aranha (ADR 0253): dentro da célula o corpo anda, cai e sobe a este fator da velocidade (Wiki: ¼). Fonte única; vale também para as aranhas. */
+export const COBWEB_SLOW = 0.25;
+/** O corpo toca uma teia (pés ou cintura)? */
+export function inCobweb(v: TitanVolume, x: number, y: number, z: number): boolean {
+  const cx = Math.floor(x), cz = Math.floor(z);
+  return isCobweb(v.get(cx, Math.floor(y + 0.2), cz)) || isCobweb(v.get(cx, Math.floor(y + 0.9), cz));
+}
 export const SWIM_FACTOR = 2.2 / 4.317;
 const TERMINAL = 20;
 /** Escada (ADR 0088; velocidades da Wiki, ADR 0169): sobe a 2,35 m/s pulando ou empurrando para a parede; sem comando, desce a 3 m/s (soltar é descer); de lado o corpo anda a 60 %. */
@@ -203,6 +210,7 @@ function stepOnce(v: TitanVolume, b: Body, input: MoveInput, dt: number): void {
     b.vy = Math.max(b.vy - GRAVITY * dt, -TERMINAL);
     if (input.jump && grounded) b.vy = JUMP_SPEED;
   }
+  if (inCobweb(v, b.x, b.y, b.z)) { b.vx *= COBWEB_SLOW; b.vz *= COBWEB_SLOW; b.vy *= b.vy < 0 ? COBWEB_SLOW : 0.5; } // preso na teia (ADR 0253)
   const wasGrounded = b.onGround && !b.inLiquid;
   const blockedX = moveAxis(v, b, 'x', b.vx * dt);
   const blockedZ = moveAxis(v, b, 'z', b.vz * dt);
@@ -279,7 +287,7 @@ export function raycast(v: TitanVolume, ox: number, oy: number, oz: number, dx: 
         // a lanterna é pequena: acerta só a caixa do objeto (com folga de toque); fora dela o raio segue e pega o que está atrás
         const box = lanternBox(x, y, z, pad), h = rayBox(ox, oy, oz, dx, dy, dz, box);
         if (h && h.t <= reach) return { x, y, z, nx: h.nx, ny: h.ny, nz: h.nz, box: lanternBox(x, y, z) };
-      } else if (isMarco(id) || isPanel(id) || isLadder(id) || isChest(id) || isBed(id) || isBrazier(id) || isTorch(id) || isCampfire(id) || isSmallPlant(id)) {
+      } else if (isMarco(id) || isPanel(id) || isLadder(id) || isChest(id) || isBed(id) || isBrazier(id) || isTorch(id) || isCampfire(id) || isSmallPlant(id) || isCobweb(id)) {
         // Marco e Painel: a mira acerta a caixa do modelo (com folga de toque); fora dela o raio segue e pega o que está atrás
         const h = rayBox(ox, oy, oz, dx, dy, dz, modelBox(id, x, y, z, pad));
         if (h && h.t <= reach) return { x, y, z, nx: h.nx, ny: h.ny, nz: h.nz, hy: oy + dy * h.t - y, box: modelBox(id, x, y, z) };

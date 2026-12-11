@@ -56,7 +56,7 @@ function pixelTexture(img: HTMLImageElement): THREE.Texture {
   return t;
 }
 /** Linhas do atlas de itens (4 colunas × 11 linhas de 32 px = 44 ids; 41 em uso, ADR 0102). */
-const ITEM_ROWS = 63;
+const ITEM_ROWS = 64;
 /** Brilho próprio da chama da tocha (0–1, antes do tom quente): a tocha também ilumina o que está em volta pelo motor de luz. */
 const TORCH_GLOW = 0.6;
 /** Brilho próprio da fogueira (ADR 0146): a arte tem contorno escuro e vermelhos fundos, então brilha mais que a tocha para a chama ler de dia. */

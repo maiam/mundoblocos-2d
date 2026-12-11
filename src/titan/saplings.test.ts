@@ -30,7 +30,7 @@ describe('muda de árvore', () => {
       expect(isItem(item)).toBe(true); expect(blockOfItem(item)).toBe(block); expect(itemOfBlock(block)).toBe(item);
       expect(isSapling(block)).toBe(true); expect(isSolid(block)).toBe(false); expect(isTarget(block)).toBe(true);
     }
-    expect(ITEM_NAMES[194]).toBe('Muda de Carvalho'); expect(T_MAX).toBe(501); expect(TITAN_SAVE_VERSION).toBe(10);
+    expect(ITEM_NAMES[194]).toBe('Muda de Carvalho'); expect(T_MAX).toBe(502); expect(TITAN_SAVE_VERSION).toBe(10);
   });
 
   it('planta só em grama ou terra; recusa areia', async () => {

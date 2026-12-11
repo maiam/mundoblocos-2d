@@ -1,4 +1,5 @@
 import { Noise } from '../../world/noise';
+import { hash2 } from '../../world/random';
 import { T, wallTorchId } from '../voxel';
 
 /**
@@ -26,6 +27,8 @@ export const CAVE = {
   deepBottom: -40,
   /** Fim das tochas: uma a cada 1/`torchTurn` de volta. */
   torchTurn: 5,
+  /** Teias no teto do salão (v123, ADR 0253): chance por coluna e, nos cantos (coluna vizinha sem salão ou com teto mais baixo), uma maior. */
+  web: { open: 0.012, corner: 0.12 },
 } as const;
 
 export interface CaveTorch { x: number; y: number; z: number; id: number }
@@ -43,7 +46,7 @@ const inGrid = (x: number, z: number): boolean => x >= MIN && x < MIN + N && z >
 const smooth = (t: number): number => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u); };
 const n01 = (n: Noise, x: number, z: number): number => Math.min(1, Math.max(0, 0.5 + 0.5 * n.noise2(x, z) / 0.75));
 
-export function buildCave(seed: number, topAt: (x: number, z: number) => number, pools = false, deep = false): Cave {
+export function buildCave(seed: number, topAt: (x: number, z: number) => number, pools = false, deep = false, webs = false): Cave {
   const { tower: t } = CAVE;
   const nF = new Noise((seed ^ 0x51ed270b) >>> 0), nH = new Noise((seed ^ 0x2c1b3c6d) >>> 0), nM = new Noise((seed ^ 0x6a09e667) >>> 0), nP = new Noise((seed ^ 0x3c6ef372) >>> 0), nQ = new Noise((seed ^ 0x1f83d9ab) >>> 0);
   const level = new Int16Array(N * N).fill(CAVE.water), floor = new Int16Array(N * N).fill(0), ceil = new Int16Array(N * N).fill(-1), has = new Uint8Array(N * N);
@@ -110,6 +113,12 @@ export function buildCave(seed: number, topAt: (x: number, z: number) => number,
     torches.push({ x, y, z, id: wallTorchId(xDom ? (dx > 0 ? 3 : 1) : dz > 0 ? 2 : 0) }); // a chama vira para o eixo da torre
   }
   const torchAt = new Map(torches.map((c) => [`${c.x},${c.y},${c.z}`, c.id]));
+  const isWeb = (x: number, y: number, z: number): boolean => {
+    const i = idx(x, z);
+    if (y !== ceil[i] || y <= level[i] || Math.abs(x - t.x) <= t.rWall + 2 && Math.abs(z - t.z) <= t.rWall + 2) return false; // só no teto, nunca sobre a água nem junto da escada
+    const corner = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => !inGrid(x + dx, z + dz) || !has[idx(x + dx, z + dz)] || ceil[idx(x + dx, z + dz)] < y);
+    return hash2(seed ^ 0x7e1b, x, z) < (corner ? CAVE.web.corner : CAVE.web.open);
+  };
   const yLo = Math.min(CAVE.floorBase - CAVE.floorAmp - 1 - CAVE.pool.depth, bottom), yHi = t.top + t.height;
   return {
     torches,
@@ -119,7 +128,7 @@ export function buildCave(seed: number, topAt: (x: number, z: number) => number,
       const tc = torchAt.get(`${x},${y},${z}`);
       if (tc) return tc;
       if (Math.abs(x - t.x) <= t.rWall + 2 && Math.abs(z - t.z) <= t.rWall + 2 && carvedHere(x, y, z)) return T.AIR;
-      if (inGrid(x, z) && has[idx(x, z)] && y >= floor[idx(x, z)] && y <= ceil[idx(x, z)]) return y <= level[idx(x, z)] ? T.LAKE : T.AIR;
+      if (inGrid(x, z) && has[idx(x, z)] && y >= floor[idx(x, z)] && y <= ceil[idx(x, z)]) return y <= level[idx(x, z)] ? T.LAKE : webs && isWeb(x, y, z) ? T.COBWEB : T.AIR;
       return -1;
     },
   };

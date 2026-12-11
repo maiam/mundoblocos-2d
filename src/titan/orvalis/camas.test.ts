@@ -27,7 +27,7 @@ const hold = (s: S, item: number): void => { s.inventory.add(item, 2); s.selecte
 
 describe('camas do Orvalis (ADR 0153)', () => {
   it('ids 426–441 com a cor e o giro no id; sólidas até a altura da cama, não cubo; só o pé tem instância do modelo da cor', () => {
-    expect(T.OBED).toBe(426); expect(T_MAX).toBe(501); expect(T.OBED_LAST).toBe(441);
+    expect(T.OBED).toBe(426); expect(T_MAX).toBe(502); expect(T.OBED_LAST).toBe(441);
     for (const color of [0, 1]) for (let t = 0; t < 4; t++) {
       const foot = bedFootId(t, color), head = bedHeadId(t, color);
       expect(isBedFoot(foot) && isBedHead(head) && isBed(foot) && isBed(head)).toBe(true); expect(isBedHead(foot) || isBedFoot(head)).toBe(false);

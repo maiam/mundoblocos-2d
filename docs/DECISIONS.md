@@ -53,6 +53,7 @@
 | 0105 | **Labirinto das Aranhas sob a caverna (10/12/2026, ADR 0250).** |
 | 0106 | **Rainha das Aranhas, chefe do labirinto (10/12/2026, ADR 0251).** |
 | 0107 | **Chuva sob teto, vila sem voadores, mais morcegos e aranhas (11/12/2026, ADR 0252).** |
+| 0108 | **Teia de aranha na caverna e no labirinto (11/12/2026, ADR 0253).** |
 | 0101 | **Nível dos mobs, só informativo (10/12/2026, ADR 0246).** |
 | 0100 | **Luz do céu nas entidades (10/12/2026, ADR 0245).** |
 | 0099 | **Skin e água na sala (10/12/2026, ADR 0244).** |
@@ -156,6 +157,7 @@
 | 0105 | **Aceita** — Labirinto das Aranhas (Costa v121): árvore *growing tree* de corredores 3 × 4 sob o salão, salão redondo no fim da espiral, câmara da Rainha (vazia) com uma passagem; sem teia/baú/spawner; sem mudança de protocolo. |
 | 0106 | **Aceita** — Rainha das Aranhas (Costa v122, protocolo 23): chefe da câmara (vida 100, mordida 6/1,5 s, coleira 14 m, espólio Fio/Olho, volta em 10 min), nasce por `tickAmbient` em `TerrainGen.queen`; sem baú. |
 | 0107 | **Aceita** — Chuva só com céu aberto sobre o olho (`skyOpen`), passarinhos removidos dentro da vila, `AMBIENT` com mais morcegos/aranhas; sem mudança de protocolo. |
+| 0108 | **Aceita** — Teia (bloco 502, `isCobweb`): lentidão `COBWEB_SLOW` 0,25, dureza 4/espada, sem drop, no teto da caverna e do labirinto (Costa v123); atlas de itens 4 × 64; sem mudança de protocolo. |
 | 0101 | **Aceita** — Nível do mob = `level` de `KILL_XP` no rótulo da mira, com cor pela diferença para o herói (`mobLevelOf`, `mobTier`); vida e dano não escalam. Ver ADR 0246. |
 | 0100 | **Aceita** — Luz do céu nas entidades (animais, NPCs, Grunho, remotos, itens soltos, mão): `entityLight.ts` (`skyFactor`, `tintMeshes`), só visual. Ver ADR 0245. |
 | 0099 | **Aceita** — Skin do personagem (`hello.skin` → `sk`) e altura da água (`flow`, 0,5 s, welcome completo) espelhadas na sala; protocolo 21. Ver ADR 0244. |
