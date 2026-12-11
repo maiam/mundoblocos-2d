@@ -32,7 +32,7 @@ const hold = (s: S, item: number): void => { s.inventory.add(item, 2); s.selecte
 
 describe('Baú de Carvalho do Orvalis (ADR 0158): bloco e item', () => {
   it('blocos 442–445 com o giro no id; é baú (as perguntas do baú do Titã), sólido, não cubo, deixa a luz passar; item 181 só do Orvalis', () => {
-    expect(T.OCHEST).toBe(442); expect(T_MAX).toBe(502);
+    expect(T.OCHEST).toBe(442); expect(T_MAX).toBe(506);
     for (let t = 0; t < 4; t++) {
       const id = orvalisChestId(t);
       expect(isChest(id) && isOrvalisChest(id)).toBe(true); expect(chestTurn(id)).toBe(t); expect(isSolid(id)).toBe(true); expect(isFull(id)).toBe(false); expect(blocksLight(id)).toBe(false);

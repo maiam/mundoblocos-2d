@@ -83,6 +83,7 @@ Este documento descreve **só o que existe hoje**. O histórico por entrega est�
 - **Aranhas e poças (v0.353.0, ADR 0249, Costa v120, protocolo 22):** Aranha e Aranha-da-caverna (`titan/spider.ts`) nascem só no salão (`TerrainGen.inHall`), hostis com luz ≤ 7, neutras no claro, sem veneno/escalada; abatidas soltam Fio (251) e Olho de Aranha (252, sem uso ainda); poças em platôs no salão; o salão é escuro (só tochas na escada). 
 - **Labirinto das Aranhas (v0.354.0, ADR 0250, Costa v121):** `titan/orvalis/labirinto.ts`: corredores 3 × 4 em árvore sob o salão (Y −40), salão redondo no fim da escada em espiral, tochas esparsas, câmara da Rainha vazia com uma passagem; as aranhas nascem nele. 
 - **Gato cruza e tubarão só no mar (v0.366.0, ADR 0259):** `CAT_MAX_PER_OWNER`, `BREED_FOOD.gato`, `isOpenSea`/`SHARK.sea*`.
+- **Flores na Costa (v0.367.0, ADR 0260):** blocos 503–506/itens 258–261 (`isFlower`, `flowerSoil`), `FLOWER_GEN` e `hasFlowers` (Costa ≥ v124), arte `make-orvalis-itens16.py` `flor()`; atlas de itens 4 × 66.
 - **Gato (v0.365.0, ADR 0258):** teleporte ao dono, presente ao acordar (`catGifts`, `CAT_GIFT`), dono por nome na sala e persistido.
 - **Gato domesticável (v0.364.0, ADR 0257, protocolo 25):** `critters.ts` (`TAME`, `tryTame`, `canPet`), `Fauna.owner`/`sit`, save solo `o`/`s`, sala `WireFauna.o`/`s`.
 - **Carnes assadas (v0.363.0, ADR 0256):** receitas `assar-hiena`/`assar-tubarao`, itens 256/257; atlas de itens 4 × 65 (item novo é o 258); a fauna não abre portas (decisão do dono).

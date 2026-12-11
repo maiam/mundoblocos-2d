@@ -406,11 +406,57 @@ def diamante():
     return c.render()
 
 
+# flores (ADR 0260): dente-de-leão amarelo, papoula vermelha, orquídea-azul e margarida branca; a mesma arte vale como ícone e como planta no mundo (modelo de planos cruzados, `floraModel`); desenhadas nas linhas 3–15 (o alto fica vazio)
+F.MAT.update({
+    'flAm': [(160, 112, 0), (226, 176, 16), (252, 216, 50), (255, 242, 130)],
+    'flVm': [(110, 16, 24), (176, 28, 36), (224, 56, 52), (250, 120, 104)],
+    'flAz': [(24, 60, 150), (40, 110, 214), (90, 170, 246), (170, 214, 255)],
+    'flBr': [(170, 176, 190), (214, 220, 232), (240, 244, 250), (255, 255, 255)],
+    'flPreto': [(20, 20, 24), (40, 36, 44), (64, 60, 70), (90, 86, 96)],
+})
+
+
+def flor_haste(c):
+    c.line(8, 15, 8, 8, 'folha', tone=1)  # caule
+    c.line(8, 13, 5, 11, 'folha'); c.line(8, 12, 11, 10, 'folha')  # duas folhas
+    c.put(5, 11, 'folha', 3); c.put(11, 10, 'folha', 3)
+
+
+def flor(especie):
+    c = C()
+    flor_haste(c)
+    if especie == 'dente_de_leao':  # cabeça redonda e franjada, miolo mais claro
+        c.ellipse(8, 5.6, 3.6, 3.0, 'flAm')
+        for p_ in ((5, 2), (8, 2), (11, 2), (4, 5), (12, 5), (5, 8), (11, 8)):
+            c.put(p_[0], p_[1], 'flAm', 2)  # franja das pétalas, colada à cabeça
+        c.ellipse(7.4, 4.8, 1.6, 1.2, 'flAm', 3)
+        c.put(8, 6, 'flAm', 0); c.put(9, 6, 'flAm', 0)
+    elif especie == 'papoula':  # quatro pétalas redondas e miolo escuro
+        c.ellipse(5.6, 5.6, 2.4, 2.6, 'flVm'); c.ellipse(10.4, 5.6, 2.4, 2.6, 'flVm')
+        c.ellipse(8, 3.8, 2.6, 1.8, 'flVm'); c.ellipse(8, 7.6, 2.6, 1.6, 'flVm')
+        c.ellipse(8, 5.6, 1.5, 1.5, 'flPreto')
+        c.put(5, 4, 'flVm', 3); c.put(7, 3, 'flVm', 3); c.put(11, 5, 'flVm', 0)
+    elif especie == 'orquidea_azul':  # pétalas pontudas para cima e para os lados, labelo claro
+        c.ellipse(8, 5.4, 3.4, 2.2, 'flAz')
+        c.line(5, 4, 4, 2, 'flAz'); c.line(11, 4, 12, 2, 'flAz'); c.line(8, 3, 8, 2, 'flAz')
+        c.ellipse(8, 7.2, 1.8, 1.2, 'flAz', 3)
+        c.put(7, 5, 'flAz', 3); c.put(9, 5, 'flAz', 2)
+    else:  # margarida: pétalas brancas em raios e miolo amarelo
+        for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0), (-1, -1), (1, -1), (-1, 1), (1, 1)):
+            c.line(8, 6, 8 + dx * 3, 6 + dy * 3, 'flBr', thick=2 if dy == 0 else 1, tone=2 if dy <= 0 else 1)  # oito raios de pétala
+        c.ellipse(8, 6, 2.2, 2.2, 'flBr', 3)
+        c.rect(7, 5, 9, 7, 'flAm')
+        c.put(7, 5, 'flAm', 3)
+    return c.render()
+
+
 def todos():
     d = {'diamante': diamante(), 'cobre_bruto': bruto('cobre'), 'ferro_bruto': bruto('ferro'), 'lingote_cobre': lingote('cobre'), 'lingote_ferro': lingote('ferro'), 'ouro_bruto': bruto('ouro'), 'lingote_ouro': lingote('ouro'), 'maca': maca(), 'haste_madeira': haste(), 'bola_argila': bola_argila(), 'tijolo': tijolo(), 'trigo': trigo(), 'cenoura': cenoura(), 'batata': batata(), 'tomate': tomate(), 'fogueira': fogueira(), 'tocha': tocha(), 'balde_madeira': balde_madeira(False), 'balde_madeira_agua': balde_madeira(True), 'balde_madeira_leite': balde_madeira(False, True)}
     d['fio'] = fio(); d['olho_aranha'] = olho_aranha(); d['carne_hiena'] = carne('carneH'); d['carne_tubarao'] = carne('carneT'); d['carne_hiena_assada'] = carne('carneHA'); d['carne_tubarao_assada'] = carne('carneTA')
     for e in MUDAS:
         d[f'muda_{e}'] = muda(e)
+    for e in ('dente_de_leao', 'papoula', 'orquidea_azul', 'margarida'):
+        d[f'flor_{e}'] = flor(e)  # ADR 0260
     d['cogumelo_vermelho'] = cogumelo('vermelho'); d['cogumelo_azul'] = cogumelo('azul')  # ainda fora de `itens.json`: entram com o item
     for w in WOODS:
         d[f'bote_{w}'] = bote(w); d[f'cerca_{w}'] = cerca(w); d[f'portao_{w}'] = portao(w); d[f'porta_{w}'] = porta(w); d[f'alcapao_{w}'] = alcapao(w)

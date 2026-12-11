@@ -110,6 +110,6 @@ describe('aquífero: poças em platôs (Costa v120)', () => {
       expect(b.blockAt(x, ha.floor, z)).toBe(T.AIR); expect(ha.floor - 1).toBeGreaterThan(CAVE.water);
     }
     expect(pools).toBeGreaterThan(5);
-    expect(COSTA_GENERATOR_VERSION).toBe(123);
+    expect(COSTA_GENERATOR_VERSION).toBe(124);
   });
 });

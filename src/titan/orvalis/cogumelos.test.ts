@@ -30,7 +30,7 @@ describe('cogumelos', () => {
     }
     expect(isItem(249)).toBe(false); expect(isItem(250)).toBe(false); // textura da planta, não item
     expect(modelOf(T.MUSHROOM_RED)?.kind).toBe('cogumeloVermelho'); expect(modelOf(T.MUSHROOM_BLUE)?.kind).toBe('cogumeloAzul');
-    expect(ITEM_NAMES[247]).toBe('Cogumelo Vermelho'); expect(ITEM_NAMES[248]).toBe('Cogumelo Azul'); expect(T_MAX).toBe(502);
+    expect(ITEM_NAMES[247]).toBe('Cogumelo Vermelho'); expect(ITEM_NAMES[248]).toBe('Cogumelo Azul'); expect(T_MAX).toBe(506);
     expect(MUSHROOM_FOOD).toEqual({ hunger: 2, saturation: 2.4 });
   });
 
@@ -60,7 +60,7 @@ describe('cogumelos', () => {
   });
 
   it('geração: versão 11 (Costa 117) põe cogumelos sob copa; a v10 não', () => {
-    expect(ORVALIS_GENERATOR_VERSION).toBe(11); expect(COSTA_GENERATOR_VERSION).toBe(123);
+    expect(ORVALIS_GENERATOR_VERSION).toBe(11); expect(COSTA_GENERATOR_VERSION).toBe(124);
     expect(hasMushrooms(10)).toBe(false); expect(hasMushrooms(11)).toBe(true); expect(hasMushrooms(116)).toBe(false); expect(hasMushrooms(117)).toBe(true);
     expect(MUSHROOM_GEN.chunkChance).toBeCloseTo(0.125, 5);
     const count = (v: number): { red: number; blue: number } => {

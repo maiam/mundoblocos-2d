@@ -269,6 +269,7 @@ Regra original do Orvalis (sem equivalente na Wiki), nível 1–30 em `titan/pro
 **Fauna nova (ADR 0255, v0.359.0, entrega 1 — Salmão):** `titan/aquatic.ts` (`FISH`, `isFish`, `stepFish`, `findWaterSpot`; peixe ambiente: nada só em `isLiquidCell`, foge de quem chega, fora d'água cai e some em `dryS` s sem espólio), `AMBIENT.fishCap/fishTotal/fishChance` em `ambient.ts` (cardume de 1 a 5, fora da vila), espólio `Item.SALMAO_CRU`, `KILL_XP.salmao`; arte dos cinco mobs novos por `scripts/make-orvalis-fauna-nova.py`; protocolo 24. Esquilo, gato, hiena e tubarão: ver `NEXT_STEPS`.
 
 **Gato cruza e tubarão no mar (ADR 0259, v0.366.0):** `BREED_FOOD.gato`, `CAT_MAX_PER_OWNER`, `isOpenSea`.
+**Flores (ADR 0260, v0.367.0):** `T.FLOWER_*` 503–506, itens 258–261, `isFlower`/`flowerSoil`, modelos `florDenteDeLeao`/`florPapoula`/`florOrquidea`/`florMargarida` em `floraModel` (células 258–261 do atlas = o próprio ícone); `FLOWER_GEN` (manchas por chunk, cor dominante + 25 % de minoria) só na Costa ≥ v124, fora do muro e da chegada.
 
 **Gato (ADR 0258, v0.365.0):** teleporte (`stepCritter`), `catGifts`/`CAT_GIFT` em `actions.ts`/`critters.ts`, dono por nome na sala (`FaunaData.o` string), sempre simulado.
 

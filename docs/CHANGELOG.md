@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.367.0 — Flores na Costa (11/12/2026)
+- **ADR 0260.** Quatro flores (dente-de-leão, papoula, orquídea-azul e margarida; blocos 503–506, itens 258–261, arte nova) nascem em manchas na grama da sala 102 (Costa v124), fora da aldeia; planta pequena como a muda e o cogumelo. Atlas de itens 4 × 66. Sem mudança de protocolo; servidor com pacote novo.
+
 ## Orvalis v0.366.0 — Reprodução do gato e tubarão só no mar (11/12/2026)
 - **ADR 0259.** Gatos domesticados do mesmo dono cruzam com salmão cru (gatinho domesticado, teto 4); o tubarão só nasce em mar aberto. Sem mudança de protocolo; servidor com pacote novo.
 ## Orvalis v0.365.0 — Gato: teleporte, presente e persistência (11/12/2026)
