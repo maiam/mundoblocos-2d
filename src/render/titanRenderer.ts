@@ -68,6 +68,9 @@ const MESH_BUDGET_MS = 6;
 /** Tamanho (m, a 270 m do olho) do sol e da lua com arte (Orvalis, ADR 0220). */
 const ASTRO_SUN = 40, ASTRO_MOON = 30;
 
+/** Luz do céu (0–15) a partir da qual a chuva começa a aparecer em volta do olho; abaixo disso (caverna, telhado) ela some (ADR 0252). */
+const RAIN_SHELTER_MIN = 6;
+
 export class TitanRenderer {
   readonly renderer: THREE.WebGLRenderer;
   readonly camera: THREE.PerspectiveCamera;
@@ -97,6 +100,10 @@ export class TitanRenderer {
   private readonly boltMat = new THREE.MeshBasicMaterial({ color: 0xeef2ff, fog: false, transparent: true, depthWrite: false });
   private readonly rainLayer = new RainLayer();
   private rainLevel = 0;
+  /** 1 = a céu aberto, 0 = sob teto/caverna (a chuva some; ADR 0252). Suaviza a passagem. */
+  private rainOpen = 1;
+  /** Fração do céu aberto sobre o olho (1 = aberto): o som da chuva usa o mesmo fator. */
+  get skyOpen(): number { return this.rainOpen; }
   /** Sobreposição de rachaduras sobre o bloco em quebra: uma caixa só, reaproveitada (nenhuma malha de chunk muda). */
   private readonly crack: THREE.Mesh;
   /** Partículas de quebra (ADR 0177): um quadrado voltado para a câmera por pedaço, geometria reescrita a cada quadro (≤ MAX_PARTICLES). */
@@ -1267,7 +1274,9 @@ export class TitanRenderer {
     this.moon.position.set(eye.x + this.moonDir[0] * 270, eye.y + this.moonDir[1] * 270, eye.z + this.moonDir[2] * 270);
     this.clouds?.update(eye, time, !iso && this.under.mix < 0.6);
     this.updateBolt();
-    this.rainLayer.update(eye, iso || this.under.mix > 0.6 ? 0 : this.rainLevel, time); // chuva só em primeira pessoa e fora d'água
+    const skyAtEye = this.volume.skyLight(Math.floor(eye.x), Math.floor(eye.y), Math.floor(eye.z)), openTarget = Math.max(0, Math.min(1, (skyAtEye - RAIN_SHELTER_MIN) / (15 - RAIN_SHELTER_MIN)));
+    this.rainOpen += (openTarget - this.rainOpen) * 0.08; // a chuva só cai onde o céu aparece (sem ela na caverna ou sob telhado)
+    this.rainLayer.update(eye, iso || this.under.mix > 0.6 ? 0 : this.rainLevel * this.rainOpen, time); // chuva só em primeira pessoa e fora d'água
     // edições aparecem no mesmo quadro (sem orçamento); só a geração inicial é repartida entre quadros
     this.built = 0;
     const tb = this.perf ? performance.now() : 0;
