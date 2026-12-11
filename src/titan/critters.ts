@@ -13,6 +13,21 @@ import type { FlyEnv } from './flyers';
  */
 export const isCritter = (k: FaunaKind): boolean => k === 'esquilo' || k === 'gato';
 
+/** Gato domesticado (ADR 0257; Wiki "Cat": peixe cru doma com 1/3 de chance, o domesticado segue o dono e senta): números só aqui. */
+export const TAME = { chance: 1 / 3, follow: 12, stay: 2.2, run: 1.6, walk: 1.5, fish: [108] as readonly number[] } as const; // m (seguir/ficar perto) e m/s; `fish` = salmão cru (Item.SALMAO_CRU)
+export const isTamed = (f: Fauna): boolean => f.kind === 'gato' && f.owner !== undefined;
+/** Salmão cru na mão e gato selvagem: o toque tenta domar. */
+export const canTame = (f: Fauna | undefined, item: number | undefined): boolean => !!f && f.kind === 'gato' && f.owner === undefined && !!item && TAME.fish.includes(item);
+/** Gato domesticado por `owner`: o toque senta ou levanta (nunca golpeia). */
+export const canPet = (f: Fauna | undefined, owner: string): boolean => !!f && isTamed(f) && f.owner === owner;
+/** Tenta domar: o peixe é gasto sempre (quem chama), o sorteio é `roll` ∈ [0,1) (puro). */
+export function tryTame(f: Fauna, owner: string, roll: number): boolean {
+  if (f.kind !== 'gato' || f.owner !== undefined) return false;
+  if (roll >= TAME.chance) return false;
+  f.owner = owner; f.sit = false; f.phase = 'wander'; f.pause = 0;
+  return true;
+}
+
 export const CRITTER = {
   esquilo: { hp: 4, width: 0.4, height: 0.5, walk: 1.2, flee: 3.6, shy: 4, wander: 7 },     // m/s e m (adaptação; sem Wiki)
   gato: { hp: 10, width: 0.6, height: 0.7, walk: 1.1, flee: 3.6, shy: 7, wander: 7 },       // vida e caixa da Wiki (Cat); foge a 7 blocos
@@ -26,7 +41,7 @@ const faunaYaw = (dx: number, dz: number): number => Math.atan2(-dx, -dz); // a 
 type Box = { x0: number; z0: number; x1: number; z1: number };
 const inBox = (b: Box, x: number, z: number): boolean => x >= b.x0 && x <= b.x1 + 1 && z >= b.z0 && z <= b.z1 + 1;
 /** O gato fica dentro da caixa da vila; o esquilo não tem limite. */
-const leash = (f: Fauna, vol: TitanVolume): Box | null => (f.kind === 'gato' ? vol.gen.village ?? null : null);
+const leash = (f: Fauna, vol: TitanVolume): Box | null => (f.kind === 'gato' && f.owner === undefined ? vol.gen.village ?? null : null);
 const clampTo = (b: Box, x: number, z: number): { x: number; z: number } => ({ x: Math.min(Math.max(x, b.x0 + 0.5), b.x1 + 0.5), z: Math.min(Math.max(z, b.z0 + 0.5), b.z1 + 0.5) });
 
 function pickGoal(f: Fauna, vol: TitanVolume): { x: number; z: number } {
@@ -53,6 +68,17 @@ export function stepCritter(f: Fauna, vol: TitanVolume, dt: number, env: FlyEnv)
     if (d < 0.05) return;
     dirX = dx / d; dirZ = dz / d; speed = mps / WALK_REF; f.yaw = faunaYaw(dirX, dirZ);
   };
+  if (f.owner !== undefined) { // domesticado (ADR 0257): sentado fica parado; senão segue o dono até `stay` m (a pé, correndo se longe) e nunca foge dele
+    if (f.sit) { stepBody(vol, b, { dirX: 0, dirZ: 0, jump: false }, dt); return { moving: false }; }
+    if (pl) {
+      const d = Math.hypot(pl.x - b.x, pl.z - b.z);
+      if (d > TAME.stay && Math.abs(b.y - pl.y) < 6) { walkTo(pl.x, pl.z, d > 5 ? TAME.run * K.walk * 2 : TAME.walk * K.walk); f.stuck += dt; }
+      else f.stuck = 0;
+    }
+    const jump = speed > 0 && Math.hypot(b.vx, b.vz) < 0.05 && b.onGround && f.stuck > 1.5;
+    stepBody(vol, b, { dirX: dirX * speed, dirZ: dirZ * speed, jump }, dt);
+    return { moving: speed > 0 && Math.hypot(b.vx, b.vz) > 0.05 };
+  }
   if (f.phase === 'panic') {
     if (f.t >= CRITTER.panicS) { f.home = { x: b.x, z: b.z }; f.pause = 0.8; f.phase = 'wander'; f.t = 0; }
     else walkTo(b.x + (b.x - f.from.x) * 4, b.z + (b.z - f.from.z) * 4, K.flee);

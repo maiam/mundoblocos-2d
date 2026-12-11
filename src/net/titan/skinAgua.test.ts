@@ -11,7 +11,7 @@ type Out = Array<{ to: number | 'all' | { except: number }; msg: TitanServerMess
 
 describe('skin e água em fluxo (ADR 0244)', () => {
   it('o hello aceita skin válida e recusa a inválida sem derrubar o hello', () => {
-    expect(TITAN_PROTOCOL_VERSION).toBe(24);
+    expect(TITAN_PROTOCOL_VERSION).toBe(25);
     expect(parseTitanClientMessage(JSON.stringify(hello('Ana', 3)))).toMatchObject({ skin: 3 });
     expect(parseTitanClientMessage(JSON.stringify(hello('Ana', -1)))).not.toHaveProperty('skin');
     expect(parseTitanClientMessage(JSON.stringify(hello('Ana', 99)))).not.toHaveProperty('skin');

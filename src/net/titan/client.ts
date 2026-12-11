@@ -179,6 +179,7 @@ export class TitanClient {
       if (!f) f = { id: w.id, kind: w.k, body: newBody(w.x, w.y, w.z), yaw: w.yaw, phase: w.ph, t: 0, home: { x: w.x, z: w.z }, goal: { x: w.x, z: w.z }, pause: 0, stuck: 0, hp: w.hp, hurt: w.hu, from: { x: w.x, z: w.z }, clock: w.c, seed: ([...w.id].reduce((a, ch) => (Math.imul(a, 31) + ch.charCodeAt(0)) >>> 0, 7) % 628) / 100, baby: !!w.b, grow: 0, love: 0, rest: 0 };
       f.body.x = w.x; f.body.y = w.y; f.body.z = w.z;
       f.yaw = w.yaw; f.phase = w.ph; f.baby = !!w.b; f.hp = Math.min(w.hp, maxHp(f)); f.hurt = w.hu; f.love = w.l ? 1 : 0;
+      f.owner = w.o === 1 ? 'eu' : w.o === 2 ? 'outro' : undefined; f.sit = !!w.s; // gato domesticado (ADR 0257)
       if (!FAUNA_KINDS[f.kind]) continue;
       this.faunaMoving.set(f.id, !!w.m);
       next.push(f);

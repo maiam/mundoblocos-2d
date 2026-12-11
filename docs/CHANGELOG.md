@@ -1,5 +1,7 @@
 # Changelog
 
+## Orvalis v0.364.0 — Gato domesticável (11/12/2026)
+- **ADR 0257, protocolo 25.** Salmão cru doma o gato (1/3), o domesticado segue o dono, senta ao toque, não some e vai ao save; na sala `WireFauna.o`/`s`. Jogo e servidor sobem juntos.
 ## Orvalis v0.363.0 — Carnes assadas (11/12/2026)
 - **ADR 0256.** Carne de Hiena Assada (256, fome 8) e de Tubarão Assada (257, fome 6) na Fornalha; a fauna segue sem abrir portas (decisão do dono). Atlas de itens 4 × 65. Servidor com pacote novo.
 ## Orvalis v0.362.0 — Tubarão (11/12/2026, protocolo 24)

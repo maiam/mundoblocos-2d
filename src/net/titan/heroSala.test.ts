@@ -12,7 +12,7 @@ const view = (r: TitanRoom, id: number) => (r as unknown as { players: Map<numbe
 
 describe('herói na sala (ADR 0241)', () => {
   it('protocolo 20; o welcome leva o herói e a ação spend é validada', () => {
-    expect(TITAN_PROTOCOL_VERSION).toBe(24);
+    expect(TITAN_PROTOCOL_VERSION).toBe(25);
     const r = room(); const j = r.join(hello('Ana'));
     const w = (j.out.find((o) => o.msg.t === 'welcome')!.msg as Extract<TitanServerMessage, { t: 'welcome' }>);
     expect(w.you.hero?.lv).toBeGreaterThanOrEqual(1);

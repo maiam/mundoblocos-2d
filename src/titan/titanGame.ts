@@ -17,7 +17,8 @@ import { meetChatter, NPCS, npcAim, npcPose, stepNpc } from './npc';
 import { npcChatLine, npcGreetLine, npcTalkLine } from './npcSpeech';
 import { BABY_SCALE, biteOf, FAUNA_KINDS, faunaAim, faunaPose, isAmbient, isBreedFood, maxHp, stepFauna, tickBreeding } from './fauna';
 import { QUEEN } from './spider';
-import { feedFaunaFromSlot, milkFaunaFromSlot } from './faunaFeed';
+import { feedFaunaFromSlot, milkFaunaFromSlot, petCat } from './faunaFeed';
+import { canPet, canTame, isTamed } from './critters';
 import { tickAmbient } from './ambient';
 import { birdVariant, isFlyer } from './flyers';
 import type { FazendaKey } from '../render/fazenda';
@@ -1283,6 +1284,15 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
         if (fa && held && held.item === Item.BALDE_MADEIRA && fa.kind === 'vaca') { // ordenha (ADR 0208): balde vazio na vaca; bezerro não dá leite
           if (client) { void client.feedFauna(fa.id).then((r) => { if (r.msg) notice(r.msg); if (r.ok) { gameAudio.playMilk(); view.swingHand(); } refresh(); }); return { ok: true }; }
           const r = milkFaunaFromSlot(session, fi); if (r.msg) notice(r.msg); if (r.consumed) { gameAudio.playMilk(); view.swingHand(); onEdited(); refresh(); } return { ok: r.ok };
+        }
+        if (fa && canPet(fa, 'eu')) { // o próprio gato domesticado: tocar senta ou levanta, nunca golpeia (ADR 0257)
+          if (client) { void client.feedFauna(fa.id).then((r) => { if (r.msg) notice(r.msg); refresh(); }); return { ok: true }; }
+          const r = petCat(session, fi); if (r.msg) notice(r.msg); onEdited(); return { ok: r.ok };
+        }
+        if (fa && isTamed(fa)) { notice('Esse gato tem dono'); return { ok: false }; }
+        if (fa && held && canTame(fa, held.item)) { // salmão cru no gato selvagem: tenta domar (ADR 0257)
+          if (client) { void client.feedFauna(fa.id).then((r) => { if (r.msg) notice(r.msg); if (r.ok) view.swingHand(); refresh(); }); return { ok: true }; }
+          const r = feedFaunaFromSlot(session, fi); if (r.msg) notice(r.msg); if (r.consumed) { view.swingHand(); onEdited(); refresh(); } return { ok: r.ok };
         }
         if (fa && held && isBreedFood(fa.kind, held.item) && client) { void client.feedFauna(fa.id).then((r) => { if (r.msg) notice(r.msg); if (r.ok) view.swingHand(); refresh(); }); return { ok: true }; } // na sala o servidor alimenta (ADR 0138)
         if (fa && held && isBreedFood(fa.kind, held.item)) { const r = feedFaunaFromSlot(session, fi); if (r.msg) notice(r.msg); if (r.consumed) { view.swingHand(); onEdited(); refresh(); } return { ok: r.ok }; }

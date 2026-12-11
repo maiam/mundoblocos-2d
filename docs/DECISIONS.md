@@ -56,6 +56,7 @@
 | 0108 | **Teia de aranha na caverna e no labirinto (11/12/2026, ADR 0253).** |
 | 0109 | **Fio vira Linha e Olho de Aranha é comida venenosa (11/12/2026, ADR 0254).** |
 | 0110 | **Fauna nova: Salmão, Esquilo, Gato, Hiena e Tubarão (11/12/2026, ADR 0255; entrega 1 = Salmão).** |
+| 0112 | **Gato domesticável (11/12/2026, ADR 0257).** |
 | 0111 | **Carnes assadas de hiena e tubarão; fauna não abre portas (11/12/2026, ADR 0256).** |
 | 0101 | **Nível dos mobs, só informativo (10/12/2026, ADR 0246).** |
 | 0100 | **Luz do céu nas entidades (10/12/2026, ADR 0245).** |
@@ -162,6 +163,7 @@
 | 0107 | **Aceita** — Chuva só com céu aberto sobre o olho (`skyOpen`), passarinhos removidos dentro da vila, `AMBIENT` com mais morcegos/aranhas; sem mudança de protocolo. |
 | 0109 | **Aceita** — Receita `linha-fio` (1:1); Olho de Aranha fome 2/saturação 3,2 com veneno de 5 s (`POISON`, 1 ponto a cada 1,25 s, ignora escudo, nunca mata); `applied.fed.poison` opcional, protocolo 23. |
 | 0110 | **Aceita** — Fauna ambiente nova aprovada pelo dono (esquilo, gato, hiena = aranha comum, tubarão = Rainha, salmão); entrega 1: Salmão (`titan/aquatic.ts`, cardume de 1 a 5, vida 3, solta Salmão Cru, `AMBIENT.fish*`), **protocolo 24**, arte dos cinco em `make-orvalis-fauna-nova.py`. Ver ADR 0255. |
+| 0112 | **Aceita** — Gato domesticável: salmão cru doma (1/3), segue o dono, senta ao toque, não some, vai ao save solo; protocolo 25 (`WireFauna.o`/`s`). Ver ADR 0257. |
 | 0111 | **Aceita** — Fauna não abre portas (decisão do dono); receitas de Fornalha `assar-hiena`/`assar-tubarao`, itens 256 (8/12,8) e 257 (6/9,6); atlas de itens 4 × 65. Ver ADR 0256. |
 | 0108 | **Aceita** — Teia (bloco 502, `isCobweb`): lentidão `COBWEB_SLOW` 0,25, dureza 4/espada, sem drop, no teto da caverna e do labirinto (Costa v123); atlas de itens 4 × 64; sem mudança de protocolo. |
 | 0101 | **Aceita** — Nível do mob = `level` de `KILL_XP` no rótulo da mira, com cor pela diferença para o herói (`mobLevelOf`, `mobTier`); vida e dano não escalam. Ver ADR 0246. |
