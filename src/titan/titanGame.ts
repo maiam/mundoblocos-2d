@@ -1285,6 +1285,10 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
           if (client) { void client.feedFauna(fa.id).then((r) => { if (r.msg) notice(r.msg); if (r.ok) { gameAudio.playMilk(); view.swingHand(); } refresh(); }); return { ok: true }; }
           const r = milkFaunaFromSlot(session, fi); if (r.msg) notice(r.msg); if (r.consumed) { gameAudio.playMilk(); view.swingHand(); onEdited(); refresh(); } return { ok: r.ok };
         }
+        if (fa && canPet(fa, 'eu') && held && isBreedFood(fa.kind, held.item)) { // salmão cru no próprio gato: entra em amor (ADR 0259)
+          if (client) { void client.feedFauna(fa.id).then((r) => { if (r.msg) notice(r.msg); if (r.ok) view.swingHand(); refresh(); }); return { ok: true }; }
+          const r = feedFaunaFromSlot(session, fi); if (r.msg) notice(r.msg); if (r.consumed) { view.swingHand(); onEdited(); refresh(); } return { ok: r.ok };
+        }
         if (fa && canPet(fa, 'eu')) { // o próprio gato domesticado: tocar senta ou levanta, nunca golpeia (ADR 0257)
           if (client) { void client.feedFauna(fa.id).then((r) => { if (r.msg) notice(r.msg); refresh(); }); return { ok: true }; }
           const r = petCat(session, fi); if (r.msg) notice(r.msg); onEdited(); return { ok: r.ok };

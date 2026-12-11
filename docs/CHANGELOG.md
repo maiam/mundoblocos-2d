@@ -1,5 +1,7 @@
 # Changelog
 
+## Orvalis v0.366.0 — Reprodução do gato e tubarão só no mar (11/12/2026)
+- **ADR 0259.** Gatos domesticados do mesmo dono cruzam com salmão cru (gatinho domesticado, teto 4); o tubarão só nasce em mar aberto. Sem mudança de protocolo; servidor com pacote novo.
 ## Orvalis v0.365.0 — Gato: teleporte, presente e persistência (11/12/2026)
 - **ADR 0258.** O gato domesticado teleporta até o dono a mais de 12 m, deixa presente ao acordar e, na sala, tem dono por nome e persiste no snapshot. Sem mudança de protocolo; servidor com pacote novo.
 ## Orvalis v0.364.0 — Gato domesticável (11/12/2026)

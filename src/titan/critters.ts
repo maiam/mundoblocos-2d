@@ -23,6 +23,8 @@ export function giftFor(roll: number): number {
   for (const g of CAT_GIFT.table) { r -= g.w; if (r < 0) return g.item; }
   return CAT_GIFT.table[0].item;
 }
+/** Reprodução do gato (ADR 0259): no máximo tantos gatos por dono (adultos e filhotes). */
+export const CAT_MAX_PER_OWNER = 4;
 export const isTamed = (f: Fauna): boolean => f.kind === 'gato' && f.owner !== undefined;
 /** Salmão cru na mão e gato selvagem: o toque tenta domar. */
 export const canTame = (f: Fauna | undefined, item: number | undefined): boolean => !!f && f.kind === 'gato' && f.owner === undefined && !!item && TAME.fish.includes(item);
@@ -43,6 +45,7 @@ export const CRITTER = {
   skyMax: 14,           // floresta: luz do céu no chão ≤ 14 (copa por cima), como a cobra
 } as const;
 
+const FAUNA_KINDS_HP = (f: Fauna): number => CRITTER[f.kind as 'esquilo' | 'gato'].hp; // vida de adulto ao crescer
 const WALK_REF = 4.3; // a caminhada do jogador (physics.ts)
 const faunaYaw = (dx: number, dz: number): number => Math.atan2(-dx, -dz); // a frente do modelo é −Z
 
@@ -68,7 +71,9 @@ function pickGoal(f: Fauna, vol: TitanVolume): { x: number; z: number } {
 export function stepCritter(f: Fauna, vol: TitanVolume, dt: number, env: FlyEnv): { moving: boolean; bite?: boolean } {
   const K = CRITTER[f.kind as 'esquilo' | 'gato'], b = f.body, pl = env.player, box = leash(f, vol);
   f.clock += dt; f.t += dt; f.hurt += dt;
-  if (f.baby) f.baby = false;
+  if (f.love > 0) f.love = Math.max(0, f.love - dt);
+  if (f.rest > 0) f.rest = Math.max(0, f.rest - dt);
+  if (f.baby) { f.grow -= dt; if (f.grow <= 0) { f.baby = false; f.grow = 0; f.hp = FAUNA_KINDS_HP(f); } } // o filhote cresce (o esquilo e o gato selvagens nunca nascem filhotes)
   let dirX = 0, dirZ = 0, speed = 0;
   const walkTo = (tx: number, tz: number, mps: number): void => {
     if (box) { const c = clampTo(box, tx, tz); tx = c.x; tz = c.z; } // o gato nunca passa do muro: foge até o canto da vila
@@ -78,7 +83,8 @@ export function stepCritter(f: Fauna, vol: TitanVolume, dt: number, env: FlyEnv)
   };
   if (f.owner !== undefined) { // domesticado (ADR 0257): sentado fica parado; senão segue o dono até `stay` m (a pé, correndo se longe) e nunca foge dele
     if (f.sit) { stepBody(vol, b, { dirX: 0, dirZ: 0, jump: false }, dt); return { moving: false }; }
-    if (pl) {
+    if (f.love > 0 && (f.goal.x !== b.x || f.goal.z !== b.z) && Math.hypot(b.x - f.goal.x, b.z - f.goal.z) > 0.5) walkTo(f.goal.x, f.goal.z, TAME.walk * K.walk); // em amor: vai até o parceiro (`tickBreeding` põe o destino)
+    else if (pl) {
       const d = Math.hypot(pl.x - b.x, pl.z - b.z);
       if (d > TAME.follow) { // longe demais (Wiki: o gato domesticado teleporta até o dono): aparece perto dele, num chão livre
         for (let i = 0; i < TAME.teleportTries; i++) {

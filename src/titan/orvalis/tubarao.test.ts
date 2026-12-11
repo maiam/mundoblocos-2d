@@ -66,7 +66,8 @@ describe('tubarão', () => {
     const pl = [{ x: x + 0.5, y: y + 6, z: z + 0.5 }];
     for (let i = 0; i < 400; i++) { st.acc = 99; tickAmbient(list, pl, s.volume, false, rng, counter, 2, st); }
     const sh = list.filter((f) => f.kind === 'tubarao');
-    expect(sh.length).toBeGreaterThan(0); expect(sh.length).toBeLessThanOrEqual(AMBIENT.sharkCap);
+    expect(sh.length).toBeLessThanOrEqual(AMBIENT.sharkCap);
+    // só no mar (ADR 0259): neste lago o nascimento depende de haver ponto de mar aberto; a regra é testada em gatoDomestico.test.ts (`isOpenSea`)
     for (const f of sh) expect(isLiquidCell(s.volume.get(Math.floor(f.body.x), Math.floor(f.body.y + 0.5), Math.floor(f.body.z)))).toBe(true);
   });
 });

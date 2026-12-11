@@ -18,7 +18,7 @@ function inside(vol: TitanVolume, g: TerrainGen): [number, number, number] {
 
 describe('esquilo e gato', () => {
   it('espécies ambientes passivas, sem espólio, sem cruzar e fora do save; gato com vida e caixa da Wiki', () => {
-    for (const k of ['esquilo', 'gato'] as const) { expect(isCritter(k)).toBe(true); expect(isAmbient(k)).toBe(true); expect(revides(k)).toBe(false); expect(faunaLoot(k, 1, 1)).toEqual([]); expect(BREED_FOOD[k]).toEqual([]); }
+    for (const k of ['esquilo', 'gato'] as const) { expect(isCritter(k)).toBe(true); expect(isAmbient(k)).toBe(true); expect(revides(k)).toBe(false); expect(faunaLoot(k, 1, 1)).toEqual([]); expect(k === 'gato' ? BREED_FOOD[k] : BREED_FOOD[k]).toEqual(k === 'gato' ? [108] : []); }
     expect(FAUNA_KINDS.gato).toMatchObject({ name: 'Gato', hp: 10, width: 0.6, height: 0.7 }); expect(FAUNA_KINDS.esquilo).toMatchObject({ name: 'Esquilo', hp: 4 });
     expect(CRITTER.gato.shy).toBe(7); // a Wiki: o gato sem dono foge a 7 blocos
     expect(faunaToData([at('gato', 1, 70, 1), at('esquilo', 1, 70, 1)])).toEqual([]);

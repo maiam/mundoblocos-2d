@@ -3,7 +3,7 @@ import { tickArrows } from '../../titan/combat';
 import { applyArmor } from '../../titan/armor';
 const NO_ARMOR = { get: () => null, damage: () => null }; // alvo sem inventário (saiu da sala): dano sem armadura
 import { ATTACK_REACH, attackCooldownOf, attackProgress, comboStep, MIN_STRIKE_GAP_S, attackCreature, attackFauna, attackGrunho, tickRespawn } from '../../titan/combat';
-import { biteOf, type Fauna, isAmbient, newFauna, revides, stepFauna, tickBreeding } from '../../titan/fauna';
+import { isBreedFood, biteOf, type Fauna, isAmbient, newFauna, revides, stepFauna, tickBreeding } from '../../titan/fauna';
 import { grunhoAlive, grunhoNearBed, stepGrunho, type Grunho } from '../../titan/grunho';
 import { feedHeld, stepFeed } from '../../titan/goapFeed';
 import { farmHeld, stepFarm } from '../../titan/goapFarm';
@@ -484,7 +484,7 @@ export class TitanRoom {
     if (!this.world.fauna.some((e) => e.id === id)) return { ok: false };
     const hit = this.faunaNear(p, id);
     if (!hit) return { ok: false, msg: 'Longe demais' };
-    const me = p.name.toLowerCase(), r = canPet(hit.f, me) ? petCat(p.view, hit.idx, me) : p.view.inventory.get(p.view.selected)?.item === Item.BALDE_MADEIRA ? milkFaunaFromSlot(p.view, hit.idx) : feedFaunaFromSlot(p.view, hit.idx, me, this.rand); // balde vazio na vaca: ordenha (ADR 0208)
+    const me = p.name.toLowerCase(), r = canPet(hit.f, me) && !isBreedFood(hit.f.kind, p.view.inventory.get(p.view.selected)?.item) ? petCat(p.view, hit.idx, me) : p.view.inventory.get(p.view.selected)?.item === Item.BALDE_MADEIRA ? milkFaunaFromSlot(p.view, hit.idx) : feedFaunaFromSlot(p.view, hit.idx, me, this.rand); // balde vazio na vaca: ordenha (ADR 0208)
     this.sinceFauna = TITAN_FAUNA_EVERY;
     return { ok: r.ok, ...(r.msg ? { msg: r.msg } : {}) };
   }

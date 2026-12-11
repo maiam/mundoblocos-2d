@@ -1,6 +1,6 @@
 import { type Fauna, type FaunaKind, isAmbient, newFauna } from './fauna';
 import { findCritterSpot } from './critters';
-import { FISH, SHARK, findWaterSpot } from './aquatic';
+import { FISH, SHARK, findWaterSpot, isOpenSea } from './aquatic';
 import { findSnakeSpot, isSnake } from './snake';
 import { findSpiderSpot, isSpider, QUEEN } from './spider';
 import { FLYER, findLeafPerch, isBatRoost, isFlyer } from './flyers';
@@ -113,7 +113,7 @@ export function tickAmbient(list: Fauna[], players: readonly P3[], vol: TitanVol
         const a = rng() * Math.PI * 2, r = AMBIENT.sharkNear + rng() * (AMBIENT.far - AMBIENT.sharkNear), x = Math.floor(p.x + Math.cos(a) * r), z = Math.floor(p.z + Math.sin(a) * r);
         if (inVillage(vol, x, z)) continue;
         const y = findWaterSpot(vol, x, z, p.y, SHARK.spawnDepth, 2);
-        if (y === null) continue;
+        if (y === null || !isOpenSea(vol, x, y, z)) continue; // só no mar (ADR 0259)
         list.push(spawn(counter, 'tubarao', x + 0.5, y + 0.1, z + 0.5, rng)); born++;
         break;
       }
