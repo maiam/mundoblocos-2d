@@ -1,5 +1,7 @@
 # Changelog
 
+## Orvalis v0.360.0 — Esquilo e Gato (11/12/2026, protocolo 24)
+- **ADR 0255 (entrega 2 de 4).** Esquilo (floresta e vila) e Gato (só dentro do muro da vila): passivos, fogem de quem chega (4 m e 7 m), sem espólio nem XP, fora do save (`titan/critters.ts`). Servidor com pacote novo.
 ## Orvalis v0.359.0 — Salmão (11/12/2026, protocolo 24)
 - **ADR 0255 (entrega 1 de 4 da fauna nova).** Salmão: peixe ambiente passivo (vida 3, cardume de 1 a 5, foge de quem chega), nada em 3D só na água (`titan/aquatic.ts`), solta 1 Salmão Cru, 2 de XP; some sem espólio se encalhar. Arte dos cinco mobs novos em `make-orvalis-fauna-nova.py` (só o salmão entra no jogo agora). Servidor com pacote novo.
 ## Orvalis v0.358.0 — Fio e Olho de Aranha ganham uso (11/12/2026)
