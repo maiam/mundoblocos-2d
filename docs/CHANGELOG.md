@@ -1,5 +1,7 @@
 # Changelog
 
+## Orvalis v0.363.0 — Carnes assadas (11/12/2026)
+- **ADR 0256.** Carne de Hiena Assada (256, fome 8) e de Tubarão Assada (257, fome 6) na Fornalha; a fauna segue sem abrir portas (decisão do dono). Atlas de itens 4 × 65. Servidor com pacote novo.
 ## Orvalis v0.362.0 — Tubarão (11/12/2026, protocolo 24)
 - **ADR 0255 (entrega 4 de 4, fecha a fauna nova).** Tubarão da água funda do mar e dos lagos: agressivo, só se move na água, vida 100 e mordida 6 a cada 1,5 s como a Rainha; raro; solta 1–3 Carne de Tubarão (item 255) e rende 40 de XP. Servidor com pacote novo.
 ## Orvalis v0.361.0 — Hiena (11/12/2026, protocolo 24)

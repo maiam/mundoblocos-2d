@@ -162,6 +162,8 @@ export const RECIPES: readonly Recipe[] = [
   { id: 'bote-cerejeira', name: 'Bote de Cerejeira', group: 'utilidades', result: { item: Item.BOTE_CEREJEIRA, count: 1 }, ingredients: [{ item: Item.TABUA_CEREJEIRA, count: 5 }], station: 'workbench', world: 'orvalis' },
   { id: 'assar-bacalhau', name: 'Bacalhau Assado', group: 'materiais', result: { item: Item.BACALHAU_ASSADO, count: 1 }, ingredients: [{ item: Item.BACALHAU_CRU, count: 1 }], station: 'furnace', world: 'orvalis' },
   { id: 'assar-salmao', name: 'Salmão Assado', group: 'materiais', result: { item: Item.SALMAO_ASSADO, count: 1 }, ingredients: [{ item: Item.SALMAO_CRU, count: 1 }], station: 'furnace', world: 'orvalis' },
+  { id: 'assar-hiena', name: 'Carne de Hiena Assada', group: 'materiais', result: { item: Item.CARNE_HIENA_ASSADA, count: 1 }, ingredients: [{ item: Item.CARNE_HIENA, count: 1 }], station: 'furnace', world: 'orvalis' },
+  { id: 'assar-tubarao', name: 'Carne de Tubarão Assada', group: 'materiais', result: { item: Item.CARNE_TUBARAO_ASSADA, count: 1 }, ingredients: [{ item: Item.CARNE_TUBARAO, count: 1 }], station: 'furnace', world: 'orvalis' },
   { id: 'assar-porco', name: 'Carne de Porco Assada', group: 'materiais', result: { item: Item.PORCO_ASSADO, count: 1 }, ingredients: [{ item: Item.PORCO_CRU, count: 1 }], station: 'furnace', world: 'orvalis' },
   { id: 'assar-bife', name: 'Bife', group: 'materiais', result: { item: Item.BIFE, count: 1 }, ingredients: [{ item: Item.BOVINA_CRUA, count: 1 }], station: 'furnace', world: 'orvalis' },
   { id: 'assar-carneiro', name: 'Carneiro Assado', group: 'materiais', result: { item: Item.CARNEIRO_ASSADO, count: 1 }, ingredients: [{ item: Item.CARNEIRO_CRU, count: 1 }], station: 'furnace', world: 'orvalis' },
