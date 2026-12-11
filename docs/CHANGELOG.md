@@ -1,5 +1,7 @@
 # Changelog
 
+## Orvalis v0.361.0 — Hiena (11/12/2026, protocolo 24)
+- **ADR 0255 (entrega 3 de 4).** Hiena do salão e do labirinto: agressiva até no claro, vida 16 e mordida 2/s como a aranha comum; solta 1–2 Carne de Hiena (item 254, comestível crua) e rende 5 de XP. Servidor com pacote novo.
 ## Orvalis v0.360.0 — Esquilo e Gato (11/12/2026, protocolo 24)
 - **ADR 0255 (entrega 2 de 4).** Esquilo (floresta e vila) e Gato (só dentro do muro da vila): passivos, fogem de quem chega (4 m e 7 m), sem espólio nem XP, fora do save (`titan/critters.ts`). Servidor com pacote novo.
 ## Orvalis v0.359.0 — Salmão (11/12/2026, protocolo 24)

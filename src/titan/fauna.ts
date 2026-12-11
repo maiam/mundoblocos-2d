@@ -6,7 +6,7 @@ import type { TitanVolume } from './volume';
 import { Item } from './items';
 import { FLYER, isFlyer, stepFlyer, type FlyEnv } from './flyers';
 import { isSnake, SNAKE, stepSnake } from './snake';
-import { isSpider, QUEEN, SPIDER, stepSpider } from './spider';
+import { HYENA, isHyena, isSpider, QUEEN, SPIDER, stepSpider } from './spider';
 import { FISH, isFish, stepFish } from './aquatic';
 import { CRITTER, isCritter, stepCritter } from './critters';
 
@@ -15,7 +15,7 @@ import { CRITTER, isCritter, stepCritter } from './critters';
  * hostis e presos à toca). Regras da Minecraft Wiki (ADR 0116): vida, caixa de colisão/acerto (Java), grupos de 4 em grama na geração, pesos 12/10/10/8, fuga ao ser ferido e espólio por espécie.
  * Puro, sem DOM e sem `Math.random()` (sorteios por `hash2` da seed): testável em Node. Estado só de execução: não vai ao save.
  */
-export type FaunaKind = 'porco' | 'vaca' | 'ovelha' | 'galinha' | 'passaro' | 'morcego' | 'cobra' | 'aranha' | 'aranhaCaverna' | 'rainha' | 'salmao' | 'esquilo' | 'gato';
+export type FaunaKind = 'porco' | 'vaca' | 'ovelha' | 'galinha' | 'passaro' | 'morcego' | 'cobra' | 'aranha' | 'aranhaCaverna' | 'rainha' | 'salmao' | 'esquilo' | 'gato' | 'hiena';
 
 export interface FaunaSpecies {
   name: string;
@@ -47,6 +47,7 @@ export const FAUNA_KINDS: Readonly<Record<FaunaKind, FaunaSpecies>> = {
   salmao: { name: 'Salmão', hp: FISH.salmao.hp, width: FISH.salmao.width, height: FISH.salmao.height, walk: FISH.salmao.swim, panic: 1, weight: 0 }, // ADR 0255: peixe ambiente (`aquatic.ts`); vida da Wiki
   esquilo: { name: 'Esquilo', hp: CRITTER.esquilo.hp, width: CRITTER.esquilo.width, height: CRITTER.esquilo.height, walk: CRITTER.esquilo.walk, panic: 1, weight: 0 }, // ADR 0255: ambiente de floresta e vila (`critters.ts`)
   gato: { name: 'Gato', hp: CRITTER.gato.hp, width: CRITTER.gato.width, height: CRITTER.gato.height, walk: CRITTER.gato.walk, panic: 1, weight: 0 }, // ADR 0255: só na vila; vida e caixa da Wiki
+  hiena: { name: 'Hiena', hp: HYENA.hp, width: HYENA.width, height: HYENA.height, walk: SPIDER.walk, panic: 1, weight: 0 }, // ADR 0255: da caverna, vida e dano da aranha comum
   rainha: { name: 'Rainha das Aranhas', hp: QUEEN.hp, width: QUEEN.width, height: QUEEN.height, walk: SPIDER.walk, panic: 1, weight: 0 }, // ADR 0251: chefe da câmara do labirinto
 };
 export const FAUNA_ORDER: readonly FaunaKind[] = ['ovelha', 'galinha', 'porco', 'vaca'];
@@ -65,11 +66,11 @@ export const PANIC_S = 5;
 /** Segundos que o morcego atacado persegue quem o feriu (ADR 0206, aprovado: 10 s). */
 export const BAT_RAGE_S = 10;
 /** Fauna **ambiente**: nasce em volta de quem joga e nunca vai ao save nem ao gerador — os voadores (ADR 0206) e a cobra (ADR 0238). */
-export const isAmbient = (k: FaunaKind): boolean => isFlyer(k) || isSnake(k) || isSpider(k) || isFish(k) || isCritter(k);
+export const isAmbient = (k: FaunaKind): boolean => isFlyer(k) || isSnake(k) || isSpider(k) || isFish(k) || isCritter(k) || isHyena(k);
 /** O animal revida se ferido em vez de fugir: o morcego (ADR 0206) e a cobra (ADR 0238). */
-export const revides = (k: FaunaKind): boolean => k === 'morcego' || isSnake(k) || isSpider(k);
+export const revides = (k: FaunaKind): boolean => k === 'morcego' || isSnake(k) || isSpider(k) || isHyena(k);
 /** A mordida de quem revida: dano, tipo do aviso de dano na rede e a frase. A cobra tem a mordida do morcego (decisão do dono). */
-export const biteOf = (k: FaunaKind): { damage: number; hurt: 'morcego' | 'cobra' | 'aranha' | 'rainha'; msg: string } => k === 'rainha' ? { damage: QUEEN.damage, hurt: 'rainha', msg: 'A Rainha das Aranhas te mordeu.' } : isSpider(k) ? { damage: SPIDER.damage, hurt: 'aranha', msg: k === 'aranha' ? 'A aranha te mordeu.' : 'A aranha-da-caverna te mordeu.' } : isSnake(k) ? { damage: SNAKE.damage, hurt: 'cobra', msg: 'A cobra te mordeu.' } : { damage: FLYER.morcego.damage, hurt: 'morcego', msg: 'O morcego te mordeu.' };
+export const biteOf = (k: FaunaKind): { damage: number; hurt: 'morcego' | 'cobra' | 'aranha' | 'rainha' | 'hiena'; msg: string } => isHyena(k) ? { damage: SPIDER.damage, hurt: 'hiena', msg: 'A hiena te mordeu.' } : k === 'rainha' ? { damage: QUEEN.damage, hurt: 'rainha', msg: 'A Rainha das Aranhas te mordeu.' } : isSpider(k) ? { damage: SPIDER.damage, hurt: 'aranha', msg: k === 'aranha' ? 'A aranha te mordeu.' : 'A aranha-da-caverna te mordeu.' } : isSnake(k) ? { damage: SNAKE.damage, hurt: 'cobra', msg: 'A cobra te mordeu.' } : { damage: FLYER.morcego.damage, hurt: 'morcego', msg: 'O morcego te mordeu.' };
 const WALK_REF = 4.3; // a caminhada do jogador (physics.ts): o `stepBody` lê a entrada como fração dela
 const WANDER_RADIUS = 6;
 const SPAWN_MIN_Y = 64; // acima da água (superfície do lago em Y = 64)
@@ -92,7 +93,7 @@ export const BREED_FOOD: Readonly<Record<FaunaKind, readonly number[]>> = {
   porco: [Item.CENOURA, Item.BATATA, Item.BETERRABA],
   vaca: [Item.TRIGO],
   ovelha: [Item.TRIGO],
-  passaro: [], morcego: [], cobra: [], aranha: [], aranhaCaverna: [], rainha: [], salmao: [], esquilo: [], gato: [], // voadores e a cobra não cruzam (Wiki: morcego não se reproduz; ADR 0206)
+  passaro: [], morcego: [], cobra: [], aranha: [], aranhaCaverna: [], rainha: [], salmao: [], esquilo: [], gato: [], hiena: [], // voadores e a cobra não cruzam (Wiki: morcego não se reproduz; ADR 0206)
   galinha: [Item.SEMENTE_TRIGO, Item.SEMENTE_BETERRABA, Item.SEMENTE_ABOBORA, Item.SEMENTE_MELANCIA], // Wiki: sementes de trigo, beterraba, abóbora e melancia (ADR 0160, Fase 4)
 };
 export const isBreedFood = (kind: FaunaKind, item: number | undefined | null): boolean => !!item && BREED_FOOD[kind].includes(item);
@@ -188,7 +189,7 @@ function pickGoal(f: Fauna, vol: TitanVolume): { x: number; z: number } {
 export function stepFauna(f: Fauna, vol: TitanVolume, dt: number, env?: FlyEnv): { moving: boolean; bite?: boolean } {
   if (isFlyer(f.kind)) return stepFlyer(f, vol, dt, env ?? { night: false, player: null });
   if (isSnake(f.kind)) return stepSnake(f, vol, dt, env ?? { night: false, player: null });
-  if (isSpider(f.kind)) return stepSpider(f, vol, dt, env ?? { night: false, player: null });
+  if (isSpider(f.kind) || isHyena(f.kind)) return stepSpider(f, vol, dt, env ?? { night: false, player: null });
   if (isCritter(f.kind)) return stepCritter(f, vol, dt, env ?? { night: false, player: null });
   if (isFish(f.kind)) return stepFish(f, vol, dt, env ?? { night: false, player: null });
   const K = FAUNA_KINDS[f.kind];
@@ -223,7 +224,7 @@ export function hurtFauna(f: Fauna, damage: number, fromX: number, fromZ: number
   f.lastDmg = damage; knockMob(f.body, fromX, fromZ, knock);
   f.hp = Math.max(0, f.hp - dealt);
   f.hurt = 0; f.t = 0; f.from = { x: fromX, z: fromZ };
-  if (revides(f.kind)) { f.phase = 'chase'; f.rage = isSpider(f.kind) ? SPIDER.rageS : isSnake(f.kind) ? SNAKE.rageS : BAT_RAGE_S; f.roost = undefined; } // o morcego (ADR 0206) e a cobra (ADR 0238) não fogem: revidam
+  if (revides(f.kind)) { f.phase = 'chase'; f.rage = isSpider(f.kind) || isHyena(f.kind) ? SPIDER.rageS : isSnake(f.kind) ? SNAKE.rageS : BAT_RAGE_S; f.roost = undefined; } // o morcego (ADR 0206) e a cobra (ADR 0238) não fogem: revidam
   else { f.phase = 'panic'; f.roost = undefined; }
   return { dead: f.hp <= 0, dealt };
 }
@@ -270,6 +271,7 @@ export function faunaLoot(kind: FaunaKind, seed: number, roll: number, baby = fa
   if (kind === 'morcego' || kind === 'cobra') return out; // Wiki: o morcego não solta nada; a cobra também não (ADR 0238)
   if (kind === 'rainha') { add(Item.FIO, r(3, 6, 10)); add(Item.OLHO_ARANHA, r(4, 2, 4)); return out; } // ADR 0251: espólio garantido do chefe
   if (isSpider(kind)) { add(Item.FIO, r(2, 0, 2)); if (hash2(seed, roll, 711) < 1 / 3) add(Item.OLHO_ARANHA, 1); return out; } // Wiki: Fio 0–2; Olho de Aranha 1/3 (só no abate pelo jogador, que é o único que chama isto) (ADR 0249)
+  if (isHyena(kind)) { add(Item.CARNE_HIENA, r(5, 1, 2)); return out; } // ADR 0255: 1–2 Carnes de Hiena (cruas)
   if (isCritter(kind)) return out; // esquilo e gato não soltam nada (decisão do dono, ADR 0255)
   if (kind === 'salmao') { add(Item.SALMAO_CRU, 1); return out; } // Wiki: 1 salmão cru (ADR 0255)
   if (kind === 'passaro') { if (hash2(seed, roll, 710) < 0.5) add(Item.PENA, 1); return out; } // ADR 0206: 50 % de 1 Pena
@@ -287,7 +289,7 @@ export function faunaPose(f: Fauna, moving: boolean): FaunaPose {
   if (isSnake(f.kind)) { const flinch = f.hurt < 0.3 ? 1 - f.hurt / 0.3 : 0, chase = f.phase === 'chase'; return { legs: [0, 0, 0, 0], headPitch: chase ? -0.15 : 0, headYaw: Math.sin(f.clock * 1.1 + f.seed) * (moving ? 0.1 : 0.3), wing: 0, bob: 0, flash: flinch, wave: { t: f.clock * (chase ? 11 : 7), amp: moving ? (chase ? 0.55 : 0.4) : 0.08 } }; } // cobra (ADR 0238): a cadeia ondula no renderer
   if (isFish(f.kind)) { const flinch = f.hurt < 0.3 ? 1 - f.hurt / 0.3 : 0, fast = f.phase === 'panic'; return { legs: [0, 0, 0, 0], headPitch: 0, headYaw: 0, wing: 0, bob: 0, flash: flinch, wave: { t: f.clock * (fast ? 16 : 8), amp: moving ? (fast ? 0.7 : 0.4) : 0.12 } }; } // peixe (ADR 0255): a cauda ondula no renderer
   const c = f.clock, flinch = f.hurt < 0.3 ? 1 - f.hurt / 0.3 : 0, panic = f.phase === 'panic';
-  const run = panic || (isSpider(f.kind) && f.phase === 'chase'), w = c * (run ? 13 : 7), amp = moving ? (run ? 0.9 : 0.55) : 0;
+  const run = panic || ((isSpider(f.kind) || isHyena(f.kind)) && f.phase === 'chase'), w = c * (run ? 13 : 7), amp = moving ? (run ? 0.9 : 0.55) : 0;
   const s = Math.sin(w) * amp, o = -s;
   return {
     legs: [s, o, o, s], // frente-e, trás-e, frente-d, trás-d: o par em diagonal anda junto
