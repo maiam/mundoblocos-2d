@@ -54,6 +54,7 @@
 | 0106 | **Rainha das Aranhas, chefe do labirinto (10/12/2026, ADR 0251).** |
 | 0107 | **Chuva sob teto, vila sem voadores, mais morcegos e aranhas (11/12/2026, ADR 0252).** |
 | 0108 | **Teia de aranha na caverna e no labirinto (11/12/2026, ADR 0253).** |
+| 0109 | **Fio vira Linha e Olho de Aranha é comida venenosa (11/12/2026, ADR 0254).** |
 | 0101 | **Nível dos mobs, só informativo (10/12/2026, ADR 0246).** |
 | 0100 | **Luz do céu nas entidades (10/12/2026, ADR 0245).** |
 | 0099 | **Skin e água na sala (10/12/2026, ADR 0244).** |
@@ -157,6 +158,7 @@
 | 0105 | **Aceita** — Labirinto das Aranhas (Costa v121): árvore *growing tree* de corredores 3 × 4 sob o salão, salão redondo no fim da espiral, câmara da Rainha (vazia) com uma passagem; sem teia/baú/spawner; sem mudança de protocolo. |
 | 0106 | **Aceita** — Rainha das Aranhas (Costa v122, protocolo 23): chefe da câmara (vida 100, mordida 6/1,5 s, coleira 14 m, espólio Fio/Olho, volta em 10 min), nasce por `tickAmbient` em `TerrainGen.queen`; sem baú. |
 | 0107 | **Aceita** — Chuva só com céu aberto sobre o olho (`skyOpen`), passarinhos removidos dentro da vila, `AMBIENT` com mais morcegos/aranhas; sem mudança de protocolo. |
+| 0109 | **Aceita** — Receita `linha-fio` (1:1); Olho de Aranha fome 2/saturação 3,2 com veneno de 5 s (`POISON`, 1 ponto a cada 1,25 s, ignora escudo, nunca mata); `applied.fed.poison` opcional, protocolo 23. |
 | 0108 | **Aceita** — Teia (bloco 502, `isCobweb`): lentidão `COBWEB_SLOW` 0,25, dureza 4/espada, sem drop, no teto da caverna e do labirinto (Costa v123); atlas de itens 4 × 64; sem mudança de protocolo. |
 | 0101 | **Aceita** — Nível do mob = `level` de `KILL_XP` no rótulo da mira, com cor pela diferença para o herói (`mobLevelOf`, `mobTier`); vida e dano não escalam. Ver ADR 0246. |
 | 0100 | **Aceita** — Luz do céu nas entidades (animais, NPCs, Grunho, remotos, itens soltos, mão): `entityLight.ts` (`skyFactor`, `tintMeshes`), só visual. Ver ADR 0245. |

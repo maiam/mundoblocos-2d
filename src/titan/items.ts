@@ -36,7 +36,7 @@ ITEM_NAMES[Item.DEGRAU_PEDRA] = 'Degrau de Pedra'; // sem entrada em ORVALIS_ITE
 ITEM_NAMES[Item.ARCO] = 'Arco de Madeira'; ITEM_NAMES[Item.FLECHA] = 'Flecha'; // ADR 0190
 ITEM_NAMES[Item.MUDA_CARVALHO] = 'Muda de Carvalho'; ITEM_NAMES[Item.MUDA_CEREJEIRA] = 'Muda de Cerejeira'; ITEM_NAMES[Item.MUDA_BETULA] = 'Muda de Bétula'; // ADR 0217
 ITEM_NAMES[Item.COGUMELO_VERMELHO] = 'Cogumelo Vermelho'; ITEM_NAMES[Item.COGUMELO_AZUL] = 'Cogumelo Azul'; // ADR 0237
-ITEM_NAMES[Item.FIO] = 'Fio'; ITEM_NAMES[Item.OLHO_ARANHA] = 'Olho de Aranha'; // ADR 0249: espólio das aranhas (sem uso ainda; 249/250 são textura das plantas)
+ITEM_NAMES[Item.FIO] = 'Fio'; ITEM_NAMES[Item.OLHO_ARANHA] = 'Olho de Aranha'; // ADR 0249: espólio das aranhas (ADR 0254: o Fio vira Linha, o Olho é comida venenosa; 249/250 são textura das plantas)
 ITEM_NAMES[Item.MACA] = 'Maçã'; // ADR 0216: cai das folhas de carvalho
 ITEM_NAMES[Item.BALDE_MADEIRA] = 'Balde de Madeira'; ITEM_NAMES[Item.BALDE_MADEIRA_CHEIO] = 'Balde de Madeira com Água'; ITEM_NAMES[Item.BALDE_MADEIRA_LEITE] = 'Balde de Madeira com Leite'; // ADR 0205 e 0208
 ITEM_NAMES[Item.HASTE] = 'Haste de Madeira'; // item sem bloco (ADR 0107)
@@ -134,8 +134,11 @@ export const dropCountOf = (block: number): number => (block === T.SLAB_DOUBLE ?
 /** Cogumelo cru (ADR 0237): a Wiki não dá valor ao cru (só ao ensopado); número do Orvalis = tomate (fome 2, saturação 2,4). O azul vale o mesmo do vermelho por decisão do dono ("por enquanto"). */
 export const MUSHROOM_FOOD = { hunger: 2, saturation: 2.4 } as const;
 export const FOOD: Readonly<Record<number, { hunger: number; saturation: number }>> = { [Item.MACA]: { hunger: 4, saturation: 2.4 }, [Item.NOZ]: { hunger: 4, saturation: 2.4 }, [Item.NOZ_TORRADA]: { hunger: 7, saturation: 5.6 }, [Item.RAW_MEAT]: { hunger: 2, saturation: 1.2 }, [Item.COOKED_MEAT]: { hunger: 8, saturation: 12.8 }, [Item.CENOURA]: { hunger: 3, saturation: 3.6 }, [Item.BATATA]: { hunger: 1, saturation: 0.6 }, [Item.TOMATE]: { hunger: 2, saturation: 2.4 },
-  [Item.PORCO_CRU]: { hunger: 3, saturation: 1.8 }, [Item.PORCO_ASSADO]: { hunger: 8, saturation: 12.8 }, [Item.BOVINA_CRUA]: { hunger: 3, saturation: 1.8 }, [Item.BIFE]: { hunger: 8, saturation: 12.8 }, [Item.CARNEIRO_CRU]: { hunger: 2, saturation: 1.2 }, [Item.CARNEIRO_ASSADO]: { hunger: 6, saturation: 9.6 }, [Item.FRANGO_CRU]: { hunger: 2, saturation: 1.2 }, [Item.FRANGO_ASSADO]: { hunger: 6, saturation: 7.2 }, [Item.BETERRABA]: { hunger: 1, saturation: 1.2 }, [Item.FATIA_MELANCIA]: { hunger: 2, saturation: 1.2 },
+  [Item.PORCO_CRU]: { hunger: 3, saturation: 1.8 }, [Item.PORCO_ASSADO]: { hunger: 8, saturation: 12.8 }, [Item.BOVINA_CRUA]: { hunger: 3, saturation: 1.8 }, [Item.BIFE]: { hunger: 8, saturation: 12.8 }, [Item.CARNEIRO_CRU]: { hunger: 2, saturation: 1.2 }, [Item.CARNEIRO_ASSADO]: { hunger: 6, saturation: 9.6 }, [Item.FRANGO_CRU]: { hunger: 2, saturation: 1.2 }, [Item.FRANGO_ASSADO]: { hunger: 6, saturation: 7.2 }, [Item.BETERRABA]: { hunger: 1, saturation: 1.2 }, [Item.FATIA_MELANCIA]: { hunger: 2, saturation: 1.2 }, [Item.OLHO_ARANHA]: { hunger: 2, saturation: 3.2 }, // Olho de Aranha: Wiki fome 2, saturação 3,2 (ADR 0254)
   [Item.BACALHAU_CRU]: { hunger: 2, saturation: 0.4 }, [Item.SALMAO_CRU]: { hunger: 2, saturation: 0.4 }, [Item.BACALHAU_ASSADO]: { hunger: 5, saturation: 6 }, [Item.SALMAO_ASSADO]: { hunger: 6, saturation: 9.6 }, [Item.PEIXE_TROPICAL]: { hunger: 1, saturation: 0.2 }, [Item.ALGA_SECA]: { hunger: 1, saturation: 0.6 }, [Item.COGUMELO_VERMELHO]: MUSHROOM_FOOD, [Item.COGUMELO_AZUL]: MUSHROOM_FOOD }; // peixes da Wiki (ADR 0133); o baiacu não se come (sem efeitos de status) // carnes da fauna (ADR 0124): valores da Minecraft Wiki; a intoxicação do frango cru fica de fora // horta do Orvalis (ADR 0113): cenoura e batata como no Minecraft; o tomate é nosso (provisório)
+/** Veneno do alimento, em segundos (ADR 0254; Wiki: Olho de Aranha = Veneno por 5 s). Come-se só com fome incompleta, como toda comida. */
+export const FOOD_POISON_S: Readonly<Record<number, number>> = { [Item.OLHO_ARANHA]: 5 };
+export const poisonOf = (item: number): number => FOOD_POISON_S[item] ?? 0;
 export const foodOf = (item: number): { hunger: number; saturation: number } | null => FOOD[item] ?? null;
 
 /**

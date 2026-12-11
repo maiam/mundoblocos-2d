@@ -292,7 +292,7 @@ export class TitanRoom {
     }
     if (!!v.fishing !== !!fishBefore || v.fishing?.phase !== fishBefore?.phase) out.push(this.bobberMsg(p)); // a boia lançada ou recolhida: só o dono a vê (ADR 0138, entrega C)
     this.dirty = true;
-    return [{ to: p.id, msg: { t: 'applied', seq, ok: r.ok, ...(r.ok && a.k === 'eat' ? { fed: { hunger: v.vitals.hunger, saturation: v.vitals.saturation } } : {}), ...(r.msg ? { msg: r.msg } : {}), ...(r.open !== undefined ? { open: r.open } : {}), ...(r.hit && r.hit.damage > 0 ? { hit: { d: Math.round(r.hit.damage * 10) / 10, ...(r.hit.crit ? { c: 1 as const } : {}), ...(r.hit.dead ? { k: 1 as const } : {}) } } : {}), bag: v.inventory.toData() } }, ...out, ...this.flush()];
+    return [{ to: p.id, msg: { t: 'applied', seq, ok: r.ok, ...(r.ok && a.k === 'eat' ? { fed: { hunger: v.vitals.hunger, saturation: v.vitals.saturation, ...(v.vitals.poison > 0 ? { poison: v.vitals.poison } : {}) } } : {}), ...(r.msg ? { msg: r.msg } : {}), ...(r.open !== undefined ? { open: r.open } : {}), ...(r.hit && r.hit.damage > 0 ? { hit: { d: Math.round(r.hit.damage * 10) / 10, ...(r.hit.crit ? { c: 1 as const } : {}), ...(r.hit.dead ? { k: 1 as const } : {}) } } : {}), bag: v.inventory.toData() } }, ...out, ...this.flush()];
   }
 
   // ---- A vila (ADR 0210) ----

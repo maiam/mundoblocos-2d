@@ -28,6 +28,9 @@ export const SAFE_FALL = 3;
 /** Escudo regenerável (ADR 0191, adaptação do Orvalis; a Wiki não tem): absorve o dano antes da vida, volta `SHIELD_REGEN_PER_S` por segundo depois de `SHIELD_DELAY_S` sem dano. */
 export const SHIELD_MAX = 10, SHIELD_DELAY_S = 5, SHIELD_REGEN_PER_S = 2;
 
+/** Veneno (ADR 0254; Wiki: Veneno I = 1 ponto a cada 1,25 s, 5 s do Olho de Aranha = 4 pontos; nunca mata: para em `STARVATION_FLOOR`; ignora o escudo). */
+export const POISON = { intervalS: 1.25, damage: 1 } as const;
+
 export interface PlayerVitals {
   health: number; maxHealth: number;
   hunger: number; maxHunger: number; saturation: number; exhaustion: number;
@@ -35,9 +38,11 @@ export interface PlayerVitals {
   regenTimer: number; starveTimer: number; drownTimer: number;
   /** Escudo (só de execução, fora do save e da rede) e segundos desde o último dano levado. */
   shield: number; shieldTimer: number;
+  /** Segundos de veneno que faltam (só de execução, fora do save) e o relógio do próximo ponto. */
+  poison: number; poisonTimer: number;
 }
 
-export const newVitals = (): PlayerVitals => ({ health: MAX_HEALTH, maxHealth: MAX_HEALTH, hunger: MAX_HUNGER, maxHunger: MAX_HUNGER, saturation: 5, exhaustion: 0, air: MAX_AIR, maxAir: MAX_AIR, regenTimer: 0, starveTimer: 0, drownTimer: 0, shield: SHIELD_MAX, shieldTimer: 0 });
+export const newVitals = (): PlayerVitals => ({ health: MAX_HEALTH, maxHealth: MAX_HEALTH, hunger: MAX_HUNGER, maxHunger: MAX_HUNGER, saturation: 5, exhaustion: 0, air: MAX_AIR, maxAir: MAX_AIR, regenTimer: 0, starveTimer: 0, drownTimer: 0, shield: SHIELD_MAX, shieldTimer: 0, poison: 0, poisonTimer: 0 });
 
 export const isDead = (v: PlayerVitals): boolean => v.health <= 0;
 /** Dano em pontos de vida (nunca abaixo de 0). */
@@ -63,6 +68,8 @@ export function eat(v: PlayerVitals, food: { hunger: number; saturation: number 
   v.saturation = Math.min(v.hunger, v.saturation + food.saturation);
   return true;
 }
+/** Envenena por `seconds` (soma à duração restante; nunca encurta). */
+export function applyPoison(v: PlayerVitals, seconds: number): void { if (seconds > 0) { if (v.poison <= 0) v.poisonTimer = 0; v.poison = Math.max(v.poison, seconds); } }
 /** Renasce: vida, fome e ar cheios, contadores zerados. */
 export function revive(v: PlayerVitals): void { Object.assign(v, newVitals()); }
 
@@ -71,6 +78,11 @@ export function updatePlayerVitals(v: PlayerVitals, dt: number, isHeadUnderwater
   if (dt <= 0) return;
   v.shieldTimer += dt; // escudo (ADR 0191): depois de `SHIELD_DELAY_S` sem dano, volta aos poucos
   if (v.shieldTimer >= SHIELD_DELAY_S && v.shield < SHIELD_MAX) v.shield = Math.min(SHIELD_MAX, v.shield + SHIELD_REGEN_PER_S * dt);
+  if (v.poison > 0) { // veneno (ADR 0254): 1 ponto a cada `POISON.intervalS`, nunca abaixo de `STARVATION_FLOOR`
+    const t = Math.min(dt, v.poison); v.poison -= t; v.poisonTimer += t;
+    while (v.poisonTimer >= POISON.intervalS) { v.poisonTimer -= POISON.intervalS; if (v.health > STARVATION_FLOOR) damage(v, Math.min(POISON.damage, v.health - STARVATION_FLOOR)); }
+    if (v.poison <= 0) { v.poison = 0; v.poisonTimer = 0; }
+  }
   // 1. ar: 15 s de fôlego; sem ar, 2 pontos (1 coração) por segundo; fora d'água enche em 2 s
   if (isHeadUnderwater) {
     v.air = Math.max(0, v.air - dt);
