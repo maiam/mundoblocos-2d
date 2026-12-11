@@ -17,6 +17,7 @@ export function feedFaunaFromSlot(s: TitanSession, index: number, owner = 'eu', 
     s.inventory.consume(s.selected); s.metaRev++;
     return tryTame(f, owner, roll()) ? { ok: true, consumed: true, msg: 'O gato agora é seu' } : { ok: true, consumed: true, msg: 'O gato come o peixe e desconfia' };
   }
+  if (f.kind === 'gato' && !canPet(f, owner)) return { ok: false, consumed: false, msg: f.owner === undefined ? undefined : 'Esse gato tem dono' }; // só o dono cruza o gato (ADR 0259)
   const r = feedFauna(f, stack.item);
   const name = FAUNA_KINDS[f.kind].name;
   if (!r.ok) return { ok: false, consumed: false, msg: r.reason === 'love' ? `${name} já está em amor` : r.reason === 'rest' ? `${name} ainda descansa` : undefined };

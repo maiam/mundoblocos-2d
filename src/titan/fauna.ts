@@ -8,7 +8,7 @@ import { FLYER, isFlyer, stepFlyer, type FlyEnv } from './flyers';
 import { isSnake, SNAKE, stepSnake } from './snake';
 import { HYENA, isHyena, isSpider, QUEEN, SPIDER, stepSpider } from './spider';
 import { FISH, SHARK, isFish, isShark, stepFish } from './aquatic';
-import { CRITTER, isCritter, stepCritter } from './critters';
+import { CAT_MAX_PER_OWNER, CRITTER, isCritter, stepCritter } from './critters';
 
 /**
  * Fauna de fazenda do Orvalis em voxel (ADR 0124): porco, vaca, ovelha e galinha. Animais **passivos** (passeiam, fogem ao levar dano, soltam espólio), à parte dos Farejadores do Titã (`creature.ts`,
@@ -94,7 +94,7 @@ export const BREED_FOOD: Readonly<Record<FaunaKind, readonly number[]>> = {
   porco: [Item.CENOURA, Item.BATATA, Item.BETERRABA],
   vaca: [Item.TRIGO],
   ovelha: [Item.TRIGO],
-  passaro: [], morcego: [], cobra: [], aranha: [], aranhaCaverna: [], rainha: [], salmao: [], esquilo: [], gato: [], hiena: [], tubarao: [], // voadores e a cobra não cruzam (Wiki: morcego não se reproduz; ADR 0206)
+  passaro: [], morcego: [], cobra: [], aranha: [], aranhaCaverna: [], rainha: [], salmao: [], esquilo: [], gato: [Item.SALMAO_CRU], hiena: [], tubarao: [], // o gato cruza só domesticado e do mesmo dono, com salmão cru (ADR 0259); voadores e a cobra não cruzam (Wiki: morcego não se reproduz; ADR 0206)
   galinha: [Item.SEMENTE_TRIGO, Item.SEMENTE_BETERRABA, Item.SEMENTE_ABOBORA, Item.SEMENTE_MELANCIA], // Wiki: sementes de trigo, beterraba, abóbora e melancia (ADR 0160, Fase 4)
 };
 export const isBreedFood = (kind: FaunaKind, item: number | undefined | null): boolean => !!item && BREED_FOOD[kind].includes(item);
@@ -324,6 +324,7 @@ export function newBaby(a: Fauna, b: Fauna, n: number): Fauna {
   const f = newFauna({ id: `${a.id}~${n}`, kind: a.kind, x: Math.floor(x), y: a.body.y, z: Math.floor(z) }, a.seed);
   f.body.x = x; f.body.z = z; f.body.y = Math.max(a.body.y, b.body.y);
   f.baby = true; f.grow = GROW_S; f.hp = maxHp(f);
+  if (a.kind === 'gato') f.owner = a.owner; // o gatinho nasce domesticado, do mesmo dono (ADR 0259)
   return f;
 }
 
@@ -348,10 +349,11 @@ export function tickBreeding(list: Fauna[], counter: { n: number }): Fauna[] {
   for (const a of list) {
     if (a.baby || a.love <= 0 || a.phase === 'panic') continue;
     let mate: Fauna | null = null;
-    for (const b of list) if (b !== a && !b.baby && b.kind === a.kind && b.love > 0 && b.phase !== 'panic' && Math.abs(b.body.y - a.body.y) < 2 && (!mate || dist(a, b) < dist(a, mate))) mate = b;
+    for (const b of list) if (b !== a && !b.baby && b.kind === a.kind && (a.kind !== 'gato' || (a.owner !== undefined && a.owner === b.owner)) && b.love > 0 && b.phase !== 'panic' && Math.abs(b.body.y - a.body.y) < 2 && (!mate || dist(a, b) < dist(a, mate))) mate = b;
     if (!mate || dist(a, mate) > MATE_RANGE) continue;
     if (dist(a, mate) <= MATE_TOUCH) {
       if (list.length + born.length >= MAX_FAUNA) continue;
+      if (a.kind === 'gato' && list.reduce((n, c) => n + (c.kind === 'gato' && c.owner === a.owner ? 1 : 0), 0) + born.filter((c) => c.kind === 'gato' && c.owner === a.owner).length >= CAT_MAX_PER_OWNER) continue; // teto de gatos por dono (ADR 0259)
       const baby = newBaby(a, mate, counter.n++);
       a.love = 0; mate.love = 0; a.rest = BREED_COOLDOWN_S; mate.rest = BREED_COOLDOWN_S;
       born.push(baby);

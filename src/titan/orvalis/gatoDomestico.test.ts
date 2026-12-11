@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { tickAmbient, AMBIENT } from '../ambient';
-import { canPet, canTame, findCritterSpot, giftFor, TAME, tryTame } from '../critters';
+import { canPet, canTame, findCritterSpot, giftFor, TAME, tryTame, CAT_MAX_PER_OWNER } from '../critters';
+import { isOpenSea } from '../aquatic';
+import { T } from '../voxel';
 import { catGifts } from '../actions';
-import { faunaFromData, faunaToData, newFauna, stepFauna, type Fauna } from '../fauna';
+import { faunaFromData, faunaToData, newFauna, stepFauna, tickBreeding, type Fauna } from '../fauna';
 import { feedFaunaFromSlot, petCat } from '../faunaFeed';
 import { Item } from '../items';
 import { fresh } from '../session';
@@ -86,5 +88,32 @@ describe('gato domesticado: teleporte, presente e dono persistente (ADR 0258)', 
   it('o dono por nome vai e volta no save', () => {
     const a = cat(3, 70, 3); a.owner = 'ana';
     const back = faunaFromData(faunaToData([a]), 9, () => true)!; expect(back[0].owner).toBe('ana');
+  });
+});
+
+describe('reprodução do gato e tubarão só no mar (ADR 0259)', () => {
+  const pair = (ownerA = 'eu', ownerB = 'eu'): Fauna[] => { const a = cat(10, 70, 10), b = cat(10.5, 70, 10); a.id = 'a'; b.id = 'b'; a.owner = ownerA; b.owner = ownerB; a.love = 30; b.love = 30; return [a, b]; };
+  it('dois gatos do mesmo dono em amor geram um gatinho domesticado do mesmo dono; donos diferentes não', () => {
+    const l = pair(), born = tickBreeding(l, { n: 0 });
+    expect(born).toHaveLength(1); expect(born[0].baby).toBe(true); expect(born[0].owner).toBe('eu'); expect(l[0].rest).toBeGreaterThan(0);
+    expect(tickBreeding(pair('eu', 'ana'), { n: 0 })).toHaveLength(0);
+  });
+  it('teto de gatos por dono; selvagem não cruza; o filhote cresce', () => {
+    const l = pair(); for (let i = 0; i < CAT_MAX_PER_OWNER - 2; i++) { const e = cat(20 + i, 70, 20); e.id = 'e' + i; e.owner = 'eu'; l.push(e); }
+    expect(tickBreeding(l, { n: 0 })).toHaveLength(0);
+    const w = pair(); w.forEach((f) => { f.owner = undefined; }); expect(tickBreeding(w, { n: 0 })).toHaveLength(0);
+    const g = gen(), vol = new TitanVolume(g), [x, y, z] = spot(vol, g), baby = cat(x, y, z); baby.owner = 'eu'; baby.baby = true; baby.grow = 1; baby.hp = 5;
+    for (let t = 0; t < 2; t += 0.1) stepFauna(baby, vol, 0.1, { night: false, player: { x, y, z } });
+    expect(baby.baby).toBe(false); expect(baby.hp).toBe(10);
+  });
+  it('salmão cru só entra em amor no gato do dono; do outro dono recusa', () => {
+    const s = fresh(gen()), f = cat(1, 70, 1); f.owner = 'eu'; s.fauna = [f]; s.inventory.add(Item.SALMAO_CRU, 3); s.selected = 0; for (let i = 0; i < 9; i++) if (s.inventory.get(i)?.item === Item.SALMAO_CRU) s.selected = i;
+    expect(feedFaunaFromSlot(s, 0, 'ana').ok).toBe(false); expect(f.love).toBe(0);
+    expect(feedFaunaFromSlot(s, 0, 'eu').ok).toBe(true); expect(f.love).toBeGreaterThan(0);
+  });
+  it('isOpenSea: lagoa pequena não é mar, água aberta é', () => {
+    const pond = { get: (x: number, _y: number, z: number) => (Math.hypot(x, z) < 6 ? T.LAKE : T.AIR) } as unknown as TitanVolume;
+    const sea = { get: () => T.LAKE } as unknown as TitanVolume;
+    expect(isOpenSea(pond, 64, 0, 0)).toBe(false); expect(isOpenSea(sea, 64, 0, 0)).toBe(true);
   });
 });

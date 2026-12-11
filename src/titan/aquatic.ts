@@ -20,6 +20,7 @@ export const isShark = (k: FaunaKind): boolean => k === 'tubarao';
  * Solta Carne de Tubarão e rende XP. Nasce raro (`AMBIENT.shark*`) e longe de quem joga.
  */
 export const SHARK = {
+  seaRadius: 12, seaMin: 7, // só no mar (ADR 0259): água aberta num raio de 12 m em pelo menos 7 de 8 direções (lago pequeno não conta)
   hp: QUEEN.hp, width: 1.2, height: 1.0,
   swim: 1.6, chase: 3.6, wander: 8,          // m/s e m: a perseguição fica abaixo do nado do jogador sprintando? não: o jogador nada a 2,2 — ele alcança, mas sai da água para se salvar
   sight: 20, loseRange: 30, keepS: 3, rageS: 30,
@@ -132,4 +133,11 @@ export function findWaterSpot(vol: TitanVolume, x: number, z: number, y0: number
     return depth >= minDepth ? y - Math.min(below, depth - 1) : null;
   }
   return null;
+}
+
+/** O ponto (x, y, z) é mar aberto (ADR 0259): em pelo menos `SHARK.seaMin` de 8 direções há água na mesma altura a `SHARK.seaRadius` m. */
+export function isOpenSea(vol: TitanVolume, x: number, y: number, z: number): boolean {
+  let n = 0;
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; if (isLiquidCell(vol.get(Math.floor(x + Math.cos(a) * SHARK.seaRadius), y, Math.floor(z + Math.sin(a) * SHARK.seaRadius)))) n++; }
+  return n >= SHARK.seaMin;
 }
