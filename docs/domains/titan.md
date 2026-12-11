@@ -266,6 +266,8 @@ Regra original do Orvalis (sem equivalente na Wiki), nível 1–30 em `titan/pro
 
 **Profissões e títulos (ADR 0242, v0.346.0):** tabela `PROFESSIONS` em `progress.ts`, título derivado do contador (nunca guardado); evento `title`; só prestígio.
 
+**Fauna nova (ADR 0255, v0.359.0, entrega 1 — Salmão):** `titan/aquatic.ts` (`FISH`, `isFish`, `stepFish`, `findWaterSpot`; peixe ambiente: nada só em `isLiquidCell`, foge de quem chega, fora d'água cai e some em `dryS` s sem espólio), `AMBIENT.fishCap/fishTotal/fishChance` em `ambient.ts` (cardume de 1 a 5, fora da vila), espólio `Item.SALMAO_CRU`, `KILL_XP.salmao`; arte dos cinco mobs novos por `scripts/make-orvalis-fauna-nova.py`; protocolo 24. Esquilo, gato, hiena e tubarão: ver `NEXT_STEPS`.
+
 **Veneno (ADR 0254, v0.358.0):** `titan/vitals.ts` (`POISON`, `applyPoison`, `PlayerVitals.poison`); comida venenosa só por `FOOD_POISON_S`/`poisonOf` + `eatFromSlot`; Olho de Aranha em `FOOD`; receita `linha-fio`.
 
 **Teia (ADR 0253, v0.357.0):** `T.COBWEB` 502, `isCobweb`; `COBWEB_SLOW`/`inCobweb` em `physics.ts`; dureza 4 + `blockToolOf` = espada; `breakOrCollectBlock` remove sem item; gerada por `CAVE.web`/`MAZE.web` (Costa ≥ v123); modelo `teia` em `floraModel` (célula 253 do atlas de itens 4 × 64).

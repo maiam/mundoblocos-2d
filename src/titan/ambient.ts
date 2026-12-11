@@ -1,4 +1,5 @@
-import { type Fauna, isAmbient, newFauna } from './fauna';
+import { type Fauna, type FaunaKind, isAmbient, newFauna } from './fauna';
+import { FISH, findWaterSpot, isFish } from './aquatic';
 import { findSnakeSpot, isSnake } from './snake';
 import { findSpiderSpot, isSpider, QUEEN } from './spider';
 import { FLYER, findLeafPerch, isBatRoost, isFlyer } from './flyers';
@@ -17,6 +18,9 @@ export const AMBIENT = {
   spiderCap: 6,     // aranhas por jogador (a 48 m; ADR 0249; eram 3 na ADR 0252)
   spiderTotal: 16,  // teto de aranhas vivas na sala (eram 8)
   caveSpiderShare: 0.35, // fração das aranhas que são da caverna
+  fishCap: 8,       // peixes por jogador (a 48 m; ADR 0255)
+  fishTotal: 24,    // teto de peixes vivos na sala
+  fishChance: 0.5,
   total: 32,        // teto de voadores vivos na sala (eram 24)
   near: 10, far: 30, // anel de nascimento (m)
   count: 48,         // raio da contagem
@@ -46,7 +50,7 @@ export function tickAmbient(list: Fauna[], players: readonly P3[], vol: TitanVol
     if (isFlyer(f.kind) && inVillage(vol, f.body.x, f.body.z)) { list.splice(i, 1); continue; } // voo sobre a cerca da vila some (ADR 0252)
     if (f.gone || !players.some((p) => Math.hypot(f.body.x - p.x, f.body.z - p.z) <= AMBIENT.despawn)) list.splice(i, 1);
   }
-  let born = 0;
+  let born = 0, fish = list.reduce((n, f) => n + (isFish(f.kind) ? 1 : 0), 0);
   st.queenWait = Math.max(0, (st.queenWait ?? 0) - AMBIENT.everyS);
   const qs = vol.gen.queen;
   if (qs && st.queenWait <= 0 && !list.some((f) => f.kind === 'rainha')) { // a Rainha (ADR 0251): nasce na câmara com jogador por perto, mas a mais de `minSpawnDist` dela
@@ -70,6 +74,19 @@ export function tickAmbient(list: Fauna[], players: readonly P3[], vol: TitanVol
         const y = findSpiderSpot(vol, x, z, p.y);
         if (y === null) continue;
         list.push(spawn(counter, rng() < AMBIENT.caveSpiderShare ? 'aranhaCaverna' : 'aranha', x + 0.5, y, z + 0.5, rng)); born++; spiders++;
+        break;
+      }
+    }
+    if (fish < AMBIENT.fishTotal && list.reduce((n, f) => n + (isFish(f.kind) ? 1 : 0), 0) < AMBIENT.fishCap && rng() < AMBIENT.fishChance) { // cardume de salmões na água (ADR 0255): de 1 a 5 juntos
+      for (let t = 0; t < AMBIENT.tries; t++) {
+        const a = rng() * Math.PI * 2, r = AMBIENT.near + rng() * (AMBIENT.far - AMBIENT.near), x = Math.floor(p.x + Math.cos(a) * r), z = Math.floor(p.z + Math.sin(a) * r);
+        if (inVillage(vol, x, z) || findWaterSpot(vol, x, z, p.y, FISH.spawnDepth, 1) === null) continue;
+        const n = Math.min(1 + Math.floor(rng() * FISH.schoolMax), AMBIENT.fishCap - list.reduce((c, f) => c + (isFish(f.kind) && Math.hypot(f.body.x - p.x, f.body.z - p.z) <= AMBIENT.count ? 1 : 0), 0));
+        for (let i = 0; i < n && fish < AMBIENT.fishTotal; i++) { // cada um perto do ponto do cardume, onde houver água
+          const sx = x + Math.floor((rng() - 0.5) * 5), sz = z + Math.floor((rng() - 0.5) * 5), y = findWaterSpot(vol, sx, sz, p.y, FISH.spawnDepth, 1);
+          if (y === null) continue;
+          list.push(spawn(counter, 'salmao', sx + 0.5, y + 0.1, sz + 0.5, rng)); born++; fish++;
+        }
         break;
       }
     }
@@ -100,7 +117,7 @@ export function tickAmbient(list: Fauna[], players: readonly P3[], vol: TitanVol
   return born;
 }
 
-function spawn(counter: { n: number }, kind: 'passaro' | 'morcego' | 'cobra' | 'aranha' | 'aranhaCaverna' | 'rainha', x: number, y: number, z: number, rng: () => number): Fauna {
+function spawn(counter: { n: number }, kind: FaunaKind, x: number, y: number, z: number, rng: () => number): Fauna {
   const id = `a${counter.n++}`;
   const f = newFauna({ id, kind, x: Math.floor(x), y, z: Math.floor(z) }, Math.floor(rng() * 0x7fffffff));
   f.body.x = x; f.body.y = y; f.body.z = z; f.home = { x, z }; f.goal = { x, z };
