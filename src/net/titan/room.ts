@@ -12,7 +12,8 @@ import { bestToolSlot, clampToVillage, craftItem, craftToolFor, tableNear, deedL
 import { breakTotalMs, blockToolOf, toolAdvantage } from '../../titan/breaking';
 
 import { isBrazier, isCraftingTable, isFurnace, isDoor, isDoorOpen } from '../../titan/voxel';
-import { feedFaunaFromSlot, milkFaunaFromSlot } from '../../titan/faunaFeed';
+import { feedFaunaFromSlot, milkFaunaFromSlot, petCat } from '../../titan/faunaFeed';
+import { canPet } from '../../titan/critters';
 import { Item } from '../../titan/items';
 import { chestToData } from '../../titan/chest';
 import { stepFarejador, type Farejador } from '../../titan/creature';
@@ -481,14 +482,14 @@ export class TitanRoom {
     if (!this.world.fauna.some((e) => e.id === id)) return { ok: false };
     const hit = this.faunaNear(p, id);
     if (!hit) return { ok: false, msg: 'Longe demais' };
-    const r = p.view.inventory.get(p.view.selected)?.item === Item.BALDE_MADEIRA ? milkFaunaFromSlot(p.view, hit.idx) : feedFaunaFromSlot(p.view, hit.idx); // balde vazio na vaca: ordenha (ADR 0208)
+    const me = String(p.id), r = canPet(hit.f, me) ? petCat(p.view, hit.idx, me) : p.view.inventory.get(p.view.selected)?.item === Item.BALDE_MADEIRA ? milkFaunaFromSlot(p.view, hit.idx) : feedFaunaFromSlot(p.view, hit.idx, me, this.rand); // balde vazio na vaca: ordenha (ADR 0208)
     this.sinceFauna = TITAN_FAUNA_EVERY;
     return { ok: r.ok, ...(r.msg ? { msg: r.msg } : {}) };
   }
 
-  private wireFauna(f: Fauna): WireFauna {
+  private wireFauna(f: Fauna, viewer: string): WireFauna {
     const r2 = (v: number): number => Math.round(v * 100) / 100;
-    return { id: f.id, k: f.kind, x: r2(f.body.x), y: r2(f.body.y), z: r2(f.body.z), yaw: r2(f.yaw), ph: f.phase, b: f.baby ? 1 : 0, hp: f.hp, l: f.love > 0 ? 1 : 0, m: this.faunaMoving.get(f.id) ? 1 : 0, hu: Math.round(Math.min(f.hurt, 9) * 10) / 10, c: r2(f.clock) };
+    return { id: f.id, k: f.kind, x: r2(f.body.x), y: r2(f.body.y), z: r2(f.body.z), yaw: r2(f.yaw), ph: f.phase, b: f.baby ? 1 : 0, hp: f.hp, l: f.love > 0 ? 1 : 0, m: this.faunaMoving.get(f.id) ? 1 : 0, hu: Math.round(Math.min(f.hurt, 9) * 10) / 10, c: r2(f.clock), ...(f.owner !== undefined ? { o: f.owner === viewer ? 1 as const : 2 as const, ...(f.sit ? { s: 1 as const } : {}) } : {}) };
   }
 
   /** Morte: só vale com a vida zerada no último `state`; solta as pilhas, renasce e manda o renascer. */
@@ -568,6 +569,7 @@ export class TitanRoom {
       const ev = stepFishing(p.view, dt, this.rand);
       if (ev === 'bite') out.push(this.bobberMsg(p, 'bite')); else if (ev === 'lost') out.push(this.bobberMsg(p, 'lost'));
     }
+    for (const f of w.fauna) if (f.owner !== undefined && !list.some((q) => String(q.id) === f.owner)) { f.owner = undefined; f.sit = false; } // o dono saiu: o gato volta a ser selvagem (ADR 0257)
     const night = isNightTime(w.time);
     if (list.length && this.kind === 'orvalis' && tickAmbient(w.fauna, list.map((p) => ({ x: p.view.body.x, y: p.view.body.y, z: p.view.body.z })), w.volume, night, this.rand, this.ambientCounter, dt, this.ambientState)) this.sinceFauna = TITAN_FAUNA_EVERY; // passarinhos e morcegos nascem perto de quem joga (ADR 0206)
     if (list.length && w.fauna.length) { // fauna de fazenda (ADR 0124, 0138): passeia perto de algum jogador e foge ao ser ferida; nascer e crescer valem aqui
@@ -575,7 +577,7 @@ export class TitanRoom {
         let nd = Infinity, np: Player | null = null;
         for (const p of list) { const d = Math.hypot(f.body.x - p.view.body.x, f.body.z - p.view.body.z); if (d < nd) { nd = d; np = p; } }
         if (f.phase === 'wander' && nd > TITAN_FAUNA_SIM_RADIUS) continue;
-        const ev = stepFauna(f, w.volume, dt, isAmbient(f.kind) ? { night, player: (() => { const t = (f.target ? list.find((q) => String(q.id) === f.target) : null) ?? np; return t ? { x: t.view.body.x, y: t.view.body.y, z: t.view.body.z } : null; })() } : undefined);
+        const ev = stepFauna(f, w.volume, dt, isAmbient(f.kind) ? { night, player: (() => { const t = ((f.owner ?? f.target) ? list.find((q) => String(q.id) === (f.owner ?? f.target)) : null) ?? np; return t ? { x: t.view.body.x, y: t.view.body.y, z: t.view.body.z } : null; })() } : undefined);
         this.faunaMoving.set(f.id, ev.moving);
         if (ev.bite) { const t = (f.target ? list.find((q) => String(q.id) === f.target) : null) ?? np; if (t) { const bt = biteOf(f.kind); out.push({ to: t.id, msg: { t: 'hurt', damage: applyArmor(t.view.inventory, bt.damage).damage, kind: bt.hurt, fx: f.body.x, fz: f.body.z } }); } } // o morcego ferido revida em quem o feriu (ADR 0206 e 0207)
       }
@@ -621,7 +623,7 @@ export class TitanRoom {
       this.sinceFauna = 0;
       for (const p of list) {
         const near = w.fauna.map((f) => ({ f, d: Math.hypot(f.body.x - p.view.body.x, f.body.z - p.view.body.z) })).filter((e) => e.d <= TITAN_FAUNA_SHOW_RADIUS).sort((a, b) => a.d - b.d).slice(0, TITAN_FAUNA_SHOW_MAX);
-        out.push({ to: p.id, msg: { t: 'fauna', list: near.map((e) => this.wireFauna(e.f)) } });
+        out.push({ to: p.id, msg: { t: 'fauna', list: near.map((e) => this.wireFauna(e.f, String(p.id))) } });
       }
     }
     this.sinceCreatures += dt; this.sinceFurnaces += dt;

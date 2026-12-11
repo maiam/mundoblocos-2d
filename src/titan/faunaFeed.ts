@@ -1,4 +1,5 @@
 import { feedFauna } from './fauna';
+import { canPet, canTame, tryTame } from './critters';
 import { FAUNA_KINDS } from './fauna';
 import { Item } from './items';
 import { maxDurability } from './wear';
@@ -9,9 +10,13 @@ import type { TitanSession } from './session';
  * adulto em amor ou descansando não aceita e não gasta. Sem DOM.
  */
 export interface FeedAction { ok: boolean; consumed: boolean; msg?: string }
-export function feedFaunaFromSlot(s: TitanSession, index: number): FeedAction {
+export function feedFaunaFromSlot(s: TitanSession, index: number, owner = 'eu', roll: () => number = Math.random): FeedAction {
   const f = s.fauna[index], stack = s.inventory.get(s.selected);
   if (!f || !stack) return { ok: false, consumed: false };
+  if (canTame(f, stack.item)) { // gato selvagem + salmão cru (ADR 0257): o peixe se gasta; doma com 1/3 de chance
+    s.inventory.consume(s.selected); s.metaRev++;
+    return tryTame(f, owner, roll()) ? { ok: true, consumed: true, msg: 'O gato agora é seu' } : { ok: true, consumed: true, msg: 'O gato come o peixe e desconfia' };
+  }
   const r = feedFauna(f, stack.item);
   const name = FAUNA_KINDS[f.kind].name;
   if (!r.ok) return { ok: false, consumed: false, msg: r.reason === 'love' ? `${name} já está em amor` : r.reason === 'rest' ? `${name} ainda descansa` : undefined };
@@ -32,4 +37,12 @@ export function milkFaunaFromSlot(s: TitanSession, index: number): FeedAction {
   s.metaRev++;
   if (maxDurability(stack.item) !== null && s.inventory.damage(s.selected, 1)?.broken) return { ok: true, consumed: true, msg: 'Balde de Madeira quebrou' };
   return { ok: true, consumed: true, msg: 'Balde com leite' };
+}
+
+/** Tocar no próprio gato domesticado: senta ou levanta (ADR 0257). */
+export function petCat(s: TitanSession, index: number, owner = 'eu'): FeedAction {
+  const f = s.fauna[index];
+  if (!f || !canPet(f, owner)) return { ok: false, consumed: false };
+  f.sit = !f.sit; s.metaRev++;
+  return { ok: true, consumed: false, msg: f.sit ? 'O gato sentou' : 'O gato levantou' };
 }

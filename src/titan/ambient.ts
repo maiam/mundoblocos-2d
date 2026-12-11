@@ -57,6 +57,7 @@ export function tickAmbient(list: Fauna[], players: readonly P3[], vol: TitanVol
     if (!isAmbient(f.kind)) continue;
     if (f.kind === 'rainha' && f.gone) st.queenWait = QUEEN.respawnS; // abatida: volta em 10 min
     if (isFlyer(f.kind) && inVillage(vol, f.body.x, f.body.z)) { list.splice(i, 1); continue; } // voo sobre a cerca da vila some (ADR 0252)
+    if (f.kind === 'gato' && f.owner !== undefined) continue; // gato domesticado não some (ADR 0257)
     if (f.gone || !players.some((p) => Math.hypot(f.body.x - p.x, f.body.z - p.z) <= AMBIENT.despawn)) list.splice(i, 1);
   }
   let born = 0, fish = list.reduce((n, f) => n + (f.kind === 'salmao' ? 1 : 0), 0);
@@ -97,7 +98,7 @@ export function tickAmbient(list: Fauna[], players: readonly P3[], vol: TitanVol
       }
     }
     const vil = vol.gen.village;
-    if (vil && rng() < AMBIENT.catChance && list.reduce((n, f) => n + (f.kind === 'gato' ? 1 : 0), 0) < AMBIENT.catTotal && Math.hypot(p.x - (vil.x0 + vil.x1) / 2, p.z - (vil.z0 + vil.z1) / 2) <= AMBIENT.catRange + (vil.x1 - vil.x0) / 2) { // gato só dentro do muro da vila (ADR 0255)
+    if (vil && rng() < AMBIENT.catChance && list.reduce((n, f) => n + (f.kind === 'gato' && f.owner === undefined ? 1 : 0), 0) < AMBIENT.catTotal && Math.hypot(p.x - (vil.x0 + vil.x1) / 2, p.z - (vil.z0 + vil.z1) / 2) <= AMBIENT.catRange + (vil.x1 - vil.x0) / 2) { // gato só dentro do muro da vila (ADR 0255)
       for (let t = 0; t < AMBIENT.caveTries; t++) {
         const x = vil.x0 + Math.floor(rng() * (vil.x1 - vil.x0 + 1)), z = vil.z0 + Math.floor(rng() * (vil.z1 - vil.z0 + 1));
         if (Math.hypot(x - p.x, z - p.z) > AMBIENT.count || Math.hypot(x - p.x, z - p.z) < AMBIENT.near) continue;
