@@ -70,3 +70,14 @@ describe('tubarão', () => {
     for (const f of sh) expect(isLiquidCell(s.volume.get(Math.floor(f.body.x), Math.floor(f.body.y + 0.5), Math.floor(f.body.z)))).toBe(true);
   });
 });
+
+describe('carnes assadas de hiena e tubarão (ADR 0256)', () => {
+  it('receitas de Fornalha do Orvalis, itens 256/257 comestíveis (hiena 8/12,8, tubarão 6/9,6 como o salmão)', async () => {
+    const { RECIPES } = await import('../recipes');
+    const h = RECIPES.find((r) => r.id === 'assar-hiena')!, t = RECIPES.find((r) => r.id === 'assar-tubarao')!;
+    expect(h).toMatchObject({ station: 'furnace', world: 'orvalis', result: { item: Item.CARNE_HIENA_ASSADA, count: 1 }, ingredients: [{ item: Item.CARNE_HIENA, count: 1 }] });
+    expect(t).toMatchObject({ station: 'furnace', world: 'orvalis', result: { item: Item.CARNE_TUBARAO_ASSADA, count: 1 }, ingredients: [{ item: Item.CARNE_TUBARAO, count: 1 }] });
+    expect(Item.CARNE_HIENA_ASSADA).toBe(256); expect(Item.CARNE_TUBARAO_ASSADA).toBe(257); expect(isItem(257)).toBe(true); expect(isItem(258)).toBe(false);
+    expect(foodOf(256)).toEqual({ hunger: 8, saturation: 12.8 }); expect(foodOf(257)).toEqual(foodOf(Item.SALMAO_ASSADO));
+  });
+});

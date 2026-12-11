@@ -43,6 +43,8 @@ F.MAT.update({
     'olhoA': [(70, 10, 24), (130, 18, 40), (176, 36, 56), (224, 90, 100)],
     'carneH': [(104, 52, 44), (150, 78, 64), (192, 108, 88), (228, 150, 128)],
     'carneT': [(120, 84, 92), (170, 124, 132), (206, 160, 166), (236, 196, 200)],
+    'carneHA': [(70, 34, 24), (110, 56, 38), (150, 86, 54), (196, 128, 84)],
+    'carneTA': [(84, 56, 52), (128, 88, 78), (170, 122, 104), (210, 164, 140)],
     'fogo': [(180, 50, 20), (236, 110, 30), (255, 170, 50), (255, 235, 130)],
 })
 
@@ -406,7 +408,7 @@ def diamante():
 
 def todos():
     d = {'diamante': diamante(), 'cobre_bruto': bruto('cobre'), 'ferro_bruto': bruto('ferro'), 'lingote_cobre': lingote('cobre'), 'lingote_ferro': lingote('ferro'), 'ouro_bruto': bruto('ouro'), 'lingote_ouro': lingote('ouro'), 'maca': maca(), 'haste_madeira': haste(), 'bola_argila': bola_argila(), 'tijolo': tijolo(), 'trigo': trigo(), 'cenoura': cenoura(), 'batata': batata(), 'tomate': tomate(), 'fogueira': fogueira(), 'tocha': tocha(), 'balde_madeira': balde_madeira(False), 'balde_madeira_agua': balde_madeira(True), 'balde_madeira_leite': balde_madeira(False, True)}
-    d['fio'] = fio(); d['olho_aranha'] = olho_aranha(); d['carne_hiena'] = carne('carneH'); d['carne_tubarao'] = carne('carneT')
+    d['fio'] = fio(); d['olho_aranha'] = olho_aranha(); d['carne_hiena'] = carne('carneH'); d['carne_tubarao'] = carne('carneT'); d['carne_hiena_assada'] = carne('carneHA'); d['carne_tubarao_assada'] = carne('carneTA')
     for e in MUDAS:
         d[f'muda_{e}'] = muda(e)
     d['cogumelo_vermelho'] = cogumelo('vermelho'); d['cogumelo_azul'] = cogumelo('azul')  # ainda fora de `itens.json`: entram com o item
