@@ -19,5 +19,11 @@
 - Rede: `WireFauna.k` ganha `esquilo` e `gato` (protocolo segue 24). Arte: atlas dos dois entram em `render/art/titan.ts`.
 - Casas: não abrem portas; entram pelas abertas (as dos NPCs). Testes: `esquiloGato.test.ts`.
 
+## Entrega 3 — Hiena (v0.361.0)
+- Reusa `stepSpider` (`spider.ts`) sem ser aranha: `isHyena`, `HYENA` (vida 16 e alcance 1,5 = `SPIDER.aranha`; caixa 0,9 × 1,1 do desenho), dano e mordida = `SPIDER.damage`/`biteGapS` (2 a cada 1 s); **agressiva também no claro** (`dark` sempre verdadeiro), vê a 16 m, revida (`rageS` da aranha). `findSpiderSpot` ganhou `lightMax` (a hiena nasce com qualquer luz).
+- Nasce só onde há salão (`TerrainGen.inHall`: salão e labirinto da Costa): `AMBIENT.hyenaCap` 3 por jogador, `hyenaTotal` 8, `hyenaChance` 0,5. Fora do save; não conta como aranha (não solta Fio nem Olho).
+- Espólio: 1–2 **Carne de Hiena** (item 254, crua, fome 3 / saturação 1,8 como as outras carnes cruas; sem receita de assar); XP = aranha comum (5, nível 3). Ícone 16 px por `make-orvalis-itens16.py` (a Carne de Tubarão, 255, já gerada, entra com o tubarão). Atlas de itens 4 × 64: cabe até o 256.
+- Rede: `WireFauna.k` e `hurt.kind` ganham `hiena` (aviso "A hiena te mordeu."). Testes: `hiena.test.ts`.
+
 ## Pendências
 Entregas 2–4. Limitação prevista para o esquilo e o gato: a fauna não abre portas, então só entram em casas por porta aberta (NPCs as abrem); abrir portas exigiria sincronizá-las como as dos NPCs (nova proposta se o dono quiser).

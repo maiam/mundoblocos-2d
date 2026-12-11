@@ -19,6 +19,13 @@ export const isSpider = (k: FaunaKind): boolean => k === 'aranha' || k === 'aran
  */
 export const QUEEN = { hp: 100, width: 2.2, height: 1.2, biteRange: 2.4, damage: 6, biteGapS: 1.5, chaseSpeed: 3.6, sight: 20, leash: 14, respawnS: 600, awake: 40, minSpawnDist: 12, rageS: 30 } as const;
 
+/**
+ * **Hiena** (ADR 0255; invenção do Orvalis, sem Wiki): vive no salão e no labirinto da caverna, **agressiva mesmo no claro** e com a vida, o dano e a mordida da **aranha comum** (decisão do dono: iguais às da `SPIDER.aranha`).
+ * Usa o mesmo passo da aranha (`stepSpider`) sem ser aranha (`isSpider` é falso: não solta Fio/Olho nem entra na contagem das aranhas). Solta Carne de Hiena e rende XP.
+ */
+export const isHyena = (k: FaunaKind): boolean => k === 'hiena';
+export const HYENA = { hp: 16, width: 0.9, height: 1.1, biteRange: 1.5 } as const; // vida e alcance = aranha comum; caixa do desenho (adaptação)
+
 export const SPIDER = {
   aranha: { hp: 16, width: 1.4, height: 0.9, biteRange: 1.5 },
   aranhaCaverna: { hp: 12, width: 0.7, height: 0.5, biteRange: 1.0 },
@@ -51,8 +58,8 @@ export function stepSpider(f: Fauna, vol: TitanVolume, dt: number, env: FlyEnv):
   f.clock += dt; f.t += dt; f.hurt += dt;
   if (f.baby) f.baby = false;
   if (f.bite !== undefined && f.bite > 0) f.bite -= dt;
-  const b = f.body, pl = env.player, queen = f.kind === 'rainha', K = queen ? QUEEN : SPIDER[f.kind as 'aranha' | 'aranhaCaverna'];
-  const dark = queen || spiderLight(vol, Math.floor(b.x), Math.floor(b.y + 0.1), Math.floor(b.z)) <= SPIDER.darkMax;
+  const b = f.body, pl = env.player, queen = f.kind === 'rainha', hyena = isHyena(f.kind), K = queen ? QUEEN : hyena ? HYENA : SPIDER[f.kind as 'aranha' | 'aranhaCaverna'];
+  const dark = queen || hyena || spiderLight(vol, Math.floor(b.x), Math.floor(b.y + 0.1), Math.floor(b.z)) <= SPIDER.darkMax;
   const d = pl ? Math.hypot(b.x - pl.x, b.z - pl.z) : Infinity;
   const sight = queen ? QUEEN.sight : SPIDER.sight, leashed = queen && Math.hypot(b.x - f.home.x, b.z - f.home.z) > QUEEN.leash;
   const sees = !!pl && dark && !leashed && d <= sight && Math.abs(b.y - pl.y) < 6;
@@ -86,14 +93,14 @@ export function stepSpider(f: Fauna, vol: TitanVolume, dt: number, env: FlyEnv):
  * Onde a aranha nasce: célula de ar no salão da caverna (`gen.inHall`) sobre chão sólido (nunca o lago), com mais um bloco de ar em cima e luz ≤ `spawnLightMax`.
  * Procura de `y0 + 10` até `y0 − 10` na coluna; `y` é a célula do bicho; `null` se não serve (ou se o terreno não tem salão).
  */
-export function findSpiderSpot(vol: TitanVolume, x: number, z: number, y0: number): number | null {
+export function findSpiderSpot(vol: TitanVolume, x: number, z: number, y0: number, lightMax: number = SPIDER.spawnLightMax): number | null {
   const inHall = vol.gen.inHall;
   if (!inHall) return null;
   for (let y = Math.floor(y0) + 10; y >= Math.floor(y0) - 10; y--) {
     const below = vol.get(x, y - 1, z);
     if (!isSolid(below) || below === T.LAKE) continue;
     if (vol.get(x, y, z) !== T.AIR || vol.get(x, y + 1, z) !== T.AIR || !inHall.call(vol.gen, x, y, z)) return null; // o primeiro chão da coluna decide
-    return spiderLight(vol, x, y, z) <= SPIDER.spawnLightMax ? y : null;
+    return spiderLight(vol, x, y, z) <= lightMax ? y : null;
   }
   return null;
 }

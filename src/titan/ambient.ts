@@ -19,6 +19,8 @@ export const AMBIENT = {
   spiderCap: 6,     // aranhas por jogador (a 48 m; ADR 0249; eram 3 na ADR 0252)
   spiderTotal: 16,  // teto de aranhas vivas na sala (eram 8)
   caveSpiderShare: 0.35, // fração das aranhas que são da caverna
+  hyenaCap: 3,      // hienas por jogador (a 48 m; ADR 0255), só no salão e no labirinto
+  hyenaTotal: 8, hyenaChance: 0.5,
   squirrelCap: 4,   // esquilos por jogador (a 48 m; ADR 0255)
   squirrelTotal: 12, squirrelChance: 0.3,
   catTotal: 3,      // gatos vivos na sala (só na vila)
@@ -113,6 +115,15 @@ export function tickAmbient(list: Fauna[], players: readonly P3[], vol: TitanVol
           if (y === null) continue;
           list.push(spawn(counter, 'salmao', sx + 0.5, y + 0.1, sz + 0.5, rng)); born++; fish++;
         }
+        break;
+      }
+    }
+    if (vol.gen.inHall && list.reduce((n, f) => n + (f.kind === 'hiena' ? 1 : 0), 0) < AMBIENT.hyenaTotal && list.reduce((n, f) => n + (f.kind === 'hiena' && Math.hypot(f.body.x - p.x, f.body.z - p.z) <= AMBIENT.count ? 1 : 0), 0) < AMBIENT.hyenaCap && rng() < AMBIENT.hyenaChance) { // hienas no salão da caverna (ADR 0255): agressivas, nascem mesmo com luz
+      for (let t = 0; t < AMBIENT.caveTries; t++) {
+        const a = rng() * Math.PI * 2, r = AMBIENT.near + rng() * (AMBIENT.far - AMBIENT.near), x = Math.floor(p.x + Math.cos(a) * r), z = Math.floor(p.z + Math.sin(a) * r);
+        const y = findSpiderSpot(vol, x, z, p.y, 15);
+        if (y === null) continue;
+        list.push(spawn(counter, 'hiena', x + 0.5, y, z + 0.5, rng)); born++;
         break;
       }
     }

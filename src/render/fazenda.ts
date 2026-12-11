@@ -48,7 +48,7 @@ export class FazendaView {
   private readonly flashMats = {} as Record<FazendaKey, THREE.MeshBasicMaterial>;
   private readonly geos: Record<string, THREE.BufferGeometry> = {};
   private readonly rests = {} as Record<FazendaKey, Map<string, [number, number, number]>>;
-  private readonly pool: Record<FazendaKey, Rig[]> = { porco: [], vaca: [], ovelha: [], galinha: [], passaro: [], passaroAmarelo: [], morcego: [], cobra: [], aranha: [], aranhaCaverna: [], rainha: [], salmao: [], esquilo: [], gato: [] };
+  private readonly pool: Record<FazendaKey, Rig[]> = { porco: [], vaca: [], ovelha: [], galinha: [], passaro: [], passaroAmarelo: [], morcego: [], cobra: [], aranha: [], aranhaCaverna: [], rainha: [], salmao: [], esquilo: [], gato: [], hiena: [] };
 
   constructor(private readonly scene: THREE.Scene, private readonly models: FazendaModels, images: Record<FazendaKey, HTMLImageElement>, patch: (m: THREE.MeshBasicMaterial) => void) {
     for (const kind of Object.keys(this.pool) as FazendaKey[]) {
@@ -82,7 +82,7 @@ export class FazendaView {
 
   /** Desenha a lista (pés, giro e pose de cada animal); o que sobra no pool some. */
   set(list: readonly FazendaItem[]): void {
-    const used: Record<FazendaKey, number> = { porco: 0, vaca: 0, ovelha: 0, galinha: 0, passaro: 0, passaroAmarelo: 0, morcego: 0, cobra: 0, aranha: 0, aranhaCaverna: 0, rainha: 0, salmao: 0, esquilo: 0, gato: 0 };
+    const used: Record<FazendaKey, number> = { porco: 0, vaca: 0, ovelha: 0, galinha: 0, passaro: 0, passaroAmarelo: 0, morcego: 0, cobra: 0, aranha: 0, aranhaCaverna: 0, rainha: 0, salmao: 0, esquilo: 0, gato: 0, hiena: 0 };
     for (const it of list) {
       const key: FazendaKey = it.kind === 'passaro' && it.variant === 1 ? 'passaroAmarelo' : it.kind, pool = this.pool[key], i = used[key]++;
       const rig = pool[i] ?? (pool[i] = this.make(key));

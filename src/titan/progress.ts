@@ -43,7 +43,7 @@ export const KILL_XP: Readonly<Record<string, Reward>> = {
   cobra: { xp: 8, level: 3 },
   aranha: { xp: 5, level: 3 }, aranhaCaverna: { xp: 5, level: 3 }, rainha: { xp: 60, level: 8 }, // rainha: ADR 0251; aranhas: Wiki, 5 de XP (ADR 0249)
   morcego: { xp: 6, level: 2 },
-  passaro: { xp: 2, level: 1 }, salmao: { xp: 2, level: 1 }, // salmão: ADR 0255
+  passaro: { xp: 2, level: 1 }, salmao: { xp: 2, level: 1 }, hiena: { xp: 5, level: 3 }, // hiena = aranha comum (ADR 0255) // salmão: ADR 0255
   porco: { xp: 3, level: 1 }, vaca: { xp: 3, level: 1 }, ovelha: { xp: 3, level: 1 }, galinha: { xp: 2, level: 1 },
 };
 /** Nível do mob (ADR 0246): só informativo, o `level` de `KILL_XP` (a vida e o dano seguem fixos, como na Wiki); `null` para o que não tem recompensa. */

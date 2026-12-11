@@ -41,6 +41,8 @@ F.MAT.update({
     'maca': [(120, 24, 28), (186, 40, 40), (226, 72, 62), (248, 132, 116)],
     'fio': [(150, 150, 156), (196, 196, 204), (226, 226, 232), (250, 250, 252)],
     'olhoA': [(70, 10, 24), (130, 18, 40), (176, 36, 56), (224, 90, 100)],
+    'carneH': [(104, 52, 44), (150, 78, 64), (192, 108, 88), (228, 150, 128)],
+    'carneT': [(120, 84, 92), (170, 124, 132), (206, 160, 166), (236, 196, 200)],
     'fogo': [(180, 50, 20), (236, 110, 30), (255, 170, 50), (255, 235, 130)],
 })
 
@@ -166,6 +168,17 @@ def fio():
     c.line(12, 12, 14, 14, 'fio', tone=1); c.line(3, 5, 2, 3, 'fio', tone=1)
     for p_ in ((6, 6), (7, 6), (9, 7)):
         c.put(p_[0], p_[1], 'fio', 3)  # brilho
+    return c.render()
+
+
+def carne(pal):
+    """Pedaço de carne crua (ADR 0255): bife irregular com veio mais claro e um osso saindo pelo canto de cima à direita."""
+    c = C()
+    c.ellipse(7.5, 9, 5.2, 4.0, pal, 1)
+    c.ellipse(7.5, 9, 3.8, 2.8, pal, 2)
+    c.line(4, 8, 9, 11, pal, tone=3); c.line(5, 10, 8, 12, pal, tone=0)
+    c.put(6, 7, pal, 3); c.put(7, 7, pal, 3)
+    c.line(10, 6, 13, 3, 'fio', tone=2); c.put(13, 2, 'fio', 3); c.put(14, 3, 'fio', 3); c.put(12, 4, 'fio', 1)
     return c.render()
 
 
@@ -393,7 +406,7 @@ def diamante():
 
 def todos():
     d = {'diamante': diamante(), 'cobre_bruto': bruto('cobre'), 'ferro_bruto': bruto('ferro'), 'lingote_cobre': lingote('cobre'), 'lingote_ferro': lingote('ferro'), 'ouro_bruto': bruto('ouro'), 'lingote_ouro': lingote('ouro'), 'maca': maca(), 'haste_madeira': haste(), 'bola_argila': bola_argila(), 'tijolo': tijolo(), 'trigo': trigo(), 'cenoura': cenoura(), 'batata': batata(), 'tomate': tomate(), 'fogueira': fogueira(), 'tocha': tocha(), 'balde_madeira': balde_madeira(False), 'balde_madeira_agua': balde_madeira(True), 'balde_madeira_leite': balde_madeira(False, True)}
-    d['fio'] = fio(); d['olho_aranha'] = olho_aranha()
+    d['fio'] = fio(); d['olho_aranha'] = olho_aranha(); d['carne_hiena'] = carne('carneH'); d['carne_tubarao'] = carne('carneT')
     for e in MUDAS:
         d[f'muda_{e}'] = muda(e)
     d['cogumelo_vermelho'] = cogumelo('vermelho'); d['cogumelo_azul'] = cogumelo('azul')  # ainda fora de `itens.json`: entram com o item

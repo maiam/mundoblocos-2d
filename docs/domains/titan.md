@@ -268,6 +268,8 @@ Regra original do Orvalis (sem equivalente na Wiki), nível 1–30 em `titan/pro
 
 **Fauna nova (ADR 0255, v0.359.0, entrega 1 — Salmão):** `titan/aquatic.ts` (`FISH`, `isFish`, `stepFish`, `findWaterSpot`; peixe ambiente: nada só em `isLiquidCell`, foge de quem chega, fora d'água cai e some em `dryS` s sem espólio), `AMBIENT.fishCap/fishTotal/fishChance` em `ambient.ts` (cardume de 1 a 5, fora da vila), espólio `Item.SALMAO_CRU`, `KILL_XP.salmao`; arte dos cinco mobs novos por `scripts/make-orvalis-fauna-nova.py`; protocolo 24. Esquilo, gato, hiena e tubarão: ver `NEXT_STEPS`.
 
+**Hiena (ADR 0255, v0.361.0, entrega 3):** `isHyena`/`HYENA` em `titan/spider.ts` (reusa `stepSpider`; sempre agressiva; vida/dano/mordida da aranha comum), `AMBIENT.hyena*` (só onde há `inHall`), espólio `Item.CARNE_HIENA` (254, `foodOf` 3/1,8), `KILL_XP.hiena`.
+
 **Esquilo e gato (ADR 0255, v0.360.0, entrega 2):** `titan/critters.ts` (`CRITTER`, `isCritter`, `stepCritter`, `findCritterSpot`): ambiente terrestre passivo, foge de quem chega, sem espólio; gato limitado a `TerrainGen.village`; `AMBIENT.squirrel*`/`cat*`.
 
 **Veneno (ADR 0254, v0.358.0):** `titan/vitals.ts` (`POISON`, `applyPoison`, `PlayerVitals.poison`); comida venenosa só por `FOOD_POISON_S`/`poisonOf` + `eatFromSlot`; Olho de Aranha em `FOOD`; receita `linha-fio`.
