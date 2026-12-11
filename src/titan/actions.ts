@@ -1,7 +1,7 @@
 import { tickWater } from './water';
 import { applyHeroBonuses, awardCrop, awardFish, awardOre, bonusOf } from './progress';
 import { hoeResult, shovelResult } from './soil';
-import { isMilkBucket, bedItemOf, blockOfItem, dropCountOf, foodOf, bucketEmptied, bucketFilled, isBoatItem, isBow, isBucket, isBucketEmpty, isHoe, isPick, isShovel, Item, ITEM_NAMES, itemOfBlock, maxStack } from './items';
+import { poisonOf, isMilkBucket, bedItemOf, blockOfItem, dropCountOf, foodOf, bucketEmptied, bucketFilled, isBoatItem, isBow, isBucket, isBucketEmpty, isHoe, isPick, isShovel, Item, ITEM_NAMES, itemOfBlock, maxStack } from './items';
 import type { Drop } from './save';
 import { newBobber, rollFish } from './fishing';
 import { watchCoral } from './coral';
@@ -18,7 +18,7 @@ import { isSapling, isMushroom, isCobweb, isSmallPlant, mushroomSoil, saplingSoi
 import { BODY_HALF, BODY_HEIGHT, canPlaceAt, EYE_HEIGHT, newBody, type Hit } from './physics';
 import { BOW_MIN_PROGRESS, bowPower, bowProgress, newArrow } from './arrow';
 import type { TitanSession } from './session';
-import { eat, revive } from './vitals';
+import { applyPoison, eat, revive } from './vitals';
 import { maxDurability, wearCost, type WearAction } from './wear';
 import { type Inventory, SLOTS } from './inventory';
 import { applyDisplace, planDisplace, settleDrops, stepDrops } from './drops';
@@ -439,7 +439,9 @@ export function eatFromSlot(s: TitanSession, slot: number): ActionResult {
   const food = stack ? foodOf(stack.item) : null;
   if (!stack || !food) return { ok: false };
   if (!eat(s.vitals, food)) return { ok: false, msg: 'Sem fome agora' };
+  const poison = poisonOf(stack.item); // veneno do alimento (ADR 0254)
   s.inventory.consume(slot);
+  if (poison > 0) { applyPoison(s.vitals, poison); return { ok: true, msg: 'Você foi envenenado' }; }
   return { ok: true };
 }
 

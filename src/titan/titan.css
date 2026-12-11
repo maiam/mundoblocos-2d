@@ -258,6 +258,7 @@ body.titan-aim-finger .titan-bowbar { display: none; }
 
 /* Ficha do personagem (ADR 0240) e vida em 2 fileiras (Vigor) */
 .titan-mark[hidden] { display: none; }
+.titan-bar.titan-hp.poisoned .titan-mark { filter: hue-rotate(75deg) saturate(0.8); } /* veneno (ADR 0254) */
 .titan-bar.titan-hp { flex: none; flex-wrap: wrap-reverse; width: calc(10 * (var(--hudm) + 1px)); }
 .titan-panel .titan-sheetbtn { position: absolute; right: 150px; top: 0; }
 .titan-sheetview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); gap: 8px; flex: 1 1 auto; min-height: 0; overflow-y: auto; touch-action: pan-y; }

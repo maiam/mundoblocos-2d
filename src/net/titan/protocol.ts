@@ -90,7 +90,7 @@ export type TitanServerMessage =
   | { t: 'joined'; p: TitanPlayerInfo }
   | { t: 'left'; id: number }
   | { t: 'players'; list: TitanPlayerInfo[] }
-  | { t: 'applied'; seq: number; ok: boolean; msg?: string; open?: boolean; /** Golpe que acertou: dano efetivo `d`, crítico `c` e abate `k` (ADR 0189). */ hit?: { d: number; c?: 1; k?: 1 }; bag: InventoryData; fed?: Pick<VitalsData, 'hunger' | 'saturation'> }
+  | { t: 'applied'; seq: number; ok: boolean; msg?: string; open?: boolean; /** Golpe que acertou: dano efetivo `d`, crítico `c` e abate `k` (ADR 0189). */ hit?: { d: number; c?: 1; k?: 1 }; bag: InventoryData; fed?: Pick<VitalsData, 'hunger' | 'saturation'> & { poison?: number } }
   | { t: 'edits'; cells: Edit[] }
   /** Farejadores perto de algum jogador (estado de desenho e de mira). */
   | { t: 'creatures'; list: WireCreature[] }

@@ -275,6 +275,7 @@ export async function startTitan(canvas: HTMLCanvasElement, search: string, stor
     if (f !== hudKey.hunger) { hudKey.hunger = f; paintMarks(hungerMarks, 2, f); }
     if (a !== hudKey.air) { hudKey.air = a; paintMarks(airMarks, 0, a); }
     const sh = Math.round((vitals.shield / SHIELD_MAX) * 100); if (sh !== hudKey.shield) { hudKey.shield = sh; shieldFill.style.width = `${sh}%`; shieldBar.classList.toggle('full', sh >= 100); }
+    hpBar.classList.toggle('poisoned', vitals.poison > 0); // veneno (ADR 0254): corações esverdeados
     airBar.hidden = !(submerged || vitals.air < vitals.maxAir - 0.01);
   }
   paintVitals(false);

@@ -266,6 +266,8 @@ Regra original do Orvalis (sem equivalente na Wiki), nível 1–30 em `titan/pro
 
 **Profissões e títulos (ADR 0242, v0.346.0):** tabela `PROFESSIONS` em `progress.ts`, título derivado do contador (nunca guardado); evento `title`; só prestígio.
 
+**Veneno (ADR 0254, v0.358.0):** `titan/vitals.ts` (`POISON`, `applyPoison`, `PlayerVitals.poison`); comida venenosa só por `FOOD_POISON_S`/`poisonOf` + `eatFromSlot`; Olho de Aranha em `FOOD`; receita `linha-fio`.
+
 **Teia (ADR 0253, v0.357.0):** `T.COBWEB` 502, `isCobweb`; `COBWEB_SLOW`/`inCobweb` em `physics.ts`; dureza 4 + `blockToolOf` = espada; `breakOrCollectBlock` remove sem item; gerada por `CAVE.web`/`MAZE.web` (Costa ≥ v123); modelo `teia` em `floraModel` (célula 253 do atlas de itens 4 × 64).
 
 **Ambiente (ADR 0252, v0.356.0):** chuva atenuada por `skyLight` do olho (`RAIN_SHELTER_MIN`, `skyOpen`); `tickAmbient` tira voadores da vila (`inVillage`, `villageMargin`); densidades só em `AMBIENT` (nunca valor solto).
