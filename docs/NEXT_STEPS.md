@@ -8,6 +8,7 @@ Para escolher o próximo lote de arte, consulte o [Guia de itens e texturas](GUI
 **Regra do dono do produto:** nenhuma regra de mundo é implementada ou alterada sem consultar a Minecraft Wiki, apresentar o estado atual, formular a proposta e receber a **aprovação**. As 30 regras de [`AUDITORIA_REGRAS.md`](AUDITORIA_REGRAS.md) estão **pendentes** (uma por vez, na ordem que o dono escolher). **Os "próximos passos recomendados" abaixo (Braseiro, cama, minério, fauna…) são regras de mundo: só entram depois do ciclo da regra correspondente.**
 **Pincelada e normais (ADR 0232, v0.328.0):** feitos; medir desempenho em celular (`?fps=1`) e aceite visual; decidir se pincelamos pedra/areia/madeira e se o Titã liga o relevo; normais para modelos, mobs e mão; sem servidor.
 
+**Fauna nova (ADR 0255, aprovada pelo dono):** feita a entrega 1 (Salmão, v0.359.0); próximas, em ordem: 2) Esquilo e gato (`titan/critters.ts`, floresta/vila; só entram em casa por porta aberta), 3) Hiena (reusa `stepSpider`, carne + XP, item 254), 4) Tubarão (`aquatic.ts`, item 255, carne + XP). Cada uma estende `WireFauna.k`/`hurt.kind` sem novo bump.
 **Fio e Olho (ADR 0254, v0.358.0, feitos):** sobram os olhos emissivos e a investida da Rainha (propostas à parte, ADR 0116).
 
 **Teia (ADR 0253, v0.357.0, feita):** falta só polimento opcional (som próprio da teia, teias de corpo em becos sem saída, aranhas que tecem) — cada regra nova pede proposta ADR 0116.

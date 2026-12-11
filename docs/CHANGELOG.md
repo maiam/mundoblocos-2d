@@ -1,5 +1,7 @@
 # Changelog
 
+## Orvalis v0.359.0 — Salmão (11/12/2026, protocolo 24)
+- **ADR 0255 (entrega 1 de 4 da fauna nova).** Salmão: peixe ambiente passivo (vida 3, cardume de 1 a 5, foge de quem chega), nada em 3D só na água (`titan/aquatic.ts`), solta 1 Salmão Cru, 2 de XP; some sem espólio se encalhar. Arte dos cinco mobs novos em `make-orvalis-fauna-nova.py` (só o salmão entra no jogo agora). Servidor com pacote novo.
 ## Orvalis v0.358.0 — Fio e Olho de Aranha ganham uso (11/12/2026)
 - **ADR 0254.** Fio → Linha (receita pessoal 1:1); Olho de Aranha vira comida (fome 2, saturação 3,2) que envenena 5 s (1 ponto a cada 1,25 s, nunca mata, ignora o escudo); corações esverdeados. Protocolo 23; servidor com pacote novo.
 ## Orvalis v0.357.0 — Teia de aranha (11/12/2026, Costa v123)
