@@ -1,5 +1,8 @@
 # Changelog
 
+## Orvalis v0.367.1 — Segurança: vite 7.3.8 (13/12/2026)
+- Sobe o `vite` de 7.3.7 para 7.3.8 (piso `^7.3.8`), que corrige a falha crítica GHSA-p4f5-76q4-ffq7 (execução de código pelo servidor de desenvolvimento exposto na rede) apontada pela revisão de segurança da Hostinger. O `npm audit` local já mostrava 0; o alerta veio da varredura da Hostinger. Sem mudança no jogo, no protocolo nem no servidor.
+
 ## Orvalis v0.367.0 — Flores na Costa (11/12/2026)
 - **ADR 0260.** Quatro flores (dente-de-leão, papoula, orquídea-azul e margarida; blocos 503–506, itens 258–261, arte nova) nascem em manchas na grama da sala 102 (Costa v124), fora da aldeia; planta pequena como a muda e o cogumelo. Atlas de itens 4 × 66. Sem mudança de protocolo; servidor com pacote novo.
 
