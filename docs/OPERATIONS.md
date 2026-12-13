@@ -52,7 +52,7 @@ Configuração no hPanel (conferida com build limpo `npm ci && npm run build` em
 
 **No ar desde 2026-11-03** (conferido de fora: HTTPS, LiteSpeed; `index.html` com `no-cache`, `assets/` com cache de
 1 ano, manifesto como `application/manifest+json`, `.htaccess` inacessível (403); jogo e celular sem erros).
-A Hostinger também lista vulnerabilidades das dependências do repositório: mantenha `npm audit` em 0.
+A Hostinger também lista vulnerabilidades das dependências do repositório: mantenha `npm audit` em 0. A varredura dela usa outra base de alertas e pode apontar falhas que o `npm audit` ainda não mostra (em 13/12/2026 o vite 7.3.7, corrigido na v0.367.1): confira também a lista da Hostinger.
 
 **Pacote manual (alternativa)**: `npm run pack:site` → `npm run build` (sem `VITE_WORLD`: os dois mundos, escolhidos pelo endereço) e
 `orvalis-site.zip` na raiz do repositório (não versionado) com o **conteúdo** de `dist/`: `index.html`,
